@@ -48,8 +48,6 @@
             color: var(--text-primary);
             min-height: 100vh;
             padding-bottom: 80px;
-            opacity: 0;
-            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         body.loaded { opacity: 1; }
@@ -235,16 +233,19 @@
         .location-name { font-weight: 600; font-size: 0.95rem; flex: 1; word-break: break-word; }
         .goal-meta-sub { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
 
-        /* Historie Sektion */
-        .history-master-container { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 16px; }
-        .history-master-trigger {
-            font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);
-            text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
-            padding: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; user-select: none;
-            background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+        /* Historie Sektion mit Akkordeon pro Zeitstempel */
+        .history-master-container { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .history-master-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 4px; }
+        
+        .history-period-group { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+        .history-period-header {
+            padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; user-select: none; font-weight: 700; font-size: 0.85rem; background: var(--surface);
         }
-        .history-hidden-wrapper { display: none; flex-direction: column; gap: 12px; margin-top: 12px; }
-        .history-master-container.expanded .history-hidden-wrapper { display: flex; }
+        .history-period-header:active { background: var(--border-light); }
+        .history-period-content { display: none; padding: 12px 16px; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-light); background: var(--bg); }
+        .history-period-group.open .history-period-content { display: flex; }
+        .history-period-group.open .history-period-header .arrow { transform: rotate(180deg); }
 
         /* Floating Action Button (FAB) */
         .fab {
@@ -320,7 +321,7 @@
 <header>
     <div class="header-top">
         <div class="header-left">
-            <a href="index.html" class="back-container">
+            <a href="../index.html" class="back-container">
                 <div class="back-btn">&larr;</div>
                 <span>Ziele</span>
             </a>
@@ -333,7 +334,8 @@
 
 <div class="outside-switch-area">
     <div class="apple-switch-container">
-        <button class="apple-switch-btn active" id="tab-MONAT" onclick="switchTimeframe('MONAT')">Monat</button>
+        <button class="apple-switch-btn active" id="tab-REGELN" onclick="switchTimeframe('REGELN')">Regeln</button>
+        <button class="apple-switch-btn" id="tab-MONAT" onclick="switchTimeframe('MONAT')">Monat</button>
         <button class="apple-switch-btn" id="tab-JAHR" onclick="switchTimeframe('JAHR')">Jahr</button>
         <button class="apple-switch-btn" id="tab-DEKADE" onclick="switchTimeframe('DEKADE')">Dekade</button>
         <button class="apple-switch-btn" id="tab-LEBEN" onclick="switchTimeframe('LEBEN')">Leben</button>
@@ -341,10 +343,10 @@
 </div>
 
 <main id="main-container">
-    <!-- Aktive Ziele -->
+    <!-- Inhalte -->
 </main>
 
-<button class="fab" onclick="openModalForCreate()" aria-label="Ziel erstellen">
+<button class="fab" id="main-fab" onclick="openModalForCreate()" aria-label="Ziel erstellen" style="display:none;">
     <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
 </button>
 
@@ -373,7 +375,7 @@
 
         <div class="card">
             <span class="card-title">Zeitstempel / Periode (z.B. 2026, 2026-10, 2020-2030)</span>
-            <input type="text" class="text-input" id="modal-period-text" placeholder="Wird automatisch ermittelt oder manuell anpassen">
+            <input type="text" class="text-input" id="modal-period-text" placeholder="z.B. 2026 oder 2026-10">
         </div>
 
         <div class="card">
@@ -394,7 +396,7 @@
     const categories = ["KARRIERE", "GESUNDHEIT", "LIFESTYLE"];
     const categoryIcons = { "KARRIERE": "💼", "GESUNDHEIT": "❤️", "LIFESTYLE": "🌟" };
     
-    let activeTimeframe = "MONAT";
+    let activeTimeframe = "REGELN";
     let globalGoalsData = [];
     let editingGoalId = null;
     let selectedModalCategory = "KARRIERE";
@@ -415,10 +417,51 @@
 
     function switchTimeframe(tf) {
         activeTimeframe = tf;
-        ['MONAT', 'JAHR', 'DEKADE', 'LEBEN'].forEach(t => {
-            document.getElementById(`tab-${t}`).classList.toggle('active', t === tf);
+        ['REGELN', 'MONAT', 'JAHR', 'DEKADE', 'LEBEN'].forEach(t => {
+            const btn = document.getElementById(`tab-${t}`);
+            if (btn) btn.classList.toggle('active', t === tf);
         });
+        
+        const fab = document.getElementById('main-fab');
+        if (fab) {
+            fab.style.display = (tf === 'REGELN') ? 'none' : 'flex';
+        }
+
         renderGoals(globalGoalsData);
+    }
+
+    // Periode immer als reiner Text: JJJJ, JJJJ-MM oder JJJJ-JJJJ
+    function normalizePeriod(raw, timeframe) {
+        if (raw === null || raw === undefined) return '';
+        let s = String(raw).trim();
+        if (s.charAt(0) === "'") s = s.slice(1).trim();
+        s = s.replace(/[\u2013\u2014]/g, '-');
+        if (!s) return '';
+        let m = s.match(/^(\d{4})-(\d{1,2})$/);
+        if (m && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + m[2].padStart(2, '0');
+        if (/^\d{4}$/.test(s) || /^\d{4}-\d{4}$/.test(s)) return s;
+        // Falls Google Sheets den Wert als Datum geliefert hat, zurück in Textform bringen
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+            const y = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            if (timeframe === 'MONAT') return `${y}-${mo}`;
+            return `${y}`;
+        }
+        return s;
+    }
+
+    function normalizeGoal(g, index) {
+        if (!g) return null;
+        const tfNorm = (g.timeframe || g.Timeframe || 'MONAT').toUpperCase();
+        return {
+            id: g.id || g.ID || g._id || `gen_id_${index}_${Math.random().toString(36).substr(2, 6)}`,
+            goal_text: g.goal_text || g.Goal_Text || g.GoalText || g.goal || g.Goal || g.text || g.Text || '',
+            category: (g.category || g.Category || 'KARRIERE').toUpperCase(),
+            timeframe: tfNorm,
+            period: normalizePeriod(g.period || g.Period || g.target_date || g.Target_Date || g.targetDate || g.TargetDate || '', tfNorm),
+            status: g.status === true || g.status === 'true' || g.status === 1 || g.Status === true || g.Status === 'TRUE' || g.Status === 1
+        };
     }
 
     function loadData() {
@@ -426,39 +469,123 @@
         fetchGoals()
             .then(goals => {
                 setCloudStatus("synced");
-                globalGoalsData = Array.isArray(goals) ? goals : [];
+                const rawList = Array.isArray(goals) ? goals : [];
+                globalGoalsData = rawList.map((g, idx) => normalizeGoal(g, idx)).filter(Boolean);
                 renderGoals(globalGoalsData);
                 document.body.classList.add('loaded');
             })
             .catch(() => setCloudStatus("error"));
     }
 
-    // Hilfsfunktion zur Ermittlung des aktuellen Zeitfilters
     function getCurrentPeriodKey(tf) {
         const now = new Date();
         const year = now.getFullYear();
         const month = String(now.getMonth() + 1).padStart(2, '0');
         if (tf === 'MONAT') return `${year}-${month}`;
         if (tf === 'JAHR') return `${year}`;
-        if (tf === 'DEKADE') return `2020-2030`; // Aktuelle Dekade anpassen falls nötig
+        if (tf === 'DEKADE') return `2020-2030`;
         return '';
     }
 
+    // Liefert das Ende einer Periode als Monatsindex (Jahr*12 + Monat 0-11) oder null
+    function getPeriodEndIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.max(+m[1], +m[2]) * 12 + 11;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12 + 11;
+        return null;
+    }
+
+    // Aktuell oder in der Zukunft = "aktuell"; nur vergangene Perioden = Historie
     function isCurrentPeriod(goal) {
         if (goal.timeframe === 'LEBEN') return true;
-        const currentPeriod = getCurrentPeriodKey(goal.timeframe);
-        if (!goal.period) return true; // Fallback falls kein Feld existiert
-        return goal.period.trim() === currentPeriod;
+        if (!goal.period) return true;
+        const endIdx = getPeriodEndIndex(goal.period);
+        if (endIdx === null) return goal.period.trim() === getCurrentPeriodKey(goal.timeframe);
+        const now = new Date();
+        const nowIdx = now.getFullYear() * 12 + now.getMonth();
+        return endIdx >= nowIdx;
     }
 
     function renderGoals(goals) {
         const container = document.getElementById('main-container');
         container.innerHTML = "";
 
-        // 1. Aktive Ziele für den gewählten Reiter filtern (aktuelle Periode)
+        if (activeTimeframe === 'REGELN') {
+            container.innerHTML = `
+                <div class="category-group open">
+                    <div class="category-header" style="cursor: default;">
+                        <div class="category-title">
+                            <div class="category-icon">📜</div>
+                            <span>Ziel-Regeln & Prinzipien</span>
+                        </div>
+                    </div>
+                    <div class="category-content" style="display: flex; gap: 12px; font-size: 0.9rem; line-height: 1.5;">
+                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
+                            <strong>Formulierung:</strong><br>
+                            Formuliere dein Ziel so, dass es <strong>spezifisch, messbar, attraktiv, realistisch und terminiert</strong> ist!
+                        </div>
+                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
+                            <strong>Wichtige Ausschlüsse:</strong>
+                            <ul style="margin-left: 20px; margin-top: 6px;">
+                                <li>Keine Wochenziele!</li>
+                                <li>Keine Routinen-Themen in Ziele!</li>
+                                <li>Keine Aufgaben in Zielen!</li>
+                            </ul>
+                        </div>
+                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
+                            <strong>Fokus & Steuerung:</strong>
+                            <ul style="margin-left: 20px; margin-top: 6px;">
+                                <li>Jeden Monat ein Ziel, welches gerade schlecht läuft.</li>
+                                <li>Nur Ziele, die ich 100% steuern kann, messbar und realistisch sind.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="category-group open">
+                    <div class="category-header" style="cursor: default;">
+                        <div class="category-title">
+                            <div class="category-icon">🗂️</div>
+                            <span>Kategorien & Quoten</span>
+                        </div>
+                    </div>
+                    <div class="category-content" style="display: flex; gap: 12px; font-size: 0.9rem; line-height: 1.5;">
+                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
+                            <strong>Bereiche:</strong>
+                            <ul style="margin-left: 20px; margin-top: 6px;">
+                                <li><strong>Karriere:</strong> (Beruf, Bildung, Finanzen)</li>
+                                <li><strong>Gesundheit:</strong> (Sport, Schlaf, Ernährung)</li>
+                                <li><strong>Lifestyle:</strong> (Reisen, Beziehungen, Spaß)</li>
+                            </ul>
+                        </div>
+                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
+                            <strong>Ziel-Quoten (je Kategorie):</strong>
+                            <ul style="margin-left: 20px; margin-top: 6px;">
+                                <li><strong>3 Ziele</strong> je Kat. pro Leben</li>
+                                <li><strong>3 Ziele</strong> je Kat. pro Dekade</li>
+                                <li><strong>2 Ziele</strong> je Kat. pro Jahr</li>
+                                <li><strong>1 Ziel</strong> je Kat. pro Monat</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        // Aktive Ziele rendern
         categories.forEach(cat => {
             const catGoals = goals.filter(g => g.timeframe === activeTimeframe && g.category === cat && isCurrentPeriod(g));
             
+            // Nur bei MONAT: Wenn Kategorie leer ist, komplett ausblenden
+            if (activeTimeframe === 'MONAT' && catGoals.length === 0) {
+                return; 
+            }
+
             let habitsHtml = '';
             if (catGoals.length === 0) {
                 habitsHtml = `<div style="font-size: 0.85rem; color: var(--text-secondary); padding: 6px 0;">Keine aktuellen Ziele in dieser Kategorie.</div>`;
@@ -491,62 +618,64 @@
             container.appendChild(groupDiv);
         });
 
-        // 2. Historie Sektion mit Toggles für alte Ziele einfügen
+        // Historie Sektion für den aktiven Zeithorizont einfügen
         renderHistorySection(goals);
     }
 
     function renderHistorySection(goals) {
-        const oldGoals = goals.filter(g => !isCurrentPeriod(g));
+        // Nur alte Ziele filtern, die exakt zum aktiven Zeithorizont passen
+        const oldGoals = goals.filter(g => g.timeframe === activeTimeframe && !isCurrentPeriod(g));
         
-        let historyMaster = document.getElementById('history-master-box');
-        if (!historyMaster) {
-            historyMaster = document.createElement('div');
-            historyMaster.id = 'history-master-box';
-            historyMaster.className = 'history-master-container';
-            document.getElementById('main-container').appendChild(historyMaster);
-        }
+        if (oldGoals.length === 0) return;
 
-        let historyHtml = `
-            <div class="history-master-trigger" onclick="toggleHistoryMaster()">Alte Ziele (Historie) anzeigen ▼</div>
-            <div class="history-hidden-wrapper" id="history-hidden-content">
-        `;
+        const historyContainer = document.createElement('div');
+        historyContainer.className = 'history-master-container';
+        historyContainer.innerHTML = `<div class="history-master-title">Historie (${activeTimeframe})</div>`;
 
-        if (oldGoals.length === 0) {
-            historyHtml += `<div style="font-size: 0.82rem; color: var(--text-secondary); padding: 8px;">Keine alten/vergangenen Ziele vorhanden.</div>`;
-        } else {
-            // Nach Zeithorizont gruppieren
-            ['MONAT', 'JAHR', 'DEKADE'].forEach(tf => {
-                const tfOldGoals = oldGoals.filter(g => g.timeframe === tf);
-                if (tfOldGoals.length > 0) {
-                    historyHtml += `<div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); margin-top: 6px;">${tf}-Historie</div>`;
-                    tfOldGoals.forEach(goal => {
-                        historyHtml += `
-                            <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
-                                <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
-                                <div class="location-name">
-                                    ${escapeHtml(goal.goal_text)}
-                                    <div class="goal-meta-sub">${goal.category} &bull; Periode: ${goal.period || 'Unbekannt'}</div>
-                                </div>
-                            </div>
-                        `;
-                    });
-                }
+        // Nach Perioden (Zeitstempeln) gruppieren
+        const periodMap = {};
+        oldGoals.forEach(goal => {
+            const p = goal.period || 'Ohne Periode';
+            if (!periodMap[p]) periodMap[p] = [];
+            periodMap[p].push(goal);
+        });
+
+        // Sortierte Perioden (absteigend)
+        const sortedPeriods = Object.keys(periodMap).sort().reverse();
+
+        sortedPeriods.forEach(period => {
+            const periodGoals = periodMap[period];
+            const periodGroup = document.createElement('div');
+            periodGroup.className = 'history-period-group';
+            
+            let periodGoalsHtml = '';
+            periodGoals.forEach(goal => {
+                periodGoalsHtml += `
+                    <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
+                        <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
+                        <div class="location-name">
+                            ${escapeHtml(goal.goal_text)}
+                            <div class="goal-meta-sub">${goal.category} &bull; Periode: ${goal.period || 'Unbekannt'}</div>
+                        </div>
+                    </div>
+                `;
             });
-        }
 
-        historyHtml += `</div>`;
-        historyMaster.innerHTML = historyHtml;
+            periodGroup.innerHTML = `
+                <div class="history-period-header" onclick="toggleHistoryPeriod(this)">
+                    <span>${period} (${periodGoals.length} Ziele)</span>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="history-period-content">${periodGoalsHtml}</div>
+            `;
+            historyContainer.appendChild(periodGroup);
+        });
+
+        document.getElementById('main-container').appendChild(historyContainer);
     }
 
-    function toggleHistoryMaster() {
-        const box = document.getElementById('history-master-box');
-        box.classList.toggle('expanded');
-        const trigger = box.querySelector('.history-master-trigger');
-        if (box.classList.contains('expanded')) {
-            trigger.textContent = "Alte Ziele (Historie) ausblenden ▲";
-        } else {
-            trigger.textContent = "Alte Ziele (Historie) anzeigen ▼";
-        }
+    function toggleHistoryPeriod(header) {
+        header.parentElement.classList.toggle('open');
     }
 
     function toggleGroup(header) {
@@ -557,8 +686,9 @@
         editingGoalId = null;
         document.getElementById('modal-title-text').innerText = "Neues Ziel erstellen";
         document.getElementById('modal-goal-text').value = "";
-        document.getElementById('modal-timeframe-select').value = activeTimeframe;
-        document.getElementById('modal-period-text').value = getCurrentPeriodKey(activeTimeframe);
+        const defaultTf = (activeTimeframe === 'REGELN') ? 'MONAT' : activeTimeframe;
+        document.getElementById('modal-timeframe-select').value = defaultTf;
+        document.getElementById('modal-period-text').value = getCurrentPeriodKey(defaultTf);
         document.getElementById('modal-delete-btn').style.display = 'none';
         selectModalCategory('KARRIERE', document.querySelector('.category-btn'));
         document.getElementById('goal-modal').classList.add('active');
@@ -614,7 +744,7 @@
     function saveModalGoal() {
         const text = document.getElementById('modal-goal-text').value.trim();
         const tf = document.getElementById('modal-timeframe-select').value;
-        const period = document.getElementById('modal-period-text').value.trim() || getCurrentPeriodKey(tf);
+        const period = normalizePeriod(document.getElementById('modal-period-text').value, tf) || getCurrentPeriodKey(tf);
         if (!text) {
             alert('Bitte gib einen Text ein.');
             return;
@@ -624,8 +754,8 @@
         closeModal();
 
         const saveData = () => {
-            // Übergabe mit Period-Eigenschaft falls von der API unterstützt
-            return addGoal(tf, selectedModalCategory, text, period);
+            // Führendes ' zwingt Google Sheets, den Wert als Text zu speichern (nicht als Datum)
+            return addGoal(tf, selectedModalCategory, text, "'" + period);
         };
 
         if (editingGoalId) {
@@ -662,7 +792,9 @@
         return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    window.onload = loadData;
+    // Sofort rendern (Regeln-Tab braucht keine Daten) und Daten ohne Warten auf onload laden
+    renderGoals(globalGoalsData);
+    loadData();
 </script>
 </body>
 </html>
