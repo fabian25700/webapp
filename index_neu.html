@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#f0f2f5">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="manifest" href="manifest.json">
+    <title>Startseite</title>
+    <script src="daten.js"></script>
+    <style>
+        /* ==========================================================
+           Farb- & Theme-Variablen (identisch zu Habits / Sport / Ziele)
+           ========================================================== */
+        :root {
+            --accent: #e67e22;
+            --accent-soft: rgba(230, 126, 34, 0.1);
+            --success: #27ae60;
+            --success-soft: rgba(39, 174, 96, 0.1);
+            --warning: #f1c40f;
+            --warning-soft: rgba(241, 196, 15, 0.15);
+            --orange-risk: #e67e22;
+            --danger: #e74c3c;
+            --danger-soft: rgba(231, 76, 60, 0.3);
+            --danger-tint: rgba(231, 76, 60, 0.12);
+            --blue: #3b82f6;
+            --blue-soft: rgba(59, 130, 246, 0.12);
+            --bg: #f0f2f5;
+            --surface: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --border-light: #f1f5f9;
+            --shadow: 0 2px 8px rgba(0,0,0,0.06);
+            --apple-switch-bg: #e3e3e6;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f172a;
+                --surface: #1e293b;
+                --text-primary: #f1f5f9;
+                --text-secondary: #94a3b8;
+                --border: #2d3f55;
+                --border-light: #253347;
+                --apple-switch-bg: #1c1c1e;
+            }
+        }
+
+        /* ==========================================================
+           Basis-Reset & Grundlayout
+           ========================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            background: var(--bg);
+            overscroll-behavior-y: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding-bottom: 40px;
+            -webkit-tap-highlight-color: transparent;
+            opacity: 0;
+            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        body.loaded { opacity: 1; }
+        body.no-scroll { overflow: hidden; }
+
+        a { color: inherit; text-decoration: none; }
+
+        /* ==========================================================
+           Header (identisch zu den Unterseiten)
+           ========================================================== */
+        .finance-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg);
+            padding: calc(env(safe-area-inset-top) + 16px) 20px 14px;
+            border-bottom: 1px solid var(--border-light);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-top {
+            width: 100%;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+        .header-left, .header-right { display: flex; align-items: center; gap: 8px; z-index: 2; position: relative; }
+        .finance-header-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .header-action-btn {
+            min-height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 0 10px;
+            border-radius: 9px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            box-shadow: var(--shadow);
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .header-action-btn:active { transform: scale(0.96); }
+        .icon-btn { width: 32px; min-width: 32px; padding: 0; }
+        .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+        .icon-btn.spin .spin-target { animation: spin 0.8s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .cloud-status-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background-color: var(--text-secondary);
+            transition: all .3s cubic-bezier(.16,1,.3,1);
+            flex: 0 0 10px;
+        }
+        .cloud-status-dot.synced { background-color: var(--success); box-shadow: 0 0 6px var(--success); }
+        .cloud-status-dot.loading { background-color: var(--accent); transform: scale(1.1); }
+        .cloud-status-dot.error { background-color: var(--danger); box-shadow: 0 0 8px var(--danger); animation: pulse-danger 1.5s infinite; }
+        @keyframes pulse-danger {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.25); opacity: .7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .toast-notification {
+            position: fixed;
+            top: calc(env(safe-area-inset-top) + 70px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: var(--success);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            opacity: 0;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        .toast-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ==========================================================
+           Link-Menü (links oben ein-/ausblendbar, nach Relevanz sortiert)
+           ========================================================== */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .drawer {
+            position: fixed; top: 0; left: 0; bottom: 0;
+            width: min(320px, 86vw);
+            background: var(--bg);
+            border-right: 1px solid var(--border);
+            box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18);
+            z-index: 310;
+            transform: translateX(-104%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            padding: calc(env(safe-area-inset-top) + 16px) 16px max(env(safe-area-inset-bottom), 16px);
+        }
+        .drawer.open { transform: translateX(0); }
+
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; min-height: 32px; }
+        .drawer-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
+        .close-btn {
+            background: var(--border); border: none; width: 30px; height: 30px;
+            border-radius: 50%; cursor: pointer; color: var(--text-primary); font-weight: 700;
+            display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+        }
+        .drawer-sub { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 14px; }
+        .drawer-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+
+        .menu-link {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 12px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s;
+        }
+        .menu-link:active { transform: scale(0.98); background: var(--border-light); }
+        .menu-icon {
+            width: 30px; height: 30px; border-radius: 9px;
+            background: var(--border-light);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; flex-shrink: 0;
+        }
+        .menu-link.top .menu-icon { background: var(--accent-soft); }
+        .menu-link.top { border-color: rgba(230, 126, 34, 0.35); }
+        .menu-title { font-weight: 700; font-size: 0.92rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .menu-badge {
+            min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+            background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .menu-badge.mid { background: var(--accent); }
+        .menu-arrow { color: var(--text-secondary); font-size: 0.8rem; flex-shrink: 0; }
+
+        /* ==========================================================
+           Dashboard
+           ========================================================== */
+        main { padding: 16px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+        .hello { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 4px 0; }
+        .hello-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+        .hello-sub { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+
+        .error-banner {
+            display: none;
+            background: var(--danger-soft);
+            border: 1px solid var(--danger);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* Kennzahlen-Leiste */
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .kpi {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+            box-shadow: var(--shadow); padding: 10px 4px; text-align: center;
+            display: flex; flex-direction: column; gap: 3px; min-width: 0;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .kpi:active { transform: scale(0.97); }
+        .kpi-value { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+        .kpi-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kpi.ok .kpi-value { color: var(--success); }
+        .kpi.warn .kpi-value { color: var(--accent); }
+        .kpi.bad .kpi-value { color: var(--danger); }
+        .kpi.gold .kpi-value { color: #d4a017; }
+
+        /* Karten-Gruppen (identisch zu den Unterseiten) */
+        .category-group { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); position: relative; }
+        .category-header {
+            padding: 16px; display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; user-select: none; transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .category-header:active { background: var(--border-light); }
+        .category-header.static { cursor: default; }
+        .category-header.static:active { background: transparent; }
+        .category-title { font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+        .category-icon { width: 28px; height: 28px; background: var(--accent-soft); color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .category-meta { margin-left: auto; margin-right: 12px; font-size: 0.8rem; font-weight: 800; color: var(--text-secondary); flex-shrink: 0; }
+        .category-meta.ok { color: var(--success); }
+        .category-meta.warn { color: var(--accent); }
+        .category-meta.bad { color: var(--danger); }
+        .arrow { font-size: 0.8rem; color: var(--text-secondary); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); flex-shrink: 0; }
+        .category-group.open .arrow { transform: rotate(180deg); }
+        .category-content { display: none; padding: 0 16px 16px; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-light); padding-top: 16px; }
+        .category-group.open .category-content { display: flex; }
+
+        .section-link {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px; border-radius: 12px;
+            background: var(--border-light); border: 1px dashed var(--border);
+            color: var(--text-secondary); font-size: 0.72rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em; user-select: none;
+        }
+        .section-link:active { background: var(--border); }
+
+        .muted { font-size: 0.85rem; color: var(--text-secondary); padding: 4px 0; }
+        .sub-label { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin: 6px 0 0; display: flex; justify-content: space-between; gap: 8px; }
+        .sub-label:first-child { margin-top: 0; }
+
+        /* Jetzt wichtig */
+        .focus-list { display: flex; flex-direction: column; gap: 8px; }
+        .focus-item {
+            --tone: var(--blue);
+            display: flex; align-items: center; gap: 12px;
+            background: var(--bg); border: 1px solid var(--border); border-left: 4px solid var(--tone);
+            border-radius: 12px; padding: 12px 14px;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .focus-item:active { transform: scale(0.99); }
+        .focus-item.tone-high { --tone: var(--danger); }
+        .focus-item.tone-mid { --tone: var(--accent); }
+        .focus-item.tone-low { --tone: var(--blue); }
+        .fi-icon { font-size: 1.25rem; flex-shrink: 0; line-height: 1; }
+        .fi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .fi-title { font-weight: 600; font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .fi-sub { font-size: 0.75rem; color: var(--text-secondary); }
+        .fi-tag {
+            font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+            color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent);
+            padding: 3px 8px; border-radius: 7px; flex-shrink: 0;
+        }
+        .all-good {
+            background: var(--success-soft); border: 1px solid var(--success); color: var(--success);
+            border-radius: 12px; padding: 14px; text-align: center; font-weight: 700; font-size: 0.9rem;
+        }
+
+        /* Sport */
+        .rec-inner { --rec: var(--accent); --rec-soft: var(--accent-soft); display: flex; flex-direction: column; gap: 12px; }
+        .rec-inner.m-red { --rec: var(--danger); --rec-soft: var(--danger-tint); }
+        .rec-inner.m-travel { --rec: #d4a017; --rec-soft: var(--warning-soft); }
+        .rec-inner.m-deload { --rec: var(--blue); --rec-soft: var(--blue-soft); }
+        .rec-body { display: flex; align-items: center; gap: 14px; }
+        .rec-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--rec-soft); display: flex; align-items: center; justify-content: center; font-size: 1.55rem; flex-shrink: 0; }
+        .rec-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+        .rec-sub { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-top: 3px; }
+        .rec-btn {
+            width: 100%; height: 46px; border: none; border-radius: 14px;
+            background: var(--rec); color: #fff; font-family: inherit;
+            font-size: 0.92rem; font-weight: 800; cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+        }
+        .rec-btn:active { transform: scale(0.99); }
+        .rec-btn:disabled { cursor: default; }
+        .rec-btn.done { background: var(--success); }
+        .rec-btn.wait { opacity: 0.45; }
+
+        .flag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tag { background: var(--bg); border: 1px solid var(--border); padding: 3px 9px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; }
+        .tag.red { color: var(--danger); border-color: var(--danger); }
+        .tag.travel { color: var(--accent); border-color: var(--accent); }
+
+        .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .wk { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .wk-day { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); }
+        .wk-dot { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 800; }
+        .wk.has .wk-dot { background: var(--success); border-color: var(--success); }
+        .wk.today .wk-dot { border-color: var(--accent); }
+        .wk.today.has .wk-dot { border-color: var(--success); }
+        .wk.today .wk-day { color: var(--accent); }
+
+        .next-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; padding-top: 2px; }
+        .next-row .nr-day { font-weight: 700; color: var(--text-secondary); font-size: 0.78rem; width: 62px; flex-shrink: 0; }
+        .next-row .nr-text { font-weight: 600; }
+
+        /* Routinen */
+        .tdr-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+        }
+        .tdr-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.88rem; }
+        .tdr-right { display: flex; gap: 16px; }
+        .tdr-stat { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+        .tdr-stat span:first-child { font-size: 0.62rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; }
+        .tdr-stat span:last-child { font-size: 0.9rem; font-weight: 800; }
+        .tdr-stat.gold span:last-child, .tdr-stat.gold span:first-child { color: #d4a017; }
+
+        .routine-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .r-tile {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .r-tile:active { transform: scale(0.98); }
+        .r-tile.crit { border-color: var(--orange-risk); background: var(--accent-soft); }
+        .r-tile.done { opacity: 0.6; border-style: dashed; background: var(--border-light); }
+        .r-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .r-icon { font-size: 1.05rem; line-height: 1; }
+        .r-name { font-weight: 700; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+        .r-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        .r-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .r-tile.done .r-bar > i { background: var(--success); }
+        .r-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .r-prog { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
+        .r-tile.done .r-prog { color: var(--success); }
+        .dots { display: flex; gap: 4px; }
+        .yesterday-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; background: var(--border); }
+        .yesterday-dot.grun { background: var(--success); box-shadow: 0 0 6px var(--success); }
+        .yesterday-dot.gelb { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+        .yesterday-dot.orange { background: var(--orange-risk); box-shadow: 0 0 6px var(--orange-risk); }
+        .yesterday-dot.rot { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+        /* Ziele */
+        .bucket-card {
+            background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
+            padding: 11px 14px; display: flex; align-items: center; gap: 12px;
+            cursor: pointer; user-select: none; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .bucket-card:active { transform: scale(0.99); }
+        .bucket-card.done { opacity: 0.5; background: var(--border-light); }
+        .status-circle {
+            width: 22px; height: 22px; border-radius: 6px;
+            border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); order: -1;
+        }
+        .done .status-circle { background: var(--success); border-color: var(--success); }
+        .status-circle::after { content: '✓'; color: white; font-size: 13px; font-weight: bold; display: none; }
+        .done .status-circle::after { display: block; }
+        .location-name { font-weight: 600; font-size: 0.92rem; flex: 1; word-break: break-word; min-width: 0; }
+        .goal-meta-sub { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; font-weight: 500; }
+
+        .prog-line { display: flex; align-items: center; gap: 10px; }
+        .prog-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        .prog-bar > i { display: block; height: 100%; background: var(--success); border-radius: 3px; transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .prog-text { font-size: 0.75rem; font-weight: 800; color: var(--text-secondary); }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .foot { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); padding: 4px 0 0; }
+
+        /* ==========================================================
+           Info-Modal (Statistik-Übersicht)
+           ========================================================== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; pointer-events: none;
+            transition: opacity 0.2s ease; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 24px;
+            padding: 20px; width: 100%; max-width: 380px; max-height: 80vh;
+            display: flex; flex-direction: column; box-shadow: var(--shadow); color: var(--text-primary);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .modal-title { font-size: 1.1rem; font-weight: 700; margin: 0; }
+        .modal-close {
+            background: var(--border); border: none; width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; color: var(--text-primary); font-weight: 700; font-size: 1rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-desc { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 12px 0; line-height: 1.4; }
+        .modal-body { overflow-y: auto; flex: 1; }
+        .stat-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+        .stat-item:last-child { border-bottom: none; }
+        .stat-info { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .stat-count { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+
+        @media (max-width: 420px) {
+            .finance-header { padding-left: 14px; padding-right: 14px; }
+            .finance-header-title { font-size: 0.92rem; }
+            .hello-title { font-size: 1.2rem; }
+            .kpi-value { font-size: 1rem; }
+            .rec-title { font-size: 1.12rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast-notification" id="toast-notice">Gespeichert</div>
+
+<!-- Link-Menü (Drawer) -->
+<div class="drawer-overlay" id="drawer-overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Menü" aria-hidden="true">
+    <div class="drawer-head">
+        <span class="drawer-title">Menü</span>
+        <button class="close-btn" id="drawer-close" aria-label="Menü schließen">✕</button>
+    </div>
+    <div class="drawer-sub">Automatisch nach Relevanz sortiert</div>
+    <nav class="drawer-list" id="drawer-list"></nav>
+</aside>
+
+<header class="finance-header">
+    <div class="header-top">
+        <div class="header-left">
+            <button class="header-action-btn icon-btn" id="menu-btn" aria-label="Menü öffnen" aria-expanded="false">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+        </div>
+        <div class="finance-header-title">
+            <span>FABIANS APP</span>
+            <div class="cloud-status-dot" id="cloud-status-dot" title="Cloud-Status" aria-label="Cloud-Status"></div>
+        </div>
+        <div class="header-right">
+            <button class="header-action-btn icon-btn" id="refresh-btn" aria-label="Aktualisieren"><span class="spin-target">↻</span></button>
+            <button class="header-action-btn icon-btn" id="open-info" aria-label="Informationen">i</button>
+        </div>
+    </div>
+</header>
+
+<main id="dashboard">
+    <div class="hello">
+        <div class="hello-title" id="hello-title">Hallo</div>
+        <div class="hello-sub" id="hello-sub"></div>
+    </div>
+    <div class="error-banner" id="error-box">Sync-Fehler: Nicht alle Daten konnten geladen werden.</div>
+    <div class="kpi-row" id="kpi-row"></div>
+    <div id="focus-card"></div>
+    <div id="section-cards"></div>
+    <div class="foot" id="foot"></div>
+</main>
+
+<div class="modal-overlay" id="info-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Aufrufe (7 Tage)</h3>
+            <button class="modal-close" id="close-info" aria-label="Schließen">✕</button>
+        </div>
+        <p class="modal-desc">Anzahl der Aufrufe pro App in den letzten 7 Tagen.</p>
+        <div class="modal-body" id="stats-list"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    /* ==========================================================
+       App-Daten (Menü)
+       ========================================================== */
+    const APPS = [
+        { id: "reisen", title: "Reisen", icon: "✈️", url: "reise_stats.html" },
+        { id: "habits", title: "Habits", icon: "📊", url: "habits/index.html" },
+        { id: "alkohol", title: "Alkohol", icon: "🍺", url: "alkohol/alkohol.html" },
+        { id: "alltag", title: "Alltag", icon: "🏠", url: "alltag.html" },
+        { id: "gastspiel", title: "Gastspiel", icon: "📖", url: "gastspiel/index.html" },
+        { id: "kcrakete", title: "KC Rakete", icon: "🚀", url: "https://kcrakete.github.io/webapp/startseite/" },
+        { id: "test", title: "Test", icon: "🧪", url: "test.html" },
+        { id: "sport", title: "Sport", icon: "🏃🏼", url: "sport/index.html" },
+        { id: "finanzen", title: "Finanzen", icon: "💰", url: "finanzen/index.html" },
+        { id: "spiele", title: "Spiele", icon: "🎮", url: "spiele.html" },
+        { id: "familie", title: "Familie", icon: "🧑‍🧑‍🧒‍🧒", url: "familie.html" },
+        { id: "pomodoro", title: "Pomodoro", icon: "🎧", url: "pomo.html" },
+        { id: "hopping", title: "Hopping", icon: "⚽", url: "hopping/index.html" },
+        { id: "ziele", title: "Ziele", icon: "🥅", url: "ziele/index.html" }
+    ];
+
+    const URL_OF = {};
+    APPS.forEach(a => { URL_OF[a.id] = a.url; });
+
+    /* ==========================================================
+       Datenquellen (Google Apps Script / Sheets)
+       - Sport:  direkt per Web-App-URL (wie sport/index.html)
+       - Habits: direkt per Web-App-URL (wie habits/index.html + stats.html)
+       - Ziele:  über ziele/api.js (fetchGoals, toggleGoalStatus)
+       - Habits-Konfiguration: habits/habits_input.js (ROUTINE_CONFIG)
+       ========================================================== */
+    const SPORT_API_URL = "https://script.google.com/macros/s/AKfycbzVwFL_Hautxy7ajFw9qwvldiYLXjiVPRLkNzY0sapE0lgamT6YvydAaBUppysapVQRGQ/exec";
+    const HABITS_API_URLS = [
+        "https://script.google.com/macros/s/AKfycbzw1NpWIed4aIsSvvcvAqdulpkZTSnWxFAcbssW_R_CcMNsa6hohTwMkNyfhL66GsNBdg/exec",
+        "https://script.google.com/macros/s/AKfycbwbhl1k_pgXinca2FA2hxqzMJzW--7Hfo54XHtVm_vfrxndA-GFF57UsQ2ILn6drZnu2w/exec"
+    ];
+    const ZIELE_API_SCRIPT = "ziele/api.js";
+    const HABITS_CONFIG_SCRIPT = "habits/habits_input.js";
+
+    const CACHE_KEY = "start_dashboard_cache_v1";
+    const OPEN_KEY = "start_dashboard_open";
+
+    /* ==========================================================
+       Nutzungsstatistik (localStorage) – unverändert
+       ========================================================== */
+    function getTimestamps() {
+        const stored = localStorage.getItem("fabians_app_timestamps");
+        if (!stored) {
+            const oldStored = localStorage.getItem("fabians_app_stats");
+            const defaults = {};
+            APPS.forEach(app => { defaults[app.id] = []; });
+            if (oldStored) {
+                try {
+                    const oldStats = JSON.parse(oldStored);
+                    const now = Date.now();
+                    APPS.forEach(app => {
+                        if (oldStats[app.id] && oldStats[app.id].count > 0) {
+                            for (let i = 0; i < oldStats[app.id].count; i++) {
+                                defaults[app.id].push(now - i * 1000);
+                            }
+                        }
+                    });
+                } catch (e) {}
+            }
+            return defaults;
+        }
+        try {
+            return JSON.parse(stored);
+        } catch (e) {
+            const defaults = {};
+            APPS.forEach(app => { defaults[app.id] = []; });
+            return defaults;
+        }
+    }
+
+    function trackClick(id) {
+        const timestamps = getTimestamps();
+        if (!timestamps[id]) timestamps[id] = [];
+        timestamps[id].push(Date.now());
+
+        const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+        APPS.forEach(app => {
+            if (timestamps[app.id]) {
+                timestamps[app.id] = timestamps[app.id].filter(t => t >= thirtyDaysAgo);
+            }
+        });
+
+        localStorage.setItem("fabians_app_timestamps", JSON.stringify(timestamps));
+    }
+
+    function getAppCounts(id, timestamps, now) {
+        const list = timestamps[id] || [];
+        const t24h = now - (24 * 60 * 60 * 1000);
+        const t7d = now - (7 * 24 * 60 * 60 * 1000);
+        const t14d = now - (14 * 24 * 60 * 60 * 1000);
+        const t30d = now - (30 * 24 * 60 * 60 * 1000);
+
+        let c24h = 0, c7d = 0, c14d = 0, c30d = 0;
+        list.forEach(t => {
+            if (t >= t24h) c24h++;
+            if (t >= t7d) c7d++;
+            if (t >= t14d) c14d++;
+            if (t >= t30d) c30d++;
+        });
+
+        return { c24h, c7d, c14d, c30d };
+    }
+
+    function renderStatsModal() {
+        const timestamps = getTimestamps();
+        const now = Date.now();
+        const statsList = document.getElementById("stats-list");
+        statsList.innerHTML = "";
+
+        const appData = APPS.map(app => {
+            const counts = getAppCounts(app.id, timestamps, now);
+            return { ...app, c7d: counts.c7d, c30d: counts.c30d };
+        });
+
+        appData.sort((a, b) => {
+            if (b.c7d !== a.c7d) return b.c7d - a.c7d;
+            return b.c30d - a.c30d;
+        });
+
+        appData.forEach(app => {
+            const item = document.createElement("div");
+            item.className = "stat-item";
+            item.innerHTML = `
+                <div class="stat-info">
+                    <span>${app.icon}</span>
+                    <span>${app.title}</span>
+                </div>
+                <div class="stat-count">${app.c7d} Aufruf${app.c7d === 1 ? '' : 'e'}</div>
+            `;
+            statsList.appendChild(item);
+        });
+    }
+
+    /* ==========================================================
+       Allgemeine Hilfsfunktionen
+       ========================================================== */
+    const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    const pad2 = n => String(n).padStart(2, "0");
+
+    function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fmtDate(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function todayStr() { return fmtDate(new Date()); }
+    function parseDate(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d); }
+    function addDays(str, n) { const [y, m, d] = str.split("-").map(Number); return fmtDate(new Date(y, m - 1, d + n)); }
+    function formatDMY(date) { return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}.${date.getFullYear()}`; }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function plural(n, one, many) { return n === 1 ? one : many; }
+
+    function showToast(text, isError) {
+        const toast = document.getElementById("toast-notice");
+        toast.textContent = text;
+        toast.style.background = isError ? "var(--danger)" : "var(--success)";
+        toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    /* Skript aus Unterordner isoliert laden (keine globalen Namenskonflikte).
+       Fallback: normales <script>-Tag. */
+    function loadIsolated(url, returnExpr) {
+        return fetch(url, { cache: "no-cache" })
+            .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+            .then(code => new Function(code + "\n;return (" + returnExpr + ");")())
+            .catch(() => new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = url;
+                s.onload = () => {
+                    try { resolve(new Function("return (" + returnExpr + ");")()); } catch (e) { reject(e); }
+                };
+                s.onerror = () => reject(new Error("Script nicht ladbar: " + url));
+                document.head.appendChild(s);
+            }));
+    }
+
+    /* ==========================================================
+       State & Cache
+       ========================================================== */
+    const S = {
+        sport:  { loaded: false, status: "idle", hist: {}, busy: false },
+        habits: { loaded: false, status: "idle", history: [] },
+        goals:  { loaded: false, status: "idle", list: [] },
+        cfg: null,          // ROUTINE_CONFIG
+        zielApi: null,      // { fetchGoals, toggleGoalStatus }
+        lastLoad: 0,
+        open: { sport: true, habits: true, ziele: true }
+    };
+
+    function loadOpenState() {
+        try {
+            const o = JSON.parse(localStorage.getItem(OPEN_KEY) || "null");
+            if (o) Object.assign(S.open, o);
+        } catch (e) {}
+    }
+
+    function saveCache() {
+        try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({
+                ts: Date.now(),
+                sport: S.sport.loaded ? S.sport.hist : null,
+                habits: S.habits.loaded ? S.habits.history : null,
+                goals: S.goals.loaded ? S.goals.list : null
+            }));
+        } catch (e) {}
+    }
+
+    function loadCache() {
+        try {
+            const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+            if (!c) return;
+            if (c.sport && typeof c.sport === "object") { S.sport.hist = c.sport; S.sport.loaded = true; }
+            if (Array.isArray(c.habits)) { S.habits.history = c.habits; S.habits.loaded = true; }
+            if (Array.isArray(c.goals)) { S.goals.list = c.goals; S.goals.loaded = true; }
+        } catch (e) {}
+    }
+
+    function setCloud() {
+        const dot = document.getElementById("cloud-status-dot");
+        const box = document.getElementById("error-box");
+        const refresh = document.getElementById("refresh-btn");
+        const all = [S.sport.status, S.habits.status, S.goals.status];
+        const loading = all.includes("loading");
+        const failed = all.filter(s => s === "error").length;
+
+        dot.className = "cloud-status-dot";
+        refresh.classList.toggle("spin", loading);
+        if (loading) {
+            dot.classList.add("loading");
+        } else if (failed > 0) {
+            dot.classList.add("error");
+        } else if (all.every(s => s === "ok")) {
+            dot.classList.add("synced");
+            clearTimeout(setCloud._t);
+            setCloud._t = setTimeout(() => { dot.className = "cloud-status-dot"; }, 3000);
+        }
+        box.style.display = (!loading && failed > 0) ? "block" : "none";
+    }
+
+    /* ==========================================================
+       SPORT – Logik 1:1 aus sport/index.html
+       ========================================================== */
+    const WEAKNESS_WORKOUTS = ["Gesäß-Workout", "Shin Splits-Workout", "Griffkraft-Workout", "Yoga-Workout"];
+    const BIG_RUNS = ["Ausdauerlauf", "Intervalllauf"];
+    const BIG_STRENGTH = ["Ganzkörper Calisthenics", "Ganzkörper Homeworkout"];
+
+    const SPORT_ICONS = {
+        "Wettkampf": "🏆",
+        "Ausdauerlauf": "🏃",
+        "Intervalllauf": "⚡",
+        "Ganzkörper Calisthenics": "🤸",
+        "Ganzkörper Homeworkout": "🏋️",
+        "Gesäß-Workout": "🍑",
+        "Shin Splits-Workout": "🦵",
+        "Griffkraft-Workout": "✊",
+        "Yoga-Workout": "🧘",
+        "Spaziergang": "🚶",
+        "Krank-Mittagsschlaf": "😴"
+    };
+
+    function normDate(v) {
+        if (v == null) return null;
+        if (v instanceof Date) return fmtDate(v);
+        const s = String(v).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+        if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+        m = s.match(/^(\d{4})-(\d{2})-(\d{2}) /);
+        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+        const d = new Date(s);
+        return isNaN(d) ? null : fmtDate(d);
+    }
+
+    function normWorkouts(v) {
+        if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean);
+        if (typeof v === "string") return v.split(/[,;\n|]+/).map(x => x.trim()).filter(Boolean);
+        return [];
+    }
+
+    function getSportFlags() {
+        try {
+            const f = JSON.parse(localStorage.getItem("sport_flags") || "null");
+            if (f && f.date === todayStr()) return { red: !!f.red, travel: !!f.travel };
+        } catch (e) {}
+        return { red: false, travel: false };
+    }
+
+    function last7Of(hist, dateStr) {
+        const last7 = [];
+        for (let i = 1; i <= 7; i++) {
+            last7.push({ daysAgo: i, workouts: hist[addDays(dateStr, -i)] || [] });
+        }
+        return last7;
+    }
+
+    function pickLeastRecentWeakness(last7) {
+        const counts = {};
+        WEAKNESS_WORKOUTS.forEach(w => counts[w] = 0);
+        last7.forEach(d => d.workouts.forEach(w => { if (counts[w] !== undefined) counts[w]++; }));
+        return [...WEAKNESS_WORKOUTS].sort((a, b) => counts[a] - counts[b])[0];
+    }
+
+    function shortName(w) { return w.replace(/^Ganzkörper /, ""); }
+    function weakShort(w) { return w.replace(/-Workout$/, ""); }
+
+    function recNotes(rec) {
+        const n = [];
+        if (rec.alt && rec.alt.length) n.push("oder " + rec.alt.map(shortName).join(" / "));
+        if (rec.note) n.push(rec.note);
+        if (rec.weak) n.push("+ 1 Schwäche");
+        return n;
+    }
+
+    function recommend(hist, dateStr, flags) {
+        const last7 = last7Of(hist, dateStr);
+
+        // 1. Krank
+        if (flags.red) {
+            return { mode: "red", items: ["Krank-Mittagsschlaf"], note: "oder höherwertige Einheit" };
+        }
+
+        // 2. Wettkampf in den letzten Tagen
+        let compDaysAgo = null;
+        for (const entry of last7) {
+            if (entry.workouts.includes("Wettkampf")) { compDaysAgo = entry.daysAgo; break; }
+        }
+        if (compDaysAgo !== null && compDaysAgo <= 5) {
+            if (compDaysAgo === 1) {
+                return { mode: "deload", items: ["Spaziergang"] };
+            }
+            if (compDaysAgo === 2 || compDaysAgo === 3) {
+                return { mode: "deload", items: ["Yoga-Workout", "Spaziergang"] };
+            }
+            const pick = pickLeastRecentWeakness(last7);
+            return {
+                mode: "deload", items: [pick], anyOf: WEAKNESS_WORKOUTS,
+                note: "oder andere Schwäche", weakPick: true
+            };
+        }
+
+        // 3. Reise
+        if (flags.travel) {
+            return { mode: "travel", items: ["Spaziergang"], note: "oder Homeworkout / Schwäche" };
+        }
+
+        // 4. Große Einheiten
+        let lastBigCategory = null;
+        let lastStrengthType = null;
+        let intervalCount7d = 0;
+        let enduranceCount7d = 0;
+
+        for (const day of last7) {
+            for (const w of day.workouts) {
+                if (w === "Intervalllauf") intervalCount7d++;
+                if (w === "Ausdauerlauf") enduranceCount7d++;
+                if (lastBigCategory === null) {
+                    if (BIG_RUNS.includes(w) || w === "Wettkampf") lastBigCategory = "RUN";
+                    else if (BIG_STRENGTH.includes(w)) lastBigCategory = "STRENGTH";
+                }
+                if (lastStrengthType === null && BIG_STRENGTH.includes(w)) lastStrengthType = w;
+            }
+        }
+
+        if (lastBigCategory === "RUN") {
+            const next = lastStrengthType === "Ganzkörper Calisthenics" ? "Ganzkörper Homeworkout" : "Ganzkörper Calisthenics";
+            const other = BIG_STRENGTH.find(w => w !== next);
+            return { mode: "normal", items: [next], alt: [other], anyOf: [next, other], weak: true };
+        }
+
+        const pickRun = (intervalCount7d === 0 && enduranceCount7d >= 1) ? "Intervalllauf" : "Ausdauerlauf";
+        const otherRun = BIG_RUNS.find(w => w !== pickRun);
+        return { mode: "normal", items: [pickRun], alt: [otherRun], anyOf: [pickRun, otherRun], weak: true };
+    }
+
+    function computeSportPlan() {
+        const hist = S.sport.hist;
+        const flags = getSportFlags();
+        const today = todayStr();
+        const todayRec = recommend(hist, today, flags);
+
+        const sim = {};
+        Object.keys(hist).forEach(k => sim[k] = [...hist[k]]);
+        const loggedToday = hist[today] || [];
+        sim[today] = loggedToday.length ? [...loggedToday] : [...todayRec.items];
+
+        const next = [];
+        for (let i = 1; i <= 3; i++) {
+            const ds = addDays(today, i);
+            const rec = recommend(sim, ds, { red: false, travel: false });
+            sim[ds] = [...rec.items];
+            next.push({ date: ds, rec });
+        }
+        return { today: todayRec, next, flags };
+    }
+
+    function sportView() {
+        if (!S.sport.loaded) return null;
+        const plan = computeSportPlan();
+        const rec = plan.today;
+        const logged = S.sport.hist[todayStr()] || [];
+        const allDone = rec.anyOf ? rec.anyOf.some(w => logged.includes(w)) : rec.items.every(w => logged.includes(w));
+        const weakDone = WEAKNESS_WORKOUTS.some(w => logged.includes(w));
+
+        // Tage seit dem letzten Training (inkl. heute), max. 14 Tage zurück
+        let daysSince = 14;
+        for (let i = 0; i <= 14; i++) {
+            const w = S.sport.hist[addDays(todayStr(), -i)] || [];
+            if (w.length) { daysSince = i; break; }
+        }
+        return { plan, rec, logged, allDone, weakDone, daysSince };
+    }
+
+    async function logWorkout(name) {
+        if (!S.sport.loaded || S.sport.busy) return;
+        const today = todayStr();
+        const arr = S.sport.hist[today] || (S.sport.hist[today] = []);
+        if (arr.includes(name)) return;
+
+        S.sport.busy = true;
+        arr.push(name);
+        renderAll();
+
+        try {
+            const res = await fetch(SPORT_API_URL, {
+                method: "POST",
+                body: JSON.stringify({ date: today, workout: name })
+            });
+            const json = await res.json();
+            if (json.status !== "success") throw new Error(json.message || "Fehler");
+            showToast("Gespeichert");
+            saveCache();
+        } catch (err) {
+            console.error(err);
+            const i = arr.lastIndexOf(name);
+            if (i > -1) arr.splice(i, 1);
+            showToast("Speichern fehlgeschlagen", true);
+        } finally {
+            S.sport.busy = false;
+            renderAll();
+        }
+    }
+
+    async function logRecommended() {
+        const v = sportView();
+        if (!v) return;
+        const missing = v.rec.items.filter(w => !v.logged.includes(w));
+        for (const w of missing) {
+            await logWorkout(w);
+        }
+    }
+
+    async function loadSport() {
+        S.sport.status = "loading"; setCloud();
+        try {
+            const res = await fetch(SPORT_API_URL);
+            const json = await res.json();
+            if (!Array.isArray(json) && json.status && json.status !== "success") {
+                throw new Error(json.message || "Fehler");
+            }
+            const rows = Array.isArray(json) ? json : (json.data || []);
+            const hist = {};
+            rows.forEach(r => {
+                const key = normDate(r.date ?? r.datum ?? r.Datum ?? r.Date);
+                if (!key) return;
+                const w = normWorkouts(r.workouts ?? r.workout ?? r.Workouts ?? r.Workout ?? r.einheiten);
+                hist[key] = (hist[key] || []).concat(w);
+            });
+            S.sport.hist = hist;
+            S.sport.loaded = true;
+            S.sport.status = "ok";
+        } catch (err) {
+            console.error("Sport:", err);
+            S.sport.status = "error";
+        }
+        setCloud(); saveCache(); renderAll();
+    }
+
+    /* ==========================================================
+       HABITS – Logik aus habits/index.html & stats.html
+       ========================================================== */
+    const TARGET_RATIO = 0.8;
+    const ROUTINES = ["Schlafroutine", "Morgenroutine", "Sportroutine", "Gesundheitsroutine", "Fokusroutine", "Abendroutine"];
+    const ROUTINE_ICONS = {
+        "Schlafroutine": "🛌", "Morgenroutine": "☀️", "Sportroutine": "🏃‍♂️",
+        "Gesundheitsroutine": "🥗", "Fokusroutine": "🧠", "Abendroutine": "🌙"
+    };
+    const ROUTINE_SHORT = {
+        "Schlafroutine": "Schlaf", "Morgenroutine": "Morgen", "Sportroutine": "Sport",
+        "Gesundheitsroutine": "Gesundheit", "Fokusroutine": "Fokus", "Abendroutine": "Abend"
+    };
+    const MODE_LABEL = { home: "Home", sally: "Sally", reise: "Reise", krank: "Krank" };
+
+    // Wie gut passt eine Routine gerade zur Tageszeit? (0 … 1)
+    function timeFit(routine, h) {
+        switch (routine) {
+            case "Schlafroutine":      return (h >= 20 || h < 2) ? 1 : (h >= 17 ? 0.5 : 0.1);
+            case "Morgenroutine":      return (h >= 5 && h < 11) ? 1 : (h >= 11 && h < 14 ? 0.4 : 0.15);
+            case "Sportroutine":       return (h >= 16 && h < 21) ? 1 : (h >= 7 && h < 16 ? 0.6 : 0.2);
+            case "Gesundheitsroutine": return h >= 18 ? 0.8 : 0.6;
+            case "Fokusroutine":       return (h >= 8 && h < 17) ? 1 : (h >= 17 && h < 20 ? 0.5 : 0.1);
+            case "Abendroutine":       return h >= 18 ? 1 : (h >= 15 ? 0.4 : 0.05);
+            default: return 0.5;
+        }
+    }
+
+    function sleepDayKey() {
+        const d = new Date();
+        d.setHours(d.getHours() - 12);
+        return d.toDateString();
+    }
+
+    // Lokalen Tages-Stand lesen (read-only, gleiche Reset-Regeln wie in habits/index.html)
+    function readLocalHabitStates() {
+        let states = {};
+        try { states = JSON.parse(localStorage.getItem("routine_storage") || "{}") || {}; } catch (e) {}
+        const todayKey = new Date().toDateString();
+        const sleepKey = sleepDayKey();
+        const savedDate = localStorage.getItem("routine_date");
+        const savedSleep = localStorage.getItem("routine_sleep_date");
+        const resetOthers = !!(savedDate && savedDate !== todayKey);
+        const resetSleep = savedSleep ? (savedSleep !== sleepKey) : resetOthers;
+        const sleepPrefix = `${ROUTINES.indexOf("Schlafroutine")}-`;
+
+        const out = {};
+        Object.keys(states).forEach(id => {
+            const isSleep = id.startsWith(sleepPrefix);
+            if ((isSleep && resetSleep) || (!isSleep && resetOthers)) return;
+            out[id] = states[id];
+        });
+        return out;
+    }
+
+    function habitsView() {
+        const hasCfg = !!S.cfg;
+        if (!S.habits.loaded && !hasCfg) return null;
+
+        const hist = S.habits.history || [];
+        const mode = localStorage.getItem("routine_global_mode") || "home";
+        const saved = readLocalHabitStates();
+        const now = new Date();
+        const h = now.getHours();
+        const todayS = formatDMY(now);
+
+        // Lokale Fortschritte je Routine
+        const local = {};
+        if (hasCfg) {
+            ROUTINES.forEach((name, gi) => {
+                const config = S.cfg[name];
+                if (!config) return;
+                const combined = [];
+                [config.home || [], config.sally || [], config.reise || [], config.krank || []].forEach(list => {
+                    list.forEach(habit => { if (!combined.includes(habit)) combined.push(habit); });
+                });
+                const active = config[mode] || [];
+                let total = 0, done = 0;
+                combined.forEach((habit, hi) => {
+                    if (active.includes(habit)) {
+                        total++;
+                        if (saved[`${gi}-${hi}`]) done++;
+                    }
+                });
+                local[name] = { total, done };
+            });
+        }
+
+        const byDate = new Map();
+        hist.forEach(item => { if (item && item.datum) byDate.set(item.datum, item); });
+
+        const approvedLocal = r => {
+            const s = local[r];
+            return !!s && s.total > 0 && (s.done / s.total) >= TARGET_RATIO;
+        };
+        const cloudJa = (dateStr, r) => {
+            const it = byDate.get(dateStr);
+            return !!(it && it.routinen && it.routinen[r] && String(it.routinen[r]).toLowerCase() === "ja");
+        };
+        const isDone = (dateStr, r) => (dateStr === todayS && approvedLocal(r)) || cloudJa(dateStr, r);
+
+        const ampel = (dateStr, r) => {
+            if (!S.habits.loaded) return null;
+            const [d, m, y] = dateStr.split(".").map(Number);
+            const prev = new Date(y, m - 1, d); prev.setDate(prev.getDate() - 1);
+            if (isDone(dateStr, r)) return "grun";
+            if (isDone(formatDMY(prev), r)) return "gelb";
+            return dateStr === todayS ? "orange" : "rot";
+        };
+
+        const y1 = new Date(now); y1.setDate(y1.getDate() - 1);
+        const y2 = new Date(now); y2.setDate(y2.getDate() - 2);
+        const yS = formatDMY(y1), vS = formatDMY(y2);
+
+        const routines = ROUTINES.map((name, idx) => {
+            const s = local[name] || { total: 0, done: 0 };
+            const needed = Math.ceil(s.total * TARGET_RATIO);
+            const approved = isDone(todayS, name);
+            const a0 = ampel(todayS, name);
+            const critical = !approved && a0 === "orange";   // gestern + heute offen → 2-Day-Rule in Gefahr
+            return {
+                name, idx,
+                icon: ROUTINE_ICONS[name], short: ROUTINE_SHORT[name],
+                total: s.total, done: s.done, needed, approved, critical,
+                dots: [a0, ampel(yS, name), ampel(vS, name)],
+                fit: timeFit(name, h)
+            };
+        });
+
+        // Zwei-Tage-Regel Streak (wie renderTwoDayRuleStreaks, inkl. lokalem Heute-Stand)
+        const tdrJa = (dateStr) => {
+            if (dateStr === todayS) {
+                if (cloudJa(dateStr, "TwoDayRule")) return true;
+                return ROUTINES.every(r => isDone(todayS, r) || isDone(yS, r));
+            }
+            return cloudJa(dateStr, "TwoDayRule");
+        };
+        let currentStreak = 0, bestStreak = 0;
+        if (S.habits.loaded) {
+            const dates = new Set(byDate.keys());
+            dates.add(todayS);
+            const sorted = [...dates].sort((a, b) => {
+                const [da, ma, ya] = a.split(".").map(Number);
+                const [db, mb, yb] = b.split(".").map(Number);
+                return new Date(ya, ma - 1, da) - new Date(yb, mb - 1, db);
+            });
+            let temp = 0;
+            sorted.forEach(ds => {
+                if (tdrJa(ds)) { temp++; if (temp > bestStreak) bestStreak = temp; } else { temp = 0; }
+            });
+
+            const check = new Date(now);
+            let active = 0;
+            while (true) {
+                const ds = formatDMY(check);
+                if (tdrJa(ds)) {
+                    active++;
+                    check.setDate(check.getDate() - 1);
+                } else {
+                    if (active === 0 && check.toDateString() === now.toDateString()) {
+                        check.setDate(check.getDate() - 1);
+                        if (tdrJa(formatDMY(check))) {
+                            active = 1;
+                            check.setDate(check.getDate() - 1);
+                            continue;
+                        }
+                    }
+                    break;
+                }
+                if (active > 4000) break;
+            }
+            currentStreak = Math.max(active, temp);
+            if (bestStreak < currentStreak) bestStreak = currentStreak;
+        }
+
+        return {
+            mode, routines,
+            approvedCount: routines.filter(r => r.approved).length,
+            critCount: routines.filter(r => r.critical).length,
+            currentStreak, bestStreak,
+            hasHistory: S.habits.loaded,
+            hasConfig: hasCfg
+        };
+    }
+
+    async function loadHabits() {
+        S.habits.status = "loading"; setCloud();
+        let lastErr = null;
+        for (const url of HABITS_API_URLS) {
+            try {
+                const res = await fetch(url, { method: "GET" });
+                const data = await res.json();
+                if (!Array.isArray(data)) throw new Error("Unerwartetes Format");
+                S.habits.history = data;
+                S.habits.loaded = true;
+                S.habits.status = "ok";
+                lastErr = null;
+                break;
+            } catch (err) { lastErr = err; }
+        }
+        if (lastErr) { console.error("Habits:", lastErr); S.habits.status = "error"; }
+        setCloud(); saveCache(); renderAll();
+    }
+
+    function loadHabitsConfig() {
+        return loadIsolated(HABITS_CONFIG_SCRIPT, "typeof ROUTINE_CONFIG !== 'undefined' ? ROUTINE_CONFIG : null")
+            .then(cfg => { if (cfg) { S.cfg = cfg; renderAll(); } })
+            .catch(err => console.warn("habits_input.js:", err));
+    }
+
+    /* ==========================================================
+       ZIELE – Logik aus ziele/index.html
+       ========================================================== */
+    const GOAL_CATEGORIES = ["KARRIERE", "GESUNDHEIT", "LIFESTYLE"];
+    const GOAL_CAT_ICONS = { "KARRIERE": "💼", "GESUNDHEIT": "❤️", "LIFESTYLE": "🌟" };
+    const GOAL_CAT_NAMES = { "KARRIERE": "Karriere", "GESUNDHEIT": "Gesundheit", "LIFESTYLE": "Lifestyle" };
+
+    function normalizePeriod(raw, timeframe) {
+        if (raw === null || raw === undefined) return '';
+        let s = String(raw).trim();
+        if (s.charAt(0) === "'") s = s.slice(1).trim();
+        s = s.replace(/[\u2013\u2014]/g, '-');
+        if (!s) return '';
+        let m = s.match(/^(\d{4})-(\d{1,2})$/);
+        if (m && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + m[2].padStart(2, '0');
+        if (/^\d{4}$/.test(s) || /^\d{4}-\d{4}$/.test(s)) return s;
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+            const y = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            if (timeframe === 'MONAT') return `${y}-${mo}`;
+            return `${y}`;
+        }
+        return s;
+    }
+
+    function normalizeGoal(g, index) {
+        if (!g) return null;
+        const tfNorm = (g.timeframe || g.Timeframe || 'MONAT').toUpperCase();
+        return {
+            id: g.id || g.ID || g._id || `gen_id_${index}_${Math.random().toString(36).substr(2, 6)}`,
+            goal_text: g.goal_text || g.Goal_Text || g.GoalText || g.goal || g.Goal || g.text || g.Text || '',
+            category: (g.category || g.Category || 'KARRIERE').toUpperCase(),
+            timeframe: tfNorm,
+            period: normalizePeriod(g.period || g.Period || g.target_date || g.Target_Date || g.targetDate || g.TargetDate || '', tfNorm),
+            status: g.status === true || g.status === 'true' || g.status === 1 || g.Status === true || g.Status === 'TRUE' || g.Status === 1
+        };
+    }
+
+    function getCurrentPeriodKey(tf) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        if (tf === 'MONAT') return `${year}-${month}`;
+        if (tf === 'JAHR') return `${year}`;
+        if (tf === 'DEKADE') return `2020-2030`;
+        return '';
+    }
+
+    function getPeriodStartIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.min(+m[1], +m[2]) * 12;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12;
+        return null;
+    }
+
+    function getPeriodEndIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.max(+m[1], +m[2]) * 12 + 11;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12 + 11;
+        return null;
+    }
+
+    function isFuturePeriod(goal) {
+        if (goal.timeframe === 'LEBEN' || !goal.period) return false;
+        const startIdx = getPeriodStartIndex(goal.period);
+        if (startIdx === null) return false;
+        const now = new Date();
+        return startIdx > now.getFullYear() * 12 + now.getMonth();
+    }
+
+    function isCurrentPeriod(goal) {
+        if (goal.timeframe === 'LEBEN') return true;
+        if (!goal.period) return true;
+        const endIdx = getPeriodEndIndex(goal.period);
+        if (endIdx === null) return goal.period.trim() === getCurrentPeriodKey(goal.timeframe);
+        const now = new Date();
+        const nowIdx = now.getFullYear() * 12 + now.getMonth();
+        return endIdx >= nowIdx && !isFuturePeriod(goal);
+    }
+
+    function goalsView() {
+        if (!S.goals.loaded) return null;
+        const goals = S.goals.list;
+        const now = new Date();
+        const y = now.getFullYear(), mo = now.getMonth(), d = now.getDate();
+        const dim = new Date(y, mo + 1, 0).getDate();
+        const daysInYear = (new Date(y, 11, 31) - new Date(y, 0, 1)) / 864e5 + 1;
+        const doy = Math.round((new Date(y, mo, d) - new Date(y, 0, 1)) / 864e5) + 1;
+        const yearLeft = Math.round((new Date(y, 11, 31) - new Date(y, mo, d)) / 864e5);
+
+        const cur = tf => goals.filter(g => g.timeframe === tf && isCurrentPeriod(g));
+        const month = cur('MONAT');
+        const year = cur('JAHR');
+        const decade = cur('DEKADE');
+        const life = cur('LEBEN');
+        const stat = list => ({ total: list.length, done: list.filter(g => g.status).length });
+
+        // Quoten-Check: aktueller Monat
+        const missingMonthCats = GOAL_CATEGORIES.filter(c => !month.some(g => g.category === c));
+
+        // Planung nächster Monat / nächstes Jahr
+        const nm = new Date(y, mo + 1, 1);
+        const nextMonthIdx = nm.getFullYear() * 12 + nm.getMonth();
+        const nextMonthGoals = goals.filter(g => g.timeframe === 'MONAT' && getPeriodStartIndex(g.period) === nextMonthIdx);
+        const nextMonthMissing = GOAL_CATEGORIES.filter(c => !nextMonthGoals.some(g => g.category === c));
+
+        const nextYear = y + 1;
+        const nextYearGoals = goals.filter(g => {
+            if (g.timeframe !== 'JAHR') return false;
+            const s = getPeriodStartIndex(g.period);
+            return s !== null && s >= nextYear * 12 && s < (nextYear + 1) * 12;
+        });
+        const nextYearOpenSlots = GOAL_CATEGORIES.reduce((sum, c) => sum + Math.max(0, 2 - nextYearGoals.filter(g => g.category === c).length), 0);
+
+        return {
+            now, y, mo, d, dim, doy, daysInYear, yearLeft,
+            month, year, decade, life,
+            stats: { month: stat(month), year: stat(year), decade: stat(decade), life: stat(life) },
+            missingMonthCats, nextMonthName: MONTHS[nm.getMonth()], nextMonthMissing,
+            nextYear, nextYearOpenSlots
+        };
+    }
+
+    async function loadGoals() {
+        S.goals.status = "loading"; setCloud();
+        try {
+            if (!S.zielApi) {
+                S.zielApi = await loadIsolated(
+                    ZIELE_API_SCRIPT,
+                    "{ fetchGoals: (typeof fetchGoals === 'function' ? fetchGoals : null), toggleGoalStatus: (typeof toggleGoalStatus === 'function' ? toggleGoalStatus : null) }"
+                );
+            }
+            if (!S.zielApi || typeof S.zielApi.fetchGoals !== "function") throw new Error("fetchGoals nicht verfügbar");
+            const goals = await S.zielApi.fetchGoals();
+            const rawList = Array.isArray(goals) ? goals : [];
+            S.goals.list = rawList.map((g, idx) => normalizeGoal(g, idx)).filter(Boolean);
+            S.goals.loaded = true;
+            S.goals.status = "ok";
+        } catch (err) {
+            console.error("Ziele:", err);
+            S.goals.status = "error";
+        }
+        setCloud(); saveCache(); renderAll();
+    }
+
+    async function toggleGoal(id) {
+        const g = S.goals.list.find(x => x.id === id);
+        if (!g || !S.zielApi || typeof S.zielApi.toggleGoalStatus !== "function") return;
+        const newStatus = !g.status;
+        g.status = newStatus;
+        renderAll();
+        try {
+            await S.zielApi.toggleGoalStatus(id, newStatus);
+            showToast("Status aktualisiert");
+            saveCache();
+        } catch (err) {
+            console.error(err);
+            g.status = !newStatus;
+            showToast("Speichern fehlgeschlagen", true);
+            renderAll();
+        }
+    }
+
+    /* ==========================================================
+       RELEVANZ-ALGORITHMUS
+       Jede Quelle erzeugt "Signale" (0–100). Das Dashboard zeigt
+       die dringendsten, sortiert die Karten und das Menü danach.
+       ========================================================== */
+    function buildSignals(sv, hv, gv) {
+        const sig = [];
+        const now = new Date();
+        const h = now.getHours();
+
+        /* ---- Sport ---- */
+        if (sv && !sv.allDone) {
+            const rec = sv.rec;
+            let score = 52;
+            if (h >= 17) score += 14;
+            if (h >= 20) score += 8;
+            if (sv.daysSince >= 2) score += 10;
+            if (sv.daysSince >= 4) score += 10;
+            if (rec.mode === "deload") score -= 15;
+            if (rec.mode === "red") score = Math.min(score, 25);
+            if (rec.mode === "travel") score -= 10;
+            const since = sv.daysSince >= 14 ? "seit über 2 Wochen kein Training"
+                : sv.daysSince >= 2 ? `letztes Training vor ${sv.daysSince} Tagen` : "Heute noch offen";
+            sig.push({
+                id: "sport-main", app: "sport", icon: SPORT_ICONS[rec.items[0]] || "🏃",
+                title: rec.items.join(" + "), sub: since, score: clamp(score, 0, 100)
+            });
+        } else if (sv && sv.allDone && sv.rec.weak && !sv.weakDone) {
+            const pick = pickLeastRecentWeakness(last7Of(S.sport.hist, todayStr()));
+            let score = 36;
+            if (h >= 17) score += 10;
+            sig.push({
+                id: "sport-weak", app: "sport", icon: SPORT_ICONS[pick] || "💪",
+                title: "Schwäche: " + weakShort(pick), sub: "Heute noch eine Schwäche-Einheit", score
+            });
+        }
+
+        /* ---- Habits ---- */
+        if (hv) {
+            hv.routines.forEach(r => {
+                if (r.approved) return;
+                let score;
+                if (r.critical) score = 62 + 30 * r.fit;
+                else score = 18 + 40 * r.fit;
+                if (r.total > 0 && r.done > 0 && (r.needed - r.done) === 1) score += 12;
+                const missing = r.total > 0 ? Math.max(0, r.needed - r.done) : 0;
+                let sub;
+                if (r.critical) sub = "Gestern verpasst – heute zählt (2-Day-Rule)";
+                else if (r.total > 0) sub = missing > 0 ? `Noch ${missing} ${plural(missing, "Habit", "Habits")} bis zum Ziel` : "Fast geschafft";
+                else sub = "Heute noch offen";
+                sig.push({
+                    id: "habit-" + r.name, app: "habits", icon: r.icon,
+                    title: r.name.replace("routine", "-Routine"), sub, score: clamp(score, 0, 100)
+                });
+            });
+        }
+
+        /* ---- Ziele ---- */
+        if (gv) {
+            const { d, dim, doy, daysInYear, yearLeft } = gv;
+            const monthEl = (d - 1) / dim;
+            const monthLeft = dim - d;
+
+            gv.month.filter(g => !g.status).forEach(g => {
+                let score = 28 + 52 * Math.pow(monthEl, 1.5);
+                if (monthLeft <= 3) score += 10;
+                sig.push({
+                    id: "goal-" + g.id, app: "ziele", icon: GOAL_CAT_ICONS[g.category] || "🥅",
+                    title: g.goal_text,
+                    sub: `Monatsziel · ${monthLeft === 0 ? "heute letzter Tag" : `noch ${monthLeft} ${plural(monthLeft, "Tag", "Tage")}`}`,
+                    score: clamp(score, 0, 95)
+                });
+            });
+
+            const yearEl = doy / daysInYear;
+            gv.year.filter(g => !g.status).forEach(g => {
+                const score = 12 + 58 * Math.pow(yearEl, 3);
+                sig.push({
+                    id: "goal-" + g.id, app: "ziele", icon: GOAL_CAT_ICONS[g.category] || "🥅",
+                    title: g.goal_text,
+                    sub: `Jahresziel · noch ${yearLeft} ${plural(yearLeft, "Tag", "Tage")}`,
+                    score: clamp(score, 0, 90)
+                });
+            });
+
+            gv.decade.filter(g => !g.status).forEach(g => {
+                const m = String(g.period || "2020-2030").match(/^(\d{4})-(\d{4})$/);
+                const s = m ? +m[1] : 2020, e = m ? +m[2] : 2030;
+                const el = clamp((gv.y + doy / daysInYear - s) / (e + 1 - s), 0, 1);
+                const score = 8 + 30 * Math.pow(el, 3);
+                if (score < 15) return;
+                sig.push({
+                    id: "goal-" + g.id, app: "ziele", icon: GOAL_CAT_ICONS[g.category] || "🥅",
+                    title: g.goal_text, sub: `Dekadenziel · bis ${e}`, score
+                });
+            });
+
+            if (gv.missingMonthCats.length && gv.missingMonthCats.length < GOAL_CATEGORIES.length + 1) {
+                const score = d <= 10 ? 66 - 2 * (d - 1) : 30;
+                sig.push({
+                    id: "goal-missing-month", app: "ziele", icon: "📝",
+                    title: "Monatsziel fehlt: " + gv.missingMonthCats.map(c => GOAL_CAT_NAMES[c]).join(", "),
+                    sub: "Quote: 1 Ziel je Kategorie pro Monat", score
+                });
+            }
+
+            if (monthLeft <= 6 && gv.nextMonthMissing.length) {
+                const score = clamp(55 + (6 - monthLeft) * 5, 0, 80);
+                sig.push({
+                    id: "goal-plan-month", app: "ziele", icon: "🗓️",
+                    title: `Ziele für ${gv.nextMonthName} planen`,
+                    sub: `Fehlt noch: ${gv.nextMonthMissing.map(c => GOAL_CAT_NAMES[c]).join(", ")}`, score
+                });
+            }
+
+            if (gv.nextYearOpenSlots > 0 && (gv.mo === 11 || (gv.mo === 10 && d >= 15))) {
+                const progress = gv.mo === 11 ? (15 + d) / 46 : (d - 15) / 46;
+                sig.push({
+                    id: "goal-plan-year", app: "ziele", icon: "🔮",
+                    title: `Jahresziele ${gv.nextYear} planen`,
+                    sub: `Noch ${gv.nextYearOpenSlots} von 6 Zielen offen`, score: clamp(40 + 30 * progress, 0, 75)
+                });
+            }
+        }
+
+        return sig.sort((a, b) => b.score - a.score);
+    }
+
+    function pickFocus(signals, limit) {
+        const perApp = {};
+        const out = [];
+        for (const s of signals) {
+            if (s.score < 15) continue;
+            perApp[s.app] = perApp[s.app] || 0;
+            if (perApp[s.app] >= 2) continue;
+            perApp[s.app]++;
+            out.push(s);
+            if (out.length >= limit) break;
+        }
+        return out;
+    }
+
+    function attentionByApp(signals) {
+        const att = {};
+        signals.forEach(s => { att[s.app] = Math.max(att[s.app] || 0, s.score); });
+        return att;
+    }
+
+    function toneOf(score) {
+        if (score >= 70) return { cls: "tone-high", tag: "Jetzt" };
+        if (score >= 45) return { cls: "tone-mid", tag: "Heute" };
+        return { cls: "tone-low", tag: "Bald" };
+    }
+
+    /* ==========================================================
+       RENDERING – Dashboard
+       ========================================================== */
+    function greeting() {
+        const h = new Date().getHours();
+        if (h < 4) return "Gute Nacht";
+        if (h < 11) return "Guten Morgen";
+        if (h < 18) return "Guten Tag";
+        return "Guten Abend";
+    }
+
+    function renderHello() {
+        document.getElementById("hello-title").textContent = greeting();
+        document.getElementById("hello-sub").textContent =
+            new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    }
+
+    function renderKpis(sv, hv, gv) {
+        const el = document.getElementById("kpi-row");
+        const items = [];
+
+        // Routinen
+        if (hv) {
+            const cls = hv.approvedCount === ROUTINES.length ? "ok" : (hv.critCount ? "bad" : "warn");
+            items.push({ cls, value: `${hv.approvedCount}/${ROUTINES.length}`, label: "Routinen", url: URL_OF.habits, app: "habits" });
+            const sCls = !hv.hasHistory ? "" : (hv.currentStreak > 0 && hv.currentStreak >= hv.bestStreak ? "gold" : "");
+            items.push({ cls: sCls, value: hv.hasHistory ? `⚡${hv.currentStreak}` : "–", label: "Streak", url: URL_OF.habits, app: "habits" });
+        } else {
+            items.push({ cls: "", value: "…", label: "Routinen", url: URL_OF.habits, app: "habits" });
+            items.push({ cls: "", value: "…", label: "Streak", url: URL_OF.habits, app: "habits" });
+        }
+
+        // Sport
+        if (sv) {
+            const cls = sv.allDone ? "ok" : (sv.rec.mode === "red" ? "bad" : "warn");
+            items.push({ cls, value: sv.allDone ? "✓" : "offen", label: "Sport", url: URL_OF.sport, app: "sport" });
+        } else {
+            items.push({ cls: "", value: "…", label: "Sport", url: URL_OF.sport, app: "sport" });
+        }
+
+        // Ziele
+        if (gv) {
+            const m = gv.stats.month;
+            let cls = "", value = "–";
+            if (m.total > 0) {
+                value = `${m.done}/${m.total}`;
+                cls = m.done === m.total ? "ok" : "warn";
+            }
+            items.push({ cls, value, label: "Monatsziele", url: URL_OF.ziele, app: "ziele" });
+        } else {
+            items.push({ cls: "", value: "…", label: "Monatsziele", url: URL_OF.ziele, app: "ziele" });
+        }
+
+        el.innerHTML = items.map(k => `
+            <a class="kpi ${k.cls}" href="${esc(k.url)}" data-track="${k.app}">
+                <span class="kpi-value">${esc(k.value)}</span>
+                <span class="kpi-label">${esc(k.label)}</span>
+            </a>`).join("");
+    }
+
+    function renderFocus(signals) {
+        const el = document.getElementById("focus-card");
+        const loadedAny = S.sport.loaded || S.habits.loaded || S.goals.loaded || S.cfg;
+        const focus = pickFocus(signals, 5);
+
+        let body;
+        if (!loadedAny) {
+            body = `<div class="muted">Lädt …</div>`;
+        } else if (!focus.length) {
+            body = `<div class="all-good">✓ Alles im grünen Bereich</div>`;
+        } else {
+            body = `<div class="focus-list">` + focus.map(s => {
+                const t = toneOf(s.score);
+                return `<a class="focus-item ${t.cls}" href="${esc(URL_OF[s.app])}" data-track="${s.app}">
+                    <span class="fi-icon">${s.icon}</span>
+                    <span class="fi-main">
+                        <span class="fi-title">${esc(s.title)}</span>
+                        <span class="fi-sub">${esc(s.sub)}</span>
+                    </span>
+                    <span class="fi-tag">${t.tag}</span>
+                </a>`;
+            }).join("") + `</div>`;
+        }
+
+        el.innerHTML = `
+            <div class="category-group open">
+                <div class="category-header static">
+                    <div class="category-title"><div class="category-icon">🎯</div><span>Jetzt wichtig</span></div>
+                </div>
+                <div class="category-content">${body}</div>
+            </div>`;
+    }
+
+    function sectionShell(key, icon, title, metaText, metaCls, body, linkLabel) {
+        const open = S.open[key] !== false;
+        return `
+            <div class="category-group ${open ? "open" : ""}" data-section="${key}">
+                <div class="category-header" data-toggle="${key}">
+                    <div class="category-title"><div class="category-icon">${icon}</div><span>${esc(title)}</span></div>
+                    <div class="category-meta ${metaCls || ""}">${esc(metaText || "")}</div>
+                    <div class="arrow">▼</div>
+                </div>
+                <div class="category-content">
+                    ${body}
+                    <a class="section-link" href="${esc(URL_OF[key])}" data-track="${key}">${esc(linkLabel)} →</a>
+                </div>
+            </div>`;
+    }
+
+    function renderSportSection(sv) {
+        if (!sv) {
+            const msg = S.sport.status === "error" ? "Keine Verbindung" : "Lädt …";
+            return sectionShell("sport", "🏃", "Sport", "", "", `<div class="muted">${msg}</div>`, "Sport öffnen");
+        }
+        const { plan, rec, logged, allDone, weakDone } = sv;
+
+        let meta, metaCls;
+        if (rec.weak) {
+            const n = (allDone ? 1 : 0) + (weakDone ? 1 : 0);
+            meta = n === 2 ? "✓" : `${n}/2`;
+            metaCls = n === 2 ? "ok" : "";
+        } else {
+            meta = allDone ? "✓" : "";
+            metaCls = "ok";
+        }
+
+        let html = `<div class="rec-inner m-${rec.mode}">
+            <div class="rec-body">
+                <div class="rec-icon">${SPORT_ICONS[rec.items[0]] || "🏃"}</div>
+                <div>
+                    <div class="rec-title">${esc(rec.items.join(" + "))}</div>
+                    ${recNotes(rec).map(t => `<div class="rec-sub">${esc(t)}</div>`).join("")}
+                </div>
+            </div>
+            <button class="rec-btn ${allDone ? "done" : ""}" data-action="log-sport" ${allDone || S.sport.busy ? "disabled" : ""}>${allDone ? "✓ Geloggt" : "Loggen"}</button>
+        </div>`;
+
+        const flagTags = [];
+        if (plan.flags.red) flagTags.push(`<span class="tag red">Krank</span>`);
+        if (plan.flags.travel) flagTags.push(`<span class="tag travel">Reise</span>`);
+        if (flagTags.length) html += `<div class="flag-row">${flagTags.join("")}</div>`;
+
+        // Wochenstreifen (letzte 7 Tage inkl. heute)
+        const today = todayStr();
+        let strip = "";
+        for (let i = 6; i >= 0; i--) {
+            const ds = addDays(today, -i);
+            const has = (S.sport.hist[ds] || []).length > 0;
+            strip += `<div class="wk ${has ? "has" : ""} ${i === 0 ? "today" : ""}">
+                <span class="wk-day">${WEEKDAYS[parseDate(ds).getDay()]}</span>
+                <span class="wk-dot">${has ? "✓" : ""}</span>
+            </div>`;
+        }
+        html += `<div class="sub-label"><span>Letzte 7 Tage</span></div><div class="week-strip">${strip}</div>`;
+
+        if (logged.length) {
+            html += `<div class="sub-label"><span>Heute getan</span></div>
+                <div class="flag-row">${logged.map(w => `<span class="tag">${SPORT_ICONS[w] || ""} ${esc(w)}</span>`).join("")}</div>`;
+        }
+
+        const n = plan.next[0];
+        if (n) {
+            html += `<div class="next-row"><span class="nr-day">Morgen</span>
+                <span class="nr-text">${SPORT_ICONS[n.rec.items[0]] || ""} ${esc(n.rec.items.join(" + "))}</span></div>`;
+        }
+
+        return sectionShell("sport", "🏃", "Sport", meta, metaCls, html, "Sport öffnen");
+    }
+
+    function renderHabitsSection(hv) {
+        if (!hv) {
+            const msg = S.habits.status === "error" ? "Keine Verbindung" : "Lädt …";
+            return sectionShell("habits", "📊", "Routinen", "", "", `<div class="muted">${msg}</div>`, "Habits öffnen");
+        }
+
+        const meta = `${hv.approvedCount}/${ROUTINES.length}`;
+        const metaCls = hv.approvedCount === ROUTINES.length ? "ok" : (hv.critCount ? "bad" : "");
+
+        let html = "";
+        if (hv.hasHistory) {
+            const atPeak = hv.currentStreak >= hv.bestStreak && hv.bestStreak > 0;
+            html += `<div class="tdr-row">
+                <div class="tdr-left"><span>⚡</span><span>2-Day Rule</span></div>
+                <div class="tdr-right">
+                    <div class="tdr-stat ${atPeak ? "gold" : ""}"><span>${atPeak ? "Peak" : "Current"}</span><span>${hv.currentStreak} Tage${atPeak ? " ★" : ""}</span></div>
+                    ${atPeak ? "" : `<div class="tdr-stat"><span>Best</span><span style="color:var(--text-secondary)">${hv.bestStreak} Tage</span></div>`}
+                </div>
+            </div>`;
+        }
+
+        // Nach Dringlichkeit sortieren: kritisch → offen (Tageszeit) → erledigt
+        const sorted = [...hv.routines].sort((a, b) => {
+            if (a.approved !== b.approved) return a.approved ? 1 : -1;
+            if (a.critical !== b.critical) return a.critical ? -1 : 1;
+            if (b.fit !== a.fit) return b.fit - a.fit;
+            return a.idx - b.idx;
+        });
+
+        html += `<div class="routine-grid">` + sorted.map(r => {
+            const pct = r.approved ? 100 : (r.total > 0 ? Math.round(r.done / r.total * 100) : 0);
+            const prog = r.approved ? "✓ geschafft" : (r.total > 0 ? `${r.done}/${r.needed}` : "offen");
+            const dots = r.dots.map(c => `<span class="yesterday-dot ${c || ""}"></span>`).join("");
+            return `<a class="r-tile ${r.approved ? "done" : ""} ${r.critical ? "crit" : ""}" href="${esc(URL_OF.habits)}" data-track="habits">
+                <div class="r-top"><span class="r-icon">${r.icon}</span><span class="r-name">${esc(r.short)}</span></div>
+                <div class="r-bar"><i style="width:${pct}%"></i></div>
+                <div class="r-bottom"><span class="r-prog">${prog}</span><span class="dots">${dots}</span></div>
+            </a>`;
+        }).join("") + `</div>`;
+
+        html += `<div class="flag-row"><span class="tag">Modus: ${esc(MODE_LABEL[hv.mode] || hv.mode)}</span></div>`;
+
+        return sectionShell("habits", "📊", "Routinen", meta, metaCls, html, "Habits öffnen");
+    }
+
+    function renderGoalRow(g, showCat) {
+        return `<div class="bucket-card ${g.status ? "done" : ""}" data-goal="${esc(g.id)}">
+            <div class="status-circle"></div>
+            <div class="location-name">${esc(g.goal_text)}${showCat ? `<div class="goal-meta-sub">${GOAL_CAT_ICONS[g.category] || ""} ${esc(GOAL_CAT_NAMES[g.category] || g.category)}</div>` : ""}</div>
+        </div>`;
+    }
+
+    function progLine(label, st) {
+        const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+        return `<div class="sub-label"><span>${esc(label)}</span><span>${st.done}/${st.total}</span></div>
+            <div class="prog-line"><div class="prog-bar"><i style="width:${pct}%"></i></div></div>`;
+    }
+
+    function renderGoalsSection(gv) {
+        if (!gv) {
+            const msg = S.goals.status === "error" ? "Keine Verbindung" : "Lädt …";
+            return sectionShell("ziele", "🥅", "Ziele", "", "", `<div class="muted">${msg}</div>`, "Ziele öffnen");
+        }
+        const st = gv.stats;
+        const meta = st.month.total ? `${st.month.done}/${st.month.total}` : "";
+        const metaCls = st.month.total && st.month.done === st.month.total ? "ok" : "";
+
+        let html = "";
+
+        // Monat
+        html += `<div class="sub-label"><span>${MONTHS[gv.mo]} ${gv.y}</span><span>${gv.dim - gv.d === 0 ? "letzter Tag" : `noch ${gv.dim - gv.d} ${plural(gv.dim - gv.d, "Tag", "Tage")}`}</span></div>`;
+        if (gv.month.length) {
+            const ordered = [...gv.month].sort((a, b) => (a.status - b.status) || GOAL_CATEGORIES.indexOf(a.category) - GOAL_CATEGORIES.indexOf(b.category));
+            html += ordered.map(g => renderGoalRow(g, true)).join("");
+        } else {
+            html += `<div class="muted">Keine Monatsziele in dieser Periode.</div>`;
+        }
+        if (gv.missingMonthCats.length && gv.month.length) {
+            html += `<div class="muted">Offen in der Quote: ${gv.missingMonthCats.map(c => GOAL_CAT_NAMES[c]).join(", ")}</div>`;
+        }
+
+        // Jahr
+        if (gv.year.length) {
+            html += progLine(`Jahr ${gv.y}`, st.year);
+            const open = gv.year.filter(g => !g.status);
+            const shown = open.slice(0, 3);
+            html += shown.map(g => renderGoalRow(g, true)).join("");
+            if (open.length > shown.length) html += `<div class="muted">+ ${open.length - shown.length} weitere offen</div>`;
+        }
+
+        // Dekade / Leben als Kurzstatus
+        const chips = [];
+        if (st.decade.total) chips.push(`<span class="tag">Dekade ${st.decade.done}/${st.decade.total}</span>`);
+        if (st.life.total) chips.push(`<span class="tag">Leben ${st.life.done}/${st.life.total}</span>`);
+        if (chips.length) html += `<div class="chip-row">${chips.join("")}</div>`;
+
+        return sectionShell("ziele", "🥅", "Ziele", meta, metaCls, html, "Ziele öffnen");
+    }
+
+    /* ==========================================================
+       RENDERING – Menü (Sortierung nach Relevanz, wie bei den Bubbles)
+       ========================================================== */
+    function renderMenu(signals) {
+        const timestamps = getTimestamps();
+        const now = Date.now();
+        const att = attentionByApp(signals || []);
+
+        const scored = APPS.map(app => {
+            const c = getAppCounts(app.id, timestamps, now);
+            const usage = c.c14d + (2 * c.c7d) + (4 * c.c24h);
+            return { app, usage, c30d: c.c30d };
+        });
+        const maxUsage = Math.max(1, ...scored.map(s => s.usage));
+        scored.forEach(s => {
+            s.rank = (s.usage / maxUsage) * 60 + (att[s.app.id] || 0) * 0.4;
+        });
+        scored.sort((a, b) => {
+            if (b.rank !== a.rank) return b.rank - a.rank;
+            if (b.c30d !== a.c30d) return b.c30d - a.c30d;
+            return a.app.title.localeCompare(b.app.title);
+        });
+
+        const counts = {};
+        (signals || []).forEach(s => { if (s.score >= 40) counts[s.app] = (counts[s.app] || 0) + 1; });
+
+        document.getElementById("drawer-list").innerHTML = scored.map((s, i) => {
+            const n = counts[s.app.id] || 0;
+            const badge = n ? `<span class="menu-badge ${(att[s.app.id] || 0) >= 70 ? "" : "mid"}">${n}</span>` : "";
+            return `<a class="menu-link ${i < 4 ? "top" : ""}" href="${esc(s.app.url)}" data-track="${s.app.id}">
+                <span class="menu-icon">${s.app.icon}</span>
+                <span class="menu-title">${esc(s.app.title)}</span>
+                ${badge}
+                <span class="menu-arrow">›</span>
+            </a>`;
+        }).join("");
+    }
+
+    /* ==========================================================
+       Gesamt-Rendering
+       ========================================================== */
+    function renderAll() {
+        renderHello();
+        const sv = sportView();
+        const hv = habitsView();
+        const gv = goalsView();
+        const signals = buildSignals(sv, hv, gv);
+        const att = attentionByApp(signals);
+
+        renderKpis(sv, hv, gv);
+        renderFocus(signals);
+
+        // Karten nach Relevanz sortieren
+        const sections = [
+            { key: "habits", html: () => renderHabitsSection(hv), idx: 0 },
+            { key: "sport",  html: () => renderSportSection(sv),  idx: 1 },
+            { key: "ziele",  html: () => renderGoalsSection(gv),  idx: 2 }
+        ].sort((a, b) => ((att[b.key] || 0) - (att[a.key] || 0)) || (a.idx - b.idx));
+        document.getElementById("section-cards").innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;">${sections.map(s => s.html()).join("")}</div>`;
+
+        renderMenu(signals);
+
+        const foot = document.getElementById("foot");
+        foot.textContent = S.lastLoad ? `Stand: ${new Date(S.lastLoad).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr` : "";
+    }
+
+    /* ==========================================================
+       Laden
+       ========================================================== */
+    function loadAll() {
+        S.lastLoad = Date.now();
+        loadHabitsConfig();
+        return Promise.allSettled([loadSport(), loadHabits(), loadGoals()]);
+    }
+
+    /* ==========================================================
+       Events
+       ========================================================== */
+    const drawer = document.getElementById("drawer");
+    const drawerOverlay = document.getElementById("drawer-overlay");
+    const menuBtn = document.getElementById("menu-btn");
+
+    function openDrawer() {
+        drawer.classList.add("open");
+        drawerOverlay.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+        menuBtn.setAttribute("aria-expanded", "true");
+        document.body.classList.add("no-scroll");
+    }
+    function closeDrawer() {
+        drawer.classList.remove("open");
+        drawerOverlay.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+        menuBtn.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("no-scroll");
+    }
+
+    menuBtn.addEventListener("click", () => (drawer.classList.contains("open") ? closeDrawer() : openDrawer()));
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    drawerOverlay.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); modal.classList.remove("active"); } });
+
+    document.getElementById("refresh-btn").addEventListener("click", () => loadAll());
+
+    const modal = document.getElementById("info-modal");
+    document.getElementById("open-info").addEventListener("click", () => {
+        renderStatsModal();
+        modal.classList.add("active");
+    });
+    document.getElementById("close-info").addEventListener("click", () => modal.classList.remove("active"));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("active"); });
+
+    // Delegierte Klicks im Dashboard
+    document.addEventListener("click", e => {
+        const track = e.target.closest("[data-track]");
+        if (track) trackClick(track.getAttribute("data-track"));
+
+        const tog = e.target.closest("[data-toggle]");
+        if (tog) {
+            const key = tog.getAttribute("data-toggle");
+            S.open[key] = !(S.open[key] !== false);
+            try { localStorage.setItem(OPEN_KEY, JSON.stringify(S.open)); } catch (err) {}
+            tog.parentElement.classList.toggle("open", S.open[key]);
+            return;
+        }
+
+        const act = e.target.closest("[data-action]");
+        if (act && act.getAttribute("data-action") === "log-sport") {
+            logRecommended();
+            return;
+        }
+
+        const goal = e.target.closest("[data-goal]");
+        if (goal) toggleGoal(goal.getAttribute("data-goal"));
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            renderAll();
+            if (Date.now() - S.lastLoad > 30000) loadAll();
+        }
+    });
+
+    window.addEventListener("resize", () => { /* Layout ist fluid – kein Neuaufbau nötig */ });
+
+    // Tageszeit-Relevanz regelmäßig neu bewerten
+    setInterval(() => { if (document.visibilityState === "visible") renderAll(); }, 60000);
+
+    window.addEventListener("DOMContentLoaded", () => {
+        loadOpenState();
+        loadCache();
+        renderAll();
+        requestAnimationFrame(() => document.body.classList.add("loaded"));
+        loadAll();
+    });
+})();
+</script>
+
+<script>
+    /* Links im Standalone-Modus (iOS Home-Screen) nicht in Safari öffnen */
+    document.addEventListener('click', function(e) {
+        var a = e.target.closest('a');
+        if (a && a.href) {
+            e.preventDefault();
+            window.location.href = a.href;
+        }
+    }, false);
+</script>
+</body>
+</html>
