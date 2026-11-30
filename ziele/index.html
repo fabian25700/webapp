@@ -487,6 +487,18 @@
         return '';
     }
 
+    // Liefert den Start einer Periode als Monatsindex (Jahr*12 + Monat 0-11) oder null
+    function getPeriodStartIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.min(+m[1], +m[2]) * 12;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12;
+        return null;
+    }
+
     // Liefert das Ende einer Periode als Monatsindex (Jahr*12 + Monat 0-11) oder null
     function getPeriodEndIndex(period) {
         const p = String(period).trim();
@@ -499,7 +511,16 @@
         return null;
     }
 
-    // Aktuell oder in der Zukunft = "aktuell"; nur vergangene Perioden = Historie
+    // Periode beginnt erst in der Zukunft
+    function isFuturePeriod(goal) {
+        if (goal.timeframe === 'LEBEN' || !goal.period) return false;
+        const startIdx = getPeriodStartIndex(goal.period);
+        if (startIdx === null) return false;
+        const now = new Date();
+        return startIdx > now.getFullYear() * 12 + now.getMonth();
+    }
+
+    // Aktuell = Periode läuft gerade; Zukunft und Vergangenheit sind getrennt
     function isCurrentPeriod(goal) {
         if (goal.timeframe === 'LEBEN') return true;
         if (!goal.period) return true;
@@ -507,7 +528,7 @@
         if (endIdx === null) return goal.period.trim() === getCurrentPeriodKey(goal.timeframe);
         const now = new Date();
         const nowIdx = now.getFullYear() * 12 + now.getMonth();
-        return endIdx >= nowIdx;
+        return endIdx >= nowIdx && !isFuturePeriod(goal);
     }
 
     function renderGoals(goals) {
@@ -618,13 +639,49 @@
             container.appendChild(groupDiv);
         });
 
-        // Historie Sektion für den aktiven Zeithorizont einfügen
+        // Zukunft Sektion (eigenes Toggle) und Historie für den aktiven Zeithorizont einfügen
+        renderFutureSection(goals);
         renderHistorySection(goals);
+    }
+
+    function renderFutureSection(goals) {
+        const futureGoals = goals
+            .filter(g => g.timeframe === activeTimeframe && isFuturePeriod(g))
+            .sort((a, b) => String(a.period).localeCompare(String(b.period)));
+
+        if (futureGoals.length === 0) return;
+
+        let futureHtml = '';
+        futureGoals.forEach(goal => {
+            futureHtml += `
+                <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
+                    <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
+                    <div class="location-name">
+                        ${escapeHtml(goal.goal_text)}
+                        <div class="goal-meta-sub">${goal.category} &bull; Periode: ${goal.period}</div>
+                    </div>
+                </div>
+            `;
+        });
+
+        const groupDiv = document.createElement('div');
+        groupDiv.className = "category-group";
+        groupDiv.innerHTML = `
+            <div class="category-header" onclick="toggleGroup(this)">
+                <div class="category-title">
+                    <div class="category-icon">🔮</div>
+                    <span>Zukunft (${futureGoals.length} Ziele)</span>
+                </div>
+                <div class="arrow">▼</div>
+            </div>
+            <div class="category-content">${futureHtml}</div>
+        `;
+        document.getElementById('main-container').appendChild(groupDiv);
     }
 
     function renderHistorySection(goals) {
         // Nur alte Ziele filtern, die exakt zum aktiven Zeithorizont passen
-        const oldGoals = goals.filter(g => g.timeframe === activeTimeframe && !isCurrentPeriod(g));
+        const oldGoals = goals.filter(g => g.timeframe === activeTimeframe && !isCurrentPeriod(g) && !isFuturePeriod(g));
         
         if (oldGoals.length === 0) return;
 
