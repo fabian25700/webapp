@@ -48,7 +48,6 @@ const ROUTINE_CONFIG = {
             "Ziele + ToDo’s des Tages anschauen"
         ],
         sally: [
-            "Schlafplatz machen",
             "Zähne putzen",
             "duschen / Gesicht waschen",
             "Stoisches Kapitel",
@@ -161,7 +160,7 @@ const ROUTINE_CONFIG = {
             "Meine Sachen aufräumen",
             "Wasser parat",
             "Kleidung rauslegen",
-            "Bett abdunkeln",
+            "Schlafzimmer bereit machen",
             "Zähne putzen",
             "warm duschen / Gesicht waschen"
         ],
@@ -172,7 +171,7 @@ const ROUTINE_CONFIG = {
             "Wecker stellen",
             "Meine Sachen aufräumen",
             "Kleidung rauslegen",
-            "Abdunkeln und Fenster",
+            "Raum abdunkeln",
             "Zähne putzen",
             "warm duschen / Gesicht waschen"
         ],
@@ -181,7 +180,7 @@ const ROUTINE_CONFIG = {
             "Wecker stellen",
             "Wasser parat",
             "Medizin nehmen",
-            "Rollladen und Fenster",
+            "Lüften und Rollladen",
             "Zähne putzen",
             "warm duschen / Gesicht waschen"
         ]
