@@ -438,6 +438,28 @@
         .prog-text { font-size: 0.75rem; font-weight: 800; color: var(--text-secondary); }
         .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
+        /* Alkohol */
+        #alkohol-card:empty { display: none; }
+        .alc-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .alc-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 4px; text-align: center; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        .alc-stat-value { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+        .alc-stat-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+        .drink-row { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+        .drink-row .dr-icon { font-size: 1.15rem; line-height: 1; flex-shrink: 0; }
+        .drink-row .dr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .drink-row .dr-name { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .drink-row .dr-size { font-size: 0.72rem; color: var(--text-secondary); }
+        .drink-row .dr-count { font-weight: 800; font-size: 0.95rem; color: var(--accent); flex-shrink: 0; }
+        .action-btn {
+            width: 100%; height: 46px; border: none; border-radius: 14px;
+            background: var(--accent); color: #fff; font-family: inherit;
+            font-size: 0.92rem; font-weight: 800; cursor: pointer; padding: 0 12px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+        }
+        .action-btn:active { transform: scale(0.99); }
+        .action-btn:disabled { cursor: default; opacity: 0.5; }
+
         .foot { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); padding: 4px 0 0; }
 
         /* ==========================================================
@@ -520,6 +542,7 @@
     </div>
     <div class="error-banner" id="error-box">Sync-Fehler: Nicht alle Daten konnten geladen werden.</div>
     <div class="kpi-row" id="kpi-row"></div>
+    <div id="alkohol-card"></div>
     <div id="focus-card"></div>
     <div id="section-cards"></div>
     <div class="foot" id="foot"></div>
@@ -577,6 +600,7 @@
     ];
     const ZIELE_API_SCRIPT = "ziele/api.js";
     const HABITS_CONFIG_SCRIPT = "habits/habits_input.js";
+    const ALKOHOL_API_URL = "https://script.google.com/macros/s/AKfycbyswriq1vR_F9f-2LQX0nnFB8jNcj2waVbQjw6TS_SU7cz1Ex6mrdxG5Tm9FheNy8OWfw/exec";
 
     const CACHE_KEY = "start_dashboard_cache_v1";
     const OPEN_KEY = "start_dashboard_open";
@@ -729,17 +753,16 @@
         sport:  { loaded: false, status: "idle", hist: {}, busy: false },
         habits: { loaded: false, status: "idle", history: [] },
         goals:  { loaded: false, status: "idle", list: [] },
+        alkohol: { loaded: false, status: "idle", history: [], busy: false },
         cfg: null,          // ROUTINE_CONFIG
         zielApi: null,      // { fetchGoals, toggleGoalStatus }
         lastLoad: 0,
-        open: { sport: true, habits: true, ziele: true }
+        open: { alkohol: true, sport: true, habits: true, ziele: true }   // immer standardmäßig aufgeklappt
     };
 
     function loadOpenState() {
-        try {
-            const o = JSON.parse(localStorage.getItem(OPEN_KEY) || "null");
-            if (o) Object.assign(S.open, o);
-        } catch (e) {}
+        // Alle Karten starten bei jedem Aufruf aufgeklappt – alter gespeicherter Zustand wird verworfen
+        try { localStorage.removeItem(OPEN_KEY); } catch (e) {}
     }
 
     function saveCache() {
@@ -748,7 +771,8 @@
                 ts: Date.now(),
                 sport: S.sport.loaded ? S.sport.hist : null,
                 habits: S.habits.loaded ? S.habits.history : null,
-                goals: S.goals.loaded ? S.goals.list : null
+                goals: S.goals.loaded ? S.goals.list : null,
+                alkohol: S.alkohol.loaded ? S.alkohol.history.slice(-60) : null
             }));
         } catch (e) {}
     }
@@ -760,6 +784,7 @@
             if (c.sport && typeof c.sport === "object") { S.sport.hist = c.sport; S.sport.loaded = true; }
             if (Array.isArray(c.habits)) { S.habits.history = c.habits; S.habits.loaded = true; }
             if (Array.isArray(c.goals)) { S.goals.list = c.goals; S.goals.loaded = true; }
+            if (Array.isArray(c.alkohol)) { S.alkohol.history = c.alkohol; S.alkohol.loaded = true; }
         } catch (e) {}
     }
 
@@ -767,7 +792,7 @@
         const dot = document.getElementById("cloud-status-dot");
         const box = document.getElementById("error-box");
         const refresh = document.getElementById("refresh-btn");
-        const all = [S.sport.status, S.habits.status, S.goals.status];
+        const all = [S.sport.status, S.habits.status, S.goals.status, S.alkohol.status];
         const loading = all.includes("loading");
         const failed = all.filter(s => s === "error").length;
 
@@ -1328,9 +1353,6 @@
         const now = new Date();
         const y = now.getFullYear(), mo = now.getMonth(), d = now.getDate();
         const dim = new Date(y, mo + 1, 0).getDate();
-        const daysInYear = (new Date(y, 11, 31) - new Date(y, 0, 1)) / 864e5 + 1;
-        const doy = Math.round((new Date(y, mo, d) - new Date(y, 0, 1)) / 864e5) + 1;
-        const yearLeft = Math.round((new Date(y, 11, 31) - new Date(y, mo, d)) / 864e5);
 
         const cur = tf => goals.filter(g => g.timeframe === tf && isCurrentPeriod(g));
         const month = cur('MONAT');
@@ -1339,29 +1361,16 @@
         const life = cur('LEBEN');
         const stat = list => ({ total: list.length, done: list.filter(g => g.status).length });
 
-        // Quoten-Check: aktueller Monat
-        const missingMonthCats = GOAL_CATEGORIES.filter(c => !month.some(g => g.category === c));
-
-        // Planung nächster Monat / nächstes Jahr
+        // Nächster Monat: gibt es schon ein Monatsziel?
         const nm = new Date(y, mo + 1, 1);
         const nextMonthIdx = nm.getFullYear() * 12 + nm.getMonth();
-        const nextMonthGoals = goals.filter(g => g.timeframe === 'MONAT' && getPeriodStartIndex(g.period) === nextMonthIdx);
-        const nextMonthMissing = GOAL_CATEGORIES.filter(c => !nextMonthGoals.some(g => g.category === c));
-
-        const nextYear = y + 1;
-        const nextYearGoals = goals.filter(g => {
-            if (g.timeframe !== 'JAHR') return false;
-            const s = getPeriodStartIndex(g.period);
-            return s !== null && s >= nextYear * 12 && s < (nextYear + 1) * 12;
-        });
-        const nextYearOpenSlots = GOAL_CATEGORIES.reduce((sum, c) => sum + Math.max(0, 2 - nextYearGoals.filter(g => g.category === c).length), 0);
+        const nextMonthCount = goals.filter(g => g.timeframe === 'MONAT' && getPeriodStartIndex(g.period) === nextMonthIdx).length;
 
         return {
-            now, y, mo, d, dim, doy, daysInYear, yearLeft,
+            now, y, mo, d, dim,
             month, year, decade, life,
             stats: { month: stat(month), year: stat(year), decade: stat(decade), life: stat(life) },
-            missingMonthCats, nextMonthName: MONTHS[nm.getMonth()], nextMonthMissing,
-            nextYear, nextYearOpenSlots
+            nextMonthName: MONTHS[nm.getMonth()], nextMonthCount
         };
     }
 
@@ -1402,6 +1411,133 @@
             g.status = !newStatus;
             showToast("Speichern fehlgeschlagen", true);
             renderAll();
+        }
+    }
+
+    /* ==========================================================
+       ALKOHOL – Logik aus alkohol/alkohol.html & alkohol-stats.html
+       ========================================================== */
+    const DRINK_ICONS = { "Bier": "🍺", "Wein": "🍷", "Spirituose": "🥃", "Mixgetränk": "🍹" };
+
+    const toNum = v => parseFloat(String(v).replace(",", "."));
+    const fmtNum = (v, dec) => v.toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    function parseDatum(v) {
+        if (!v) return null;
+        const str = String(v).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+            const p = str.split("-");
+            return { y: +p[0], m: +p[1], d: +p[2] };
+        }
+        if (str.includes("T")) {
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) return { y: parsed.getFullYear(), m: parsed.getMonth() + 1, d: parsed.getDate() };
+        }
+        const match = str.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/);
+        if (match) {
+            let y = match[3];
+            if (y.length === 2) y = "20" + y;
+            return { y: +y, m: +match[2], d: +match[1] };
+        }
+        return null;
+    }
+
+    function alkoholView() {
+        if (!S.alkohol.loaded) return null;
+        const now = new Date();
+        const ty = now.getFullYear(), tm = now.getMonth() + 1, td = now.getDate();
+
+        const rows = [];
+        (S.alkohol.history || []).forEach(item => {
+            if (!item || !item.name || String(item.name).trim() === "") return;
+            const dt = parseDatum(item.datum);
+            if (!dt || dt.y !== ty || dt.m !== tm || dt.d !== td) return;
+            const vol = toNum(item.groesse);
+            const cat = item.kategorie && String(item.kategorie).trim() !== "" ? String(item.kategorie).trim() : "Sonstige";
+            const v = isNaN(vol) ? 0 : vol;
+            rows.push({
+                item,
+                name: String(item.name).trim(),
+                cat, vol: v,
+                anlass: item.anlass_name ? String(item.anlass_name).trim() : ""
+            });
+        });
+        if (!rows.length) return { empty: true };
+
+        const groups = new Map();
+        rows.forEach(r => {
+            const key = r.name + "|" + r.vol;
+            if (!groups.has(key)) groups.set(key, { name: r.name, cat: r.cat, vol: r.vol, count: 0 });
+            groups.get(key).count++;
+        });
+
+        let anlass = "";
+        rows.forEach(r => { if (r.anlass) anlass = r.anlass; });
+
+        const last = rows[rows.length - 1];
+        return {
+            empty: false,
+            count: rows.length,
+            vol: rows.reduce((a, r) => a + r.vol, 0),
+            groups: [...groups.values()],
+            anlass,
+            last
+        };
+    }
+
+    async function loadAlkohol() {
+        S.alkohol.status = "loading"; setCloud();
+        try {
+            const res = await fetch(ALKOHOL_API_URL);
+            if (!res.ok) throw new Error("Network error");
+            const data = await res.json();
+            if (!data || data.error) throw new Error("Fehler");
+            S.alkohol.history = Array.isArray(data.history) ? data.history : [];
+            S.alkohol.loaded = true;
+            S.alkohol.status = "ok";
+        } catch (err) {
+            console.error("Alkohol:", err);
+            S.alkohol.status = "error";
+        }
+        setCloud(); saveCache(); renderAll();
+    }
+
+    // Letztes Getränk erneut loggen (gleiche Felder wie repeatLastDrink in alkohol.html)
+    async function repeatLastDrink() {
+        const av = alkoholView();
+        if (!av || av.empty || S.alkohol.busy) return;
+        const last = av.last.item;
+
+        S.alkohol.busy = true;
+        S.alkohol.status = "loading"; setCloud();
+        renderAll();
+
+        const formBody = new URLSearchParams();
+        formBody.append("name", last.name);
+        formBody.append("kategorie", last.kategorie || "");
+        formBody.append("groesse", last.groesse || "0");
+        formBody.append("regelmaessig", last.regelmaessig || "nein");
+        formBody.append("anlass_name", last.anlass_name || "");
+        formBody.append("anlass_kategorie", last.anlass_kategorie || "");
+
+        try {
+            await fetch(ALKOHOL_API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: formBody.toString()
+            });
+            S.alkohol.history.push(Object.assign({}, last));   // sofort sichtbar, Abgleich folgt per Reload
+            S.alkohol.status = "ok";
+            showToast("Getränk geloggt");
+            setTimeout(loadAlkohol, 900);
+        } catch (err) {
+            console.error(err);
+            S.alkohol.status = "error";
+            showToast("Speichern fehlgeschlagen", true);
+        } finally {
+            S.alkohol.busy = false;
+            setCloud(); saveCache(); renderAll();
         }
     }
 
@@ -1462,9 +1598,9 @@
             });
         }
 
-        /* ---- Ziele ---- */
+        /* ---- Ziele (nur Monatsziele) ---- */
         if (gv) {
-            const { d, dim, doy, daysInYear, yearLeft } = gv;
+            const { d, dim } = gv;
             const monthEl = (d - 1) / dim;
             const monthLeft = dim - d;
 
@@ -1479,53 +1615,13 @@
                 });
             });
 
-            const yearEl = doy / daysInYear;
-            gv.year.filter(g => !g.status).forEach(g => {
-                const score = 12 + 58 * Math.pow(yearEl, 3);
-                sig.push({
-                    id: "goal-" + g.id, app: "ziele", icon: GOAL_CAT_ICONS[g.category] || "🥅",
-                    title: g.goal_text,
-                    sub: `Jahresziel · noch ${yearLeft} ${plural(yearLeft, "Tag", "Tage")}`,
-                    score: clamp(score, 0, 90)
-                });
-            });
-
-            gv.decade.filter(g => !g.status).forEach(g => {
-                const m = String(g.period || "2020-2030").match(/^(\d{4})-(\d{4})$/);
-                const s = m ? +m[1] : 2020, e = m ? +m[2] : 2030;
-                const el = clamp((gv.y + doy / daysInYear - s) / (e + 1 - s), 0, 1);
-                const score = 8 + 30 * Math.pow(el, 3);
-                if (score < 15) return;
-                sig.push({
-                    id: "goal-" + g.id, app: "ziele", icon: GOAL_CAT_ICONS[g.category] || "🥅",
-                    title: g.goal_text, sub: `Dekadenziel · bis ${e}`, score
-                });
-            });
-
-            if (gv.missingMonthCats.length && gv.missingMonthCats.length < GOAL_CATEGORIES.length + 1) {
-                const score = d <= 10 ? 66 - 2 * (d - 1) : 30;
-                sig.push({
-                    id: "goal-missing-month", app: "ziele", icon: "📝",
-                    title: "Monatsziel fehlt: " + gv.missingMonthCats.map(c => GOAL_CAT_NAMES[c]).join(", "),
-                    sub: "Quote: 1 Ziel je Kategorie pro Monat", score
-                });
-            }
-
-            if (monthLeft <= 6 && gv.nextMonthMissing.length) {
-                const score = clamp(55 + (6 - monthLeft) * 5, 0, 80);
+            // Gegen Monatsende: Ziel für den nächsten Monat festlegen
+            if (monthLeft <= 6 && gv.nextMonthCount === 0) {
                 sig.push({
                     id: "goal-plan-month", app: "ziele", icon: "🗓️",
-                    title: `Ziele für ${gv.nextMonthName} planen`,
-                    sub: `Fehlt noch: ${gv.nextMonthMissing.map(c => GOAL_CAT_NAMES[c]).join(", ")}`, score
-                });
-            }
-
-            if (gv.nextYearOpenSlots > 0 && (gv.mo === 11 || (gv.mo === 10 && d >= 15))) {
-                const progress = gv.mo === 11 ? (15 + d) / 46 : (d - 15) / 46;
-                sig.push({
-                    id: "goal-plan-year", app: "ziele", icon: "🔮",
-                    title: `Jahresziele ${gv.nextYear} planen`,
-                    sub: `Noch ${gv.nextYearOpenSlots} von 6 Zielen offen`, score: clamp(40 + 30 * progress, 0, 75)
+                    title: `Monatsziel für ${gv.nextMonthName} festlegen`,
+                    sub: "Noch kein Ziel für den nächsten Monat",
+                    score: clamp(55 + (6 - monthLeft) * 5, 0, 80)
                 });
             }
         }
@@ -1805,9 +1901,6 @@
         } else {
             html += `<div class="muted">Keine Monatsziele in dieser Periode.</div>`;
         }
-        if (gv.missingMonthCats.length && gv.month.length) {
-            html += `<div class="muted">Offen in der Quote: ${gv.missingMonthCats.map(c => GOAL_CAT_NAMES[c]).join(", ")}</div>`;
-        }
 
         // Jahr
         if (gv.year.length) {
@@ -1868,6 +1961,31 @@
     /* ==========================================================
        Gesamt-Rendering
        ========================================================== */
+    function renderAlkoholSection(av) {
+        if (!av || av.empty) return "";
+        const rowsHtml = av.groups.map(g => `<div class="drink-row">
+            <span class="dr-icon">${DRINK_ICONS[g.cat] || "🥤"}</span>
+            <span class="dr-main">
+                <span class="dr-name">${esc(g.name)}</span>
+                <span class="dr-size">${fmtNum(g.vol, 2)} L</span>
+            </span>
+            <span class="dr-count">${g.count}×</span>
+        </div>`).join("");
+
+        const volDec = av.vol >= 10 ? 1 : 2;
+        const lastLabel = `${av.last.name} (${fmtNum(av.last.vol, 2)} L)`;
+
+        let html = `<div class="alc-stats">
+            <div class="alc-stat"><span class="alc-stat-value">${av.count}</span><span class="alc-stat-label">Getränke</span></div>
+            <div class="alc-stat"><span class="alc-stat-value">${fmtNum(av.vol, volDec)} L</span><span class="alc-stat-label">Menge</span></div>
+        </div>`;
+        html += `<div class="sub-label"><span>Heute</span>${av.anlass ? `<span>📍 ${esc(av.anlass)}</span>` : ""}</div>`;
+        html += rowsHtml;
+        html += `<button class="action-btn" data-action="repeat-drink" ${S.alkohol.busy ? "disabled" : ""}>↻ Nochmal: ${esc(lastLabel)}</button>`;
+
+        return sectionShell("alkohol", "🍺", "Alkohol", `${av.count} ${plural(av.count, "Getränk", "Getränke")}`, "warn", html, "Alkohol öffnen");
+    }
+
     function renderAll() {
         renderHello();
         const sv = sportView();
@@ -1877,6 +1995,7 @@
         const att = attentionByApp(signals);
 
         renderKpis(sv, hv, gv);
+        document.getElementById("alkohol-card").innerHTML = renderAlkoholSection(alkoholView());
         renderFocus(signals);
 
         // Karten nach Relevanz sortieren
@@ -1899,7 +2018,7 @@
     function loadAll() {
         S.lastLoad = Date.now();
         loadHabitsConfig();
-        return Promise.allSettled([loadSport(), loadHabits(), loadGoals()]);
+        return Promise.allSettled([loadSport(), loadHabits(), loadGoals(), loadAlkohol()]);
     }
 
     /* ==========================================================
@@ -1948,7 +2067,6 @@
         if (tog) {
             const key = tog.getAttribute("data-toggle");
             S.open[key] = !(S.open[key] !== false);
-            try { localStorage.setItem(OPEN_KEY, JSON.stringify(S.open)); } catch (err) {}
             tog.parentElement.classList.toggle("open", S.open[key]);
             return;
         }
@@ -1956,6 +2074,10 @@
         const act = e.target.closest("[data-action]");
         if (act && act.getAttribute("data-action") === "log-sport") {
             logRecommended();
+            return;
+        }
+        if (act && act.getAttribute("data-action") === "repeat-drink") {
+            repeatLastDrink();
             return;
         }
 
