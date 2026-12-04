@@ -262,6 +262,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 </main>
 
 <script>
+    document.body.classList.add('loaded');
     const $ = id => document.getElementById(id);
     const num = v => Number(v) || 0;
     const yr = d => parseInt(String(d).slice(0, 4)) || 0;
@@ -291,12 +292,13 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
     async function loadData(manual) {
         setCloud('loading');
         if (!D) {
-            try { const c = localStorage.getItem(CACHE_KEY + 'all'); if (c) { D = JSON.parse(c); render(); } } catch (e) {}
+            try { const c = localStorage.getItem(CACHE_KEY + 'all'); if (c) { const p = JSON.parse(c); if (!Array.isArray(p)) { D = p; render(); } } } catch (e) {}
         }
         try {
             const res = await fetch(API_URL + '?sheet=all');
             const json = await res.json();
             if (json.error) throw new Error(json.error);
+            if (Array.isArray(json)) throw new Error('Apps Script liefert nur eine Liste. Neue Version bereitstellen.');
             D = json;
             try { localStorage.setItem(CACHE_KEY + 'all', JSON.stringify(json)); } catch (e) {}
             render();
@@ -304,7 +306,9 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
             if (manual) showToast('Aktualisiert');
         } catch (err) {
             console.warn('Sheet nicht erreichbar:', err);
+            $('cloud-error-box').textContent = 'Sync-Fehler: ' + (err.message || err);
             setCloud('error');
+            if (D) $('cloud-error-box').style.display = 'block';
         }
     }
 
@@ -323,6 +327,9 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         .sort((a, b) => num(b[key]) - num(a[key])).slice(0, n).map(r => [r.Land, num(r[key])]);
 
     function render() {
+        try { draw(); } catch (e) { $('cloud-error-box').textContent = 'Anzeige-Fehler: ' + e.message; $('cloud-error-box').style.display = 'block'; }
+    }
+    function draw() {
         const L = (D['Länder'] || []).filter(r => r.Land);
         const sum = k => L.reduce((a, r) => a + num(r[k]), 0);
         const Ue = (D['Übernachtungen'] || []).filter(r => r.Notiz !== 'Platzhalter' && r.Datum);
@@ -374,7 +381,6 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
     }
 
     loadData();
-    document.body.classList.add('loaded');
 </script>
 </body>
 </html>
