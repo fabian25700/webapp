@@ -323,7 +323,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         rows.forEach(r => { const y = yr(r[dateKey]); if (y >= 2000) m[y] = (m[y] || 0) + (valKey ? num(r[valKey]) : 1); });
         return Object.entries(m).filter(e => e[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8);
     };
-    const top = (rows, key, n = 8) => rows.filter(r => num(r[key]) > 0)
+    const topLaender = (rows, key, n = 8) => rows.filter(r => num(r[key]) > 0)
         .sort((a, b) => num(b[key]) - num(a[key])).slice(0, n).map(r => [r.Land, num(r[key])]);
 
     function render() {
@@ -375,9 +375,9 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         bars('y-km', perYear(J, 'Datum', 'km'));
 
         // Länder
-        bars('c-nights', top(L, 'Übernachtungen'), true);
-        bars('c-flights', top(L, 'FluegeAnkunft'), true);
-        bars('c-km', top(L, 'km_gejoggt'), true);
+        bars('c-nights', topLaender(L, 'Übernachtungen'), true);
+        bars('c-flights', topLaender(L, 'FluegeAnkunft'), true);
+        bars('c-km', topLaender(L, 'km_gejoggt'), true);
     }
 
     loadData();
