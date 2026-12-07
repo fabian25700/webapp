@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Impulse</title>
+<style>
+:root{--accent:#e67e22;--accent-soft:rgba(230,126,34,.1);--success:#27ae60;--success-soft:rgba(39,174,96,.1);--bg:#f0f2f5;--surface:#fff;--text-primary:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--border-light:#f1f5f9;--shadow:0 2px 8px rgba(0,0,0,.06);--apple-switch-bg:#e3e3e6;--ease:cubic-bezier(.16,1,.3,1);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;--border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:10;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 12px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.top{display:flex;align-items:center;justify-content:center;position:relative;min-height:32px}
+.title{font-size:1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--success);box-shadow:0 0 6px var(--success)}
+.hbtn{position:absolute;right:0;min-height:32px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);font:700 .82rem inherit;font-family:inherit;cursor:pointer}
+.sw{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;height:36px;margin:12px auto 0;max-width:568px}
+.sw button{flex:1;border:none;background:transparent;font:700 .85rem inherit;font-family:inherit;color:var(--text-secondary);border-radius:7px;cursor:pointer;transition:all .2s var(--ease)}
+.sw button.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.tag{background:var(--surface);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.msg{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:16px;display:flex;gap:14px;align-items:flex-start;cursor:pointer;user-select:none;transition:all .25s var(--ease)}
+.msg:active{transform:scale(.99)}
+.msg.done{opacity:.5;border-style:dashed}
+.ic{width:28px;height:28px;background:var(--accent-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.msg p{font-weight:600;font-size:1.02rem;line-height:1.45}
+.msg small{display:block;margin-bottom:5px;font-size:.7rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.msg .b{flex:1}
+.star{border:none;background:none;font-size:1.25rem;color:var(--border);cursor:pointer;padding:0 2px}
+.star.on{color:var(--accent)}
+.btn{width:100%;height:50px;border:none;border-radius:14px;background:var(--accent);color:#fff;font:800 .95rem inherit;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease)}
+.btn:active{transform:scale(.99)}
+.bar{height:8px;background:var(--border-light);border-radius:4px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--success);border-radius:4px;transition:width .6s var(--ease)}
+.grp{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.gh{padding:16px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:800;font-size:.9rem}
+.gh .m{margin-left:auto;color:var(--text-secondary);font-size:.8rem}
+.gc{display:none;padding:0 16px 16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light);padding-top:16px}
+.grp.open .gc{display:flex}
+.it{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:.92rem;font-weight:600;display:flex;gap:10px;align-items:flex-start;line-height:1.4}
+.it span{flex:1}
+.seg{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;height:30px}
+.seg button{flex:1;border:none;background:transparent;font:700 .74rem inherit;font-family:inherit;color:var(--text-secondary);border-radius:7px;cursor:pointer;padding:0 8px}
+.seg button.on{background:var(--surface);color:var(--text-primary);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.plan .h{display:flex;align-items:center;gap:10px;font-weight:800;font-size:.9rem}
+.note{font-size:.78rem;color:var(--text-secondary);line-height:1.4}
+.empty{text-align:center;padding:30px 10px;color:var(--text-secondary);font-size:.9rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div class="title">Impulse<div class="dot"></div></div><button class="hbtn" id="shuf" aria-label="Neu mischen">⟳ Mischen</button></div>
+  <div class="sw" id="sw"><button class="active" data-t="now">Jetzt</button><button data-t="plan">Plan</button><button data-t="lib">Bibliothek</button></div>
+</header>
+<main id="m"></main>
+<script>
+const C={
+fok:{n:'Fokus',i:'🎯',h:[6,12],t:[
+'Ich lege das Handy weg, nicht nur beiseite. Die Zeit gehört meinen Zielen.',
+'Eine Aufgabe, ganz fertig, dann die nächste. Kein Multitasking.',
+'Maximal drei Hauptaufgaben heute, mit festem Startzeitpunkt.',
+'Zeitblock 25–50 Minuten, Benachrichtigungen aus, Handy im anderen Raum.',
+'Gedanken und Ideen kommen aufs Papier, nicht sofort in die Umsetzung.',
+'Erst langweilen, dann fokussieren: Dopamin-Schulden vor der Arbeit aufbauen.',
+'Lieber wenig konzentriert als viel halbherzig.',
+'Mit Handy unterwegs weiche ich keiner Begegnung aus. Kopf hoch.',
+'Täglich 30 Minuten bewusst langsame Zeit ohne Ziel: gehen, atmen, denken.']},
+ene:{n:'Energie & Körper',i:'⚡',h:[5,11],t:[
+'Der Tag startet mit Bewegung und Tageslicht.',
+'Wasser über den Tag, Kaffee als Werkzeug und nicht als Dauerlösung.',
+'Protein und Ballaststoffe halten den Blutzucker stabil und den Kopf klar.',
+'Kurze aktive Pausen: gehen, dehnen, frische Luft statt Müdigkeit.',
+'Schlaf ist Leistung. Feste Zeiten, ohne Ausnahme.',
+'Ordnung reduziert mentale Reibung. Die Umgebung ist vorbereitet.',
+'Weniger Alkohol: günstiger, kein Kater, keine Angstzustände.',
+'Mein Körper ist mein Kapital. Klare, messbare Ziele.',
+'Ich esse in der Küche, ohne Ablenkung, und genieße bewusst.']},
+dis:{n:'Disziplin',i:'🛡️',h:[7,23],t:[
+'Entweder ich arbeite am Leben, das ich will, oder ich verliere das, das ich habe.',
+'Disziplin macht das Heute härter und das Morgen leichter.',
+'Erfolg ist Routine mal Wiederholung.',
+'Nie zu spät, nie Ausreden, nie unvorbereitet.',
+'Ich tue, was ich mir vornehme. So wächst Selbstvertrauen.',
+'Nichts auf den letzten Drücker. Aufgaben vor der Deadline.',
+'Kurzfristige Befriedigung gegen echten Erfolg tauschen.',
+'Verzicht ist Stärke.',
+'Ich handle wie die Person, die ich sein will: ruhig, gebildet, zielstrebig.',
+'Pomodoro für echten Fortschritt, nicht für das Gefühl von Beschäftigung.']},
+idn:{n:'Identität',i:'🧭',h:[8,20],t:[
+'Mönch: Ich besitze weniger, bin präsent und beherrsche meine Impulse.',
+'Soldat: Struktur und Pflicht, auch wenn niemand zuschaut.',
+'Prisoner: Begrenzte Ressourcen optimal nutzen, unter Druck geduldig bleiben.',
+'Athlete: Leistung, Regeneration, klare Ziele.',
+'Ich bin der Hauptcharakter in meinem Leben.',
+'Ich mache das, damit der junge Fabian stolz ist und der alte Fabian ein schönes Leben hat.',
+'Ich bin vorzeigbar: Körper, Kleidung, Wohnung. Besuch ist jederzeit willkommen.',
+'Kleide dich so, wie du wahrgenommen werden willst.',
+'Ich lebe, wie ich es mir von einem Vorbild wünsche. Kinder machen nach, nicht vor.',
+'Ich lebe nach meinen Werten, nicht dagegen.']},
+soz:{n:'Auftreten & Menschen',i:'🤝',h:[9,21],t:[
+'Mehr zuhören, weniger reden, Augenkontakt, den Namen des Gegenübers nutzen.',
+'Ich erzähle von Erfolgen, nicht von Problemen. Hilfe gibt es unter vier Augen.',
+'Ich rede über niemanden schlecht. Dann sage ich lieber nichts.',
+'Ich entscheide mich für Menschen, die sich auch für mich entscheiden.',
+'Selbstachtung heißt, nie um Aufmerksamkeit zu betteln.',
+'Offene Haltung, Lächeln, ehrliches Kompliment.',
+'Kleine, durchdachte Aufmerksamkeiten machen andere glücklich.',
+'Loyal zu den Loyalen. Lügen: lieber schweigen als lügen.',
+'Keine Vergleiche. Ich wachse, ich muss nichts beweisen.',
+'Freundlich, ruhig, ein bisschen geheimnisvoll. Der Rest muss nicht wissen, was ich plane.']},
+kni:{n:'Knigge & Telefon',i:'🍽️',h:[11,20],t:[
+'Restaurant: Dame zuerst, Handy unsichtbar, aufrecht sitzen, erst beginnen, wenn der Gastgeber beginnt.',
+'Besteck von außen nach innen. Serviette auf den Schoß, zum Mund tupfen.',
+'Business Lunch: Jackett erst aus, wenn der Ranghöchste es tut. Neue Gäste allen vorstellen.',
+'Telefonat: Nicht sofort abheben, kurz sammeln. Eingehend: Firma, Name, Gruß.',
+'Ausgehend: Gruß, Name des Gegenübers, mein Name, Firma, Grund.',
+'Beim Telefonieren lächeln, langsam sprechen, Bauchatmung, Notizen, am Ende zusammenfassen.',
+'Rumpsteak: herzhaft, weißer Fettrand. Entrecôte: saftig durch den Fettkern. Hüftsteak: mager, schonend garen.',
+'Spiegelei nur mit Öl oder Wasser, nie Metall in beschichtete Pfannen.',
+'Hotel: Trinkgeld 1–5 € fürs Gepäck, Zimmerservice aufs Bett legen.']},
+fre:{n:'Freiheit & Besitz',i:'💎',h:[10,22],t:[
+'Luxus: Zeit selbst bestimmen, gesund sein, dort sein, wo ich will.',
+'Womit könnte ich Geld verdienen, ohne angestellt zu sein?',
+'Qualität vor Quantität. Keine kurzfristigen Trends.',
+'Kaufe ich etwas Neues, gehen zwei Dinge derselben Kategorie.',
+'Hochwertig kaufen, lange nutzen, langfristige Rendite statt Konsum.',
+'KI erweitert meine Fähigkeiten und bringt Ziele schneller in Reichweite.',
+'Reisen mit Rucksack: sofort auspacken, Raum für Produktivität einrichten.',
+'Ich jage keine Schmetterlinge. Ich baue einen Garten.',
+'Bleibe ich angestellt aus Notwendigkeit oder aus Angst? Ehrlich prüfen.']},
+mnd:{n:'Growth Mindset',i:'🌱',h:[7,19],t:[
+'Was ich noch nicht kann, kann ich NOCH nicht.',
+'Fehler sind Entwicklung, Feedback ist Wachstum.',
+'Erfolg anderer inspiriert mich, er bedroht mich nicht.',
+'Ich suche die Herausforderung. Sie hebt meine Lebensqualität dauerhaft.',
+'Lernen ist exponentiell: je mehr, desto leichter.',
+'Mutig handeln trotz Angst. Angstfrei muss ich nicht sein.',
+'Teilerfolge feiern: stolz sein, bewusst wahrnehmen.',
+'Fehlschläge von gestern sind Erfolge von morgen.',
+'Wachsen, nicht beweisen. Heute besser als gestern.',
+'Ich verliebe mich in Ziele und male sie mir konkret aus.']},
+mot:{n:'Motivation',i:'🔥',h:[6,10],t:[
+'Niemand verbessert mein Leben, wenn ich es nicht tue.',
+'Ich bin der Einzige, der mich glücklich machen kann.',
+'Jetzt geht es mir gut, jetzt nutze ich die Zeit für Erfolg, Gesundheit, Glück. Life maxxing.',
+'Wie ein Schneeball: im Rollen bleiben, dadurch wachsen.',
+'Ich schaffe es, körperlich und mental gesund zu werden.',
+'Meine Gedanken entscheiden, wie meine Zukunft aussieht.',
+'Jeden Tag eine Sache für die Motivation tun.',
+'Ich bin fertig damit, mich zum Narren zu machen.',
+'Mehr Mut, weniger Warten: Probleme löst man durch Sprechen und Handeln.',
+'Lächeln. Das Leben ist kurz.']},
+ref:{n:'Reflexion & Ruhe',i:'🌙',h:[18,23],t:[
+'Was habe ich erreicht? Worauf bin ich stolz?',
+'Wo habe ich heute Fokus verloren und warum?',
+'Welches Muster hält mich unnötig zurück? Was lasse ich los, ändere oder delegiere ich?',
+'Ich belohne Erledigtes bewusst mit einer kleinen Pause.',
+'Beim Einschlafen: Erfolge durchgehen, Zukunft visualisieren.',
+'Loslassen, was ich nicht kontrollieren kann: Vergangenheit und Zukunft.',
+'Dankbarkeit in kleinen Dingen. Irgendwann ergibt alles Sinn.',
+'Digitale Ruhe am Abend, damit der Körper regeneriert.',
+'Gesundheit steht über jeder Freundschaft. Ich bin allein glücklich.',
+'Welche Unterstützung brauche ich gerade?']}};
+const IDS=[];for(const k in C)C[k].t.forEach((x,i)=>IDS.push({id:k+i,c:k,x}));
+const BY=Object.fromEntries(IDS.map(o=>[o.id,o]));
+const H=10800000,FR=[['Aus',0],['Selten',.5],['Normal',1],['Oft',2]];
+let S={seen:{},hist:[],fav:[],w:{},roll:{},bt:{},done:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('impulse')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('impulse',JSON.stringify(S))}catch(e){}};
+const slotNow=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*-60000)/H);
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function pick(items,wf,r){const ws=items.map(wf),s=ws.reduce((a,b)=>a+b,0);if(!s)return items[0];let x=r()*s;for(let i=0;i<items.length;i++){x-=ws[i];if(x<=0)return items[i]}return items[items.length-1]}
+function gen(slot){
+  const key=slot+':'+(S.roll[slot]||0);
+  if(S.bt[key])return S.bt[key];
+  const r=rng(slot*977+(S.roll[slot]||0)*131+7),hr=new Date().getHours();
+  const cs=Object.keys(C).filter(k=>(S.w[k]??1)>0);
+  const cs0=cs.length?cs:Object.keys(C);
+  const cseen=k=>C[k].t.reduce((a,_,i)=>a+(S.seen[k+i]||0),0);
+  const cw=k=>(S.w[k]??1)*(hr>=C[k].h[0]&&hr<=C[k].h[1]?1.8:1)/(1+.12*cseen(k));
+  const A=pick(cs0,cw,r),B=pick(cs0.filter(k=>k!==A),cw,r)||A;
+  const rest=cs0.filter(k=>k!==A&&k!==B);
+  const W=rest.length?pick(rest,k=>(S.w[k]??1)/(1+cseen(k)),r):A;
+  const recent=new Set(S.hist.slice(-35));
+  const used=new Set(),out=[];
+  const take=k=>{let p=IDS.filter(o=>o.c===k&&!used.has(o.id)&&!recent.has(o.id));if(!p.length)p=IDS.filter(o=>o.c===k&&!used.has(o.id));if(!p.length)return;
+    const o=pick(p,o=>(S.fav.includes(o.id)?1.6:1)/(1+1.5*(S.seen[o.id]||0)),r);used.add(o.id);out.push(o.id)};
+  [A,A,B,B,W].forEach(take);
+  const b={ids:out,f:[A,B]};S.bt[key]=b;
+  out.forEach(id=>{S.seen[id]=(S.seen[id]||0)+1;S.hist.push(id)});
+  S.hist=S.hist.slice(-80);
+  Object.keys(S.bt).slice(0,-6).forEach(k=>delete S.bt[k]);save();return b;
+}
+let tab='now',open={};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function left(){const ms=(slotNow()+1)*H+new Date().getTimezoneOffset()*60000-Date.now();const m=Math.max(0,Math.round(ms/60000));return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h'}
+function render(){
+  const m=$('#m'),slot=slotNow();
+  if(tab==='now'){
+    const b=gen(slot),dn=S.done[slot]||[];
+    m.innerHTML=`<div class="row"><span class="sub">Fokus dieses Blocks</span>${b.f.filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<span class="tag">${C[k].i} ${C[k].n}</span>`).join('')}</div>`+
+    b.ids.map(id=>{const o=BY[id];return`<div class="msg ${dn.includes(id)?'done':''}" data-id="${id}"><div class="ic">${C[o.c].i}</div><div class="b"><small>${C[o.c].n}</small><p>${esc(o.x)}</p></div><button class="star ${S.fav.includes(id)?'on':''}" data-s="${id}" aria-label="Merken">★</button></div>`}).join('')+
+    `<div class="row"><div class="bar"><i style="width:${Math.round(dn.length/5*100)}%"></i></div><span class="note">${dn.length}/5 gelesen</span></div>`+
+    `<div class="note" style="text-align:center">Nächster Block in <b id="cd">${left()}</b>. Tippen = gelesen, Stern = öfter zeigen.</div>`+
+    `<button class="btn" id="more">Neuer Mix für diesen Block</button>`;
+  }else if(tab==='plan'){
+    m.innerHTML=`<div class="note">Wie oft ein Thema auftaucht. Zusätzlich bevorzugt der Mix Themen, die zur Tageszeit passen, und solche, die du länger nicht gesehen hast.</div>`+
+    Object.keys(C).map(k=>{const w=S.w[k]??1;return`<div class="plan"><div class="h"><div class="ic">${C[k].i}</div>${C[k].n}<span class="note" style="margin-left:auto">${C[k].h[0]}–${C[k].h[1]} Uhr</span></div><div class="seg">${FR.map(f=>`<button class="${w===f[1]?'on':''}" data-w="${k}:${f[1]}">${f[0]}</button>`).join('')}</div></div>`}).join('');
+  }else{
+    m.innerHTML=Object.keys(C).map(k=>`<div class="grp ${open[k]?'open':''}"><div class="gh" data-g="${k}"><div class="ic">${C[k].i}</div>${C[k].n}<span class="m">${C[k].t.length}</span></div><div class="gc">${C[k].t.map((x,i)=>`<div class="it"><span>${esc(x)}</span><button class="star ${S.fav.includes(k+i)?'on':''}" data-s="${k+i}" aria-label="Merken">★</button></div>`).join('')}</div></div>`).join('');
+  }
+}
+document.addEventListener('click',e=>{
+  const t=e.target,s=t.closest('[data-s]');
+  if(s){e.stopPropagation();const id=s.dataset.s,i=S.fav.indexOf(id);i<0?S.fav.push(id):S.fav.splice(i,1);s.classList.toggle('on');save();return}
+  const w=t.closest('[data-w]');if(w){const[k,v]=w.dataset.w.split(':');S.w[k]=+v;S.bt={};save();render();return}
+  const g=t.closest('[data-g]');if(g){open[g.dataset.g]=!open[g.dataset.g];g.parentNode.classList.toggle('open');return}
+  const c=t.closest('.msg');if(c){const sl=slotNow(),d=S.done[sl]=S.done[sl]||[],id=c.dataset.id,i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);save();render();return}
+  if(t.closest('#more')||t.closest('#shuf')){const sl=slotNow();S.roll[sl]=(S.roll[sl]||0)+1;S.done[sl]=[];tab='now';document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('active',b.dataset.t==='now'));render();scrollTo({top:0,behavior:'smooth'});return}
+  const b=t.closest('#sw button');if(b){tab=b.dataset.t;document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('active',x===b));render()}
+});
+let cur=slotNow();
+setInterval(()=>{if(slotNow()!==cur){cur=slotNow();render()}else{const c=$('#cd');if(c)c.textContent=left()}},30000);
+render();
+</script>
+</body>
+</html>
