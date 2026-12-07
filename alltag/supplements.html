@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f0f2f5">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<title>Supplements</title>
+<style>
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
+
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:all .3s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger);animation:pulse-danger 1.5s infinite}
+@keyframes pulse-danger{0%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.7}100%{transform:scale(1);opacity:1}}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
+
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s var(--ease);height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content{display:flex}
+
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:12px;border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:all .2s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s var(--ease)}
+.done .status-circle{background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
+
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .6s var(--ease)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
+
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),opacity .2s}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff;transition:transform .2s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
+
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:.3s;border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:.3s;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
+
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .3s var(--ease)}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
+
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:12px;font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:all .3s var(--ease);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
+.ctx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.ctx-row b{font-size:.95rem;font-weight:700;display:block}
+.progress{display:flex;align-items:center;gap:12px;padding:0 4px}
+.progress .metric-value{font-size:1rem;min-width:44px;text-align:right}
+.time-hint{font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-secondary);font-size:.75rem}
+.bucket-card .tag{font-size:.68rem;padding:2px 7px}
+.bucket-card .tag.acute{background:var(--danger-tint);border-color:var(--danger);color:var(--danger)}
+.bucket-card .tag.season{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.bucket-card .tag.trip{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.empty{text-align:center;color:var(--text-secondary);font-size:.85rem;font-weight:600;padding:8px}
+</style>
+</head>
+<body>
+<div class="toast-notification" id="toast-notice">Gespeichert</div>
+
+<header class="finance-header">
+  <div class="header-top">
+    <div class="header-left">
+      <a href="../index.html" class="header-action-btn back-container" aria-label="Zurück zur Übersicht"><span class="back-btn">&larr;</span></a>
+    </div>
+    <div class="finance-header-title"><span>Supplements</span><div class="cloud-status-dot" id="cloud-status-dot" aria-label="Cloud-Status"></div></div>
+    <div class="header-right"><button class="header-action-btn back-container" onclick="loadData()" aria-label="Aktualisieren">↻</button></div>
+  </div>
+</header>
+<div class="cloud-error-banner" id="cloud-error-box">Sync-Fehler: Keine Verbindung zur Cloud möglich.</div>
+
+<div class="outside-switch-area">
+  <div class="apple-switch-container">
+    <button class="apple-switch-btn active" onclick="setTab(this,'today')">Heute</button>
+    <button class="apple-switch-btn" onclick="setTab(this,'shop')">Einkauf</button>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<script>
+const KEY='supplements_v1';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=ymd(new Date());
+const WINTER=[10,11,0,1,2].includes(new Date().getMonth()); // Nov–März
+
+/* Heute: Einnahmeplan */
+const PLAN=[
+ {id:'morning',icon:'☀️',title:'Morgens',hint:'nach dem Aufstehen',items:[
+  {id:'water',name:'Wasser mit Prise Salz & Zitronensaft',sub:'Elektrolyte'},
+  {id:'nac-m',name:'NAC',sub:'Akut-Modus',tag:['Krank','acute'],when:s=>s.sick}]},
+ {id:'noon',icon:'🍽️',title:'Mittags',hint:'zum Essen',items:[
+  {id:'d3k2',name:'Vitamin D3 + K2',sub:'5.000 IE + 200 µg'},
+  {id:'omega',name:'Omega-3',sub:'2 Tabletten'},
+  {id:'kreatin',name:'Kreatin',sub:'3–5 g Pulver'},
+  {id:'zink',name:'Zink',sub:'25 mg · nur Nov–März',tag:['Winter','season'],when:()=>WINTER},
+  {id:'multi',name:'All-in-One Multivitamin',sub:'2× 2 Kapseln · nie nüchtern',tag:['Reise','trip'],when:s=>s.travel}]},
+ {id:'night',icon:'🌙',title:'Abends',hint:'vor dem Schlafen',items:[
+  {id:'mag',name:'Magnesium',sub:'2 Tabletten'},
+  {id:'nac-a',name:'NAC',sub:'Akut-Modus',tag:['Krank','acute'],when:s=>s.sick}]}
+];
+
+/* Einkauf: Referenz [Name, Quelle, Sorte & Dosierung, Hinweis, Tag] */
+const SHOP=[
+ ['Vitamin D3 + K2','Sunday Natural','D3 + K2 MK7 (5.000 IE + 200 µg)',''],
+ ['Omega-3','Amazon','Hoher EPA/DHA-Anteil, Triglycerid-Form, niedriger TOTOX-Wert (Frische), frei von Schwermetallen',''],
+ ['Kreatin','Sunday Natural','100 % reines Kreatin Monohydrat Pulver (vegan), ohne Aromen oder Süßstoffe',''],
+ ['Magnesium','Sunday Natural','Organische Verbindung (z. B. Bisglycinat für Abend/Schlaf), kein billiges Magnesiumoxid',''],
+ ['Elektrolyte (Morgen-Routine)','Supermarkt / Bio-Laden','Unraffiniertes Meersalz oder Himalayasalz (ohne Rieselhilfen) + frische Zitrone / Direktsaft','Keine Fertigpulver mit Maltodextrin, Sucralose oder Nuss-Spuren.'],
+ ['Zink','Sunday Natural','Zinkbisglycinat (25 mg reines Zink) + Vitamin C, vegan, ohne Füllstoffe','120er-Packung reicht für einen Winter. Ab April absetzen (Kupferhaushalt).',['Nov–März','season']],
+ ['NAC','Sunday Natural','N-Acetyl-L-Cystein, 600 mg pro Kapsel, hohe Reinheit (>98,5 %), als Kapsel','120er-Packung hält über ein Jahr. Pulver riecht stark schwefelig.',['Akut-Vorrat','acute']],
+ ['Multivitamin','Sunday Natural','All In One Premium','Nur aufbrauchen (2 statt 4 Kapseln/Tag) oder auf Reisen nutzen. Enthält Eisen und Grüntee-Extrakt, daher nie auf nüchternen Magen.',['Restbestand','trip']]
+];
+
+let S={date:TODAY,done:{},sick:null,travel:false},tab='today',openG={morning:1,noon:1,night:1};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function setCloudStatus(s){const d=document.getElementById('cloud-status-dot');d.className='cloud-status-dot'+(s?' '+s:'');document.getElementById('cloud-error-box').style.display=s==='error'?'block':'none'}
+function showToast(m){const t=document.getElementById('toast-notice');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}
+  if(S.date!==TODAY){S.date=TODAY;S.done={}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function loadData(){setCloudStatus('loading');load();render();setCloudStatus('synced')}
+
+function setTab(btn,t){btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');tab=t;render()}
+function tog(id){S.done[id]=!S.done[id];save();render()}
+function toggleG(id){openG[id]=!openG[id];render()}
+function setSick(on){S.sick=on?TODAY:null;save();render()}
+function setTravel(on){S.travel=on;save();render()}
+function toggleShop(i){openG['s'+i]=!openG['s'+i];render()}
+
+function sickDay(){const a=new Date(S.sick+'T00:00:00'),b=new Date(TODAY+'T00:00:00');return Math.round((b-a)/864e5)+1}
+
+function renderToday(){
+  const vis=PLAN.map(g=>({...g,items:g.items.filter(i=>!i.when||i.when(S))}));
+  const all=vis.flatMap(g=>g.items),n=all.filter(i=>S.done[i.id]).length,pct=all.length?Math.round(n/all.length*100):0;
+  let sickInfo='';
+  if(S.sick){const d=sickDay();sickInfo=`<span class="badge ${d>7?'down':'neutral'}">Tag ${d} · max. 5–7 Tage${d>7?' – absetzen prüfen':''}</span>`}
+  const ctx=`<div class="card"><span class="card-title">Heute</span>
+    <div class="ctx-row"><div><b>Krank</b><span class="row-sub">Akut-Modus: NAC morgens &amp; abends</span></div><label class="apple-switch"><input type="checkbox" ${S.sick?'checked':''} onchange="setSick(this.checked)"><span class="slider"></span></label></div>
+    <div class="ctx-row"><div><b>Auf Reisen</b><span class="row-sub">Multivitamin zum Mittag</span></div><label class="apple-switch"><input type="checkbox" ${S.travel?'checked':''} onchange="setTravel(this.checked)"><span class="slider"></span></label></div>
+    <div class="ctx-row"><div><b>Winter</b><span class="row-sub">automatisch Nov–März · Zink</span></div><span class="badge ${WINTER?'up':'neutral'}">${WINTER?'aktiv':'aus'}</span></div>
+    ${sickInfo?`<div>${sickInfo}</div>`:''}</div>`;
+  const prog=`<div class="progress"><div class="bar-bg"><div class="bar-fill ${pct===100?'success':''}" style="width:${pct}%"></div></div><span class="metric-value">${n}/${all.length}</span></div>`;
+  const groups=vis.map(g=>{const d=g.items.filter(i=>S.done[i.id]).length,ok=d===g.items.length;
+    return `<div class="category-group ${openG[g.id]?'open':''}">
+      <div class="category-header" onclick="toggleG('${g.id}')"><div class="category-title"><div class="category-icon">${g.icon}</div><span>${g.title} <span class="time-hint">· ${g.hint}</span></span></div><div class="category-meta" style="color:var(${ok?'--success':'--text-secondary'})">${ok?'✓':d+'/'+g.items.length}</div><div class="arrow">▼</div></div>
+      <div class="category-content">${g.items.map(i=>`<div class="bucket-card ${S.done[i.id]?'done':''}" onclick="tog('${i.id}')"><div class="status-circle"></div><div style="flex:1;min-width:0"><div class="location-name">${esc(i.name)}</div><div class="row-sub">${esc(i.sub)}</div></div>${i.tag?`<span class="tag ${i.tag[1]}">${i.tag[0]}</span>`:''}</div>`).join('')}</div></div>`}).join('');
+  return ctx+prog+groups+(pct===100?`<div class="empty">Alles erledigt für heute 🎉</div>`:'');
+}
+
+function renderShop(){
+  return `<div class="sub-label" style="padding:0 4px">Referenz zum Nachbestellen</div>`+SHOP.map((s,i)=>`<div class="category-group ${openG['s'+i]?'open':''}">
+    <div class="category-header" onclick="toggleShop(${i})"><div class="category-title"><span style="text-transform:none;letter-spacing:0;font-size:.95rem">${esc(s[0])}</span>${s[4]?`<span class="tag ${s[4][1]}" style="font-size:.68rem;text-transform:none;letter-spacing:0">${s[4][0]}</span>`:''}</div><div class="category-meta" style="color:var(--text-secondary)">${esc(s[1])}</div><div class="arrow">▼</div></div>
+    <div class="category-content">
+      <div class="insight-card"><span class="insight-title">Sorte &amp; Dosierung</span><span class="insight-desc">${esc(s[2])}</span></div>
+      ${s[3]?`<div class="insight-card"><span class="insight-title">Hinweis</span><span class="insight-desc">${esc(s[3])}</span></div>`:''}
+    </div></div>`).join('');
+}
+
+function render(){document.getElementById('main').innerHTML=tab==='today'?renderToday():renderShop()}
+loadData();
+document.body.classList.add('loaded');
+</script>
+</body>
+</html>
