@@ -228,7 +228,11 @@ document.addEventListener('click',e=>{
   const b=t.closest('#sw button');if(b){tab=b.dataset.t;document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('active',x===b));render()}
 });
 let cur=slotNow();
-setInterval(()=>{if(slotNow()!==cur){cur=slotNow();render()}else{const c=$('#cd');if(c)c.textContent=left()}},30000);
+const tick=()=>{if(slotNow()!==cur){cur=slotNow();render()}else{const c=$('#cd');if(c)c.textContent=left()}};
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+addEventListener('pageshow',tick);
+addEventListener('focus',tick);
 render();
 </script>
 </body>
