@@ -153,8 +153,10 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 .toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 @media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
-.ctx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
-.ctx-row b{font-size:.95rem;font-weight:700;display:block}
+.ctx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctx-chip{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow)}
+.ctx-chip .apple-switch{transform:scale(.72);transform-origin:center;margin:-6px -4px}
+.ctx-note{font-size:.72rem;font-weight:600;color:var(--text-secondary);padding:0 4px}
 .progress{display:flex;align-items:center;gap:12px;padding:0 4px}
 .progress .metric-value{font-size:1rem;min-width:44px;text-align:right}
 .time-hint{font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-secondary);font-size:.75rem}
@@ -166,12 +168,10 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 </style>
 </head>
 <body>
-<div class="toast-notification" id="toast-notice">Gespeichert</div>
-
 <header class="finance-header">
   <div class="header-top">
     <div class="header-left">
-      <a href="/index.html" class="header-action-btn back-container" aria-label="Zurück zur Übersicht"><span class="back-btn">&larr;</span></a>
+      <a href="index.html" class="header-action-btn back-container" aria-label="Zurück zur Übersicht"><span class="back-btn">&larr;</span></a>
     </div>
     <div class="finance-header-title"><span>Supplements</span><div class="cloud-status-dot" id="cloud-status-dot" aria-label="Cloud-Status"></div></div>
     <div class="header-right"><button class="header-action-btn back-container" onclick="loadData()" aria-label="Aktualisieren">↻</button></div>
@@ -191,8 +191,8 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 <script>
 const KEY='supplements_v1';
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const TODAY=ymd(new Date());
-const WINTER=[10,11,0,1,2].includes(new Date().getMonth()); // Nov–März
+const today=()=>ymd(new Date());
+const isWinter=()=>[10,11,0,1,2].includes(new Date().getMonth()); // Nov–März
 
 /* Heute: Einnahmeplan */
 const PLAN=[
@@ -203,7 +203,7 @@ const PLAN=[
   {id:'d3k2',name:'Vitamin D3 + K2',sub:'5.000 IE + 200 µg'},
   {id:'omega',name:'Omega-3',sub:'2 Tabletten'},
   {id:'kreatin',name:'Kreatin',sub:'3–5 g Pulver'},
-  {id:'zink',name:'Zink',sub:'25 mg · nur Nov–März',tag:['Winter','season'],when:()=>WINTER},
+  {id:'zink',name:'Zink',sub:'25 mg · nur Nov–März',tag:['Winter','season'],when:()=>isWinter()},
   {id:'multi',name:'All-in-One Multivitamin',sub:'2× 2 Kapseln · nie nüchtern',tag:['Reise','trip'],when:s=>s.travel}]},
  {id:'night',icon:'🌙',title:'Abends',hint:'vor dem Schlafen',items:[
   {id:'mag',name:'Magnesium',sub:'2 Tabletten'},
@@ -222,35 +222,42 @@ const SHOP=[
  ['Multivitamin','Sunday Natural','All In One Premium','Nur aufbrauchen (2 statt 4 Kapseln/Tag) oder auf Reisen nutzen. Enthält Eisen und Grüntee-Extrakt, daher nie auf nüchternen Magen.',['Restbestand','trip']]
 ];
 
-let S={date:TODAY,done:{},sick:null,travel:false},tab='today',openG={morning:1,noon:1,night:1};
+let S={date:today(),done:{},sick:null,travel:false},tab='today',openG={morning:1,noon:1,night:1};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function setCloudStatus(s){const d=document.getElementById('cloud-status-dot');d.className='cloud-status-dot'+(s?' '+s:'');document.getElementById('cloud-error-box').style.display=s==='error'?'block':'none'}
-function showToast(m){const t=document.getElementById('toast-notice');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}
-  if(S.date!==TODAY){S.date=TODAY;S.done={}}}
+  if(S.date!==today()){S.date=today();S.done={}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function loadData(){setCloudStatus('loading');load();render();setCloudStatus('synced')}
 
+/* Über Nacht zurücksetzen: auch wenn die Seite offen bleibt */
+function checkDay(){if(S.date!==today()){S.date=today();S.done={};save();render()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
+window.addEventListener('focus',checkDay);
+setInterval(checkDay,30000);
+
 function setTab(btn,t){btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');tab=t;render()}
-function tog(id){S.done[id]=!S.done[id];save();render()}
+function tog(id){checkDay();S.done[id]=!S.done[id];save();render()}
 function toggleG(id){openG[id]=!openG[id];render()}
-function setSick(on){S.sick=on?TODAY:null;save();render()}
+function setSick(on){S.sick=on?today():null;save();render()}
 function setTravel(on){S.travel=on;save();render()}
 function toggleShop(i){openG['s'+i]=!openG['s'+i];render()}
 
-function sickDay(){const a=new Date(S.sick+'T00:00:00'),b=new Date(TODAY+'T00:00:00');return Math.round((b-a)/864e5)+1}
+function sickDay(){const a=new Date(S.sick+'T00:00:00'),b=new Date(today()+'T00:00:00');return Math.round((b-a)/864e5)+1}
 
 function renderToday(){
-  const vis=PLAN.map(g=>({...g,items:g.items.filter(i=>!i.when||i.when(S))}));
+  /* Auf Reisen: nur das All-in-One, alles andere fällt weg */
+  const vis=PLAN.map(g=>({...g,items:g.items.filter(i=>S.travel?i.id==='multi':(!i.when||i.when(S)))})).filter(g=>g.items.length);
   const all=vis.flatMap(g=>g.items),n=all.filter(i=>S.done[i.id]).length,pct=all.length?Math.round(n/all.length*100):0;
-  let sickInfo='';
-  if(S.sick){const d=sickDay();sickInfo=`<span class="badge ${d>7?'down':'neutral'}">Tag ${d} · max. 5–7 Tage${d>7?' – absetzen prüfen':''}</span>`}
-  const ctx=`<div class="card"><span class="card-title">Heute</span>
-    <div class="ctx-row"><div><b>Krank</b><span class="row-sub">Akut-Modus: NAC morgens &amp; abends</span></div><label class="apple-switch"><input type="checkbox" ${S.sick?'checked':''} onchange="setSick(this.checked)"><span class="slider"></span></label></div>
-    <div class="ctx-row"><div><b>Auf Reisen</b><span class="row-sub">Multivitamin zum Mittag</span></div><label class="apple-switch"><input type="checkbox" ${S.travel?'checked':''} onchange="setTravel(this.checked)"><span class="slider"></span></label></div>
-    <div class="ctx-row"><div><b>Winter</b><span class="row-sub">automatisch Nov–März · Zink</span></div><span class="badge ${WINTER?'up':'neutral'}">${WINTER?'aktiv':'aus'}</span></div>
-    ${sickInfo?`<div>${sickInfo}</div>`:''}</div>`;
+  const sw=(on,fn)=>`<label class="apple-switch"><input type="checkbox" ${on?'checked':''} onchange="${fn}(this.checked)"><span class="slider"></span></label>`;
+  let note='';
+  if(S.travel)note='Reise-Modus: nur das Multivitamin';
+  else if(S.sick){const d=sickDay();note=`Akut-Modus · Tag ${d} (max. 5–7 Tage)${d>7?' – absetzen prüfen':''}`}
+  const ctx=`<div class="ctx-bar">
+    <div class="ctx-chip">Krank ${sw(S.sick,'setSick')}</div>
+    <div class="ctx-chip">Reise ${sw(S.travel,'setTravel')}</div>
+    ${isWinter()&&!S.travel?'<span class="badge up">Winter</span>':''}</div>${note?`<div class="ctx-note">${note}</div>`:''}`;
   const prog=`<div class="progress"><div class="bar-bg"><div class="bar-fill ${pct===100?'success':''}" style="width:${pct}%"></div></div><span class="metric-value">${n}/${all.length}</span></div>`;
   const groups=vis.map(g=>{const d=g.items.filter(i=>S.done[i.id]).length,ok=d===g.items.length;
     return `<div class="category-group ${openG[g.id]?'open':''}">
