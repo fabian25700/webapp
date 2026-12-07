@@ -16,6 +16,7 @@ header{position:sticky;top:0;z-index:10;background:var(--bg);padding:calc(env(sa
 .title{font-size:1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--success);box-shadow:0 0 6px var(--success)}
 .hbtn{position:absolute;right:0;min-height:32px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);font:700 .82rem inherit;font-family:inherit;cursor:pointer}
+.back{left:0;right:auto;width:32px;padding:0;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .sw{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;height:36px;margin:12px auto 0;max-width:568px}
 .sw button{flex:1;border:none;background:transparent;font:700 .85rem inherit;font-family:inherit;color:var(--text-secondary);border-radius:7px;cursor:pointer;transition:all .2s var(--ease)}
 .sw button.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
@@ -56,7 +57,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 </head>
 <body>
 <header>
-  <div class="top"><div class="title">Impulse<div class="dot"></div></div><button class="hbtn" id="shuf" aria-label="Neu mischen">⟳ Mischen</button></div>
+  <div class="top"><a href="index.html" class="hbtn back" aria-label="Zurück zur Übersicht">←</a><div class="title">Impulse<div class="dot"></div></div></div>
   <div class="sw" id="sw"><button class="active" data-t="now">Jetzt</button><button data-t="plan">Plan</button><button data-t="lib">Bibliothek</button></div>
 </header>
 <main id="m"></main>
@@ -171,16 +172,13 @@ ref:{n:'Reflexion & Ruhe',i:'🌙',h:[18,23],t:[
 const IDS=[];for(const k in C)C[k].t.forEach((x,i)=>IDS.push({id:k+i,c:k,x}));
 const BY=Object.fromEntries(IDS.map(o=>[o.id,o]));
 const H=10800000,FR=[['Aus',0],['Selten',.5],['Normal',1],['Oft',2]];
-let S={seen:{},hist:[],fav:[],w:{},roll:{},bt:{},done:{}};
+let S={seen:{},hist:[],fav:[],w:{},cur:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('impulse')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('impulse',JSON.stringify(S))}catch(e){}};
-const slotNow=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*-60000)/H);
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function pick(items,wf,r){const ws=items.map(wf),s=ws.reduce((a,b)=>a+b,0);if(!s)return items[0];let x=r()*s;for(let i=0;i<items.length;i++){x-=ws[i];if(x<=0)return items[i]}return items[items.length-1]}
-function gen(slot){
-  const key=slot+':'+(S.roll[slot]||0);
-  if(S.bt[key])return S.bt[key];
-  const r=rng(slot*977+(S.roll[slot]||0)*131+7),hr=new Date().getHours();
+function gen(){
+  const r=rng(Math.floor(Math.random()*4294967296)),hr=new Date().getHours();
   const cs=Object.keys(C).filter(k=>(S.w[k]??1)>0);
   const cs0=cs.length?cs:Object.keys(C);
   const cseen=k=>C[k].t.reduce((a,_,i)=>a+(S.seen[k+i]||0),0);
@@ -193,24 +191,19 @@ function gen(slot){
   const take=k=>{let p=IDS.filter(o=>o.c===k&&!used.has(o.id)&&!recent.has(o.id));if(!p.length)p=IDS.filter(o=>o.c===k&&!used.has(o.id));if(!p.length)return;
     const o=pick(p,o=>(S.fav.includes(o.id)?1.6:1)/(1+1.5*(S.seen[o.id]||0)),r);used.add(o.id);out.push(o.id)};
   [A,A,B,B,W].forEach(take);
-  const b={ids:out,f:[A,B]};S.bt[key]=b;
-  out.forEach(id=>{S.seen[id]=(S.seen[id]||0)+1;S.hist.push(id)});
-  S.hist=S.hist.slice(-80);
-  Object.keys(S.bt).slice(0,-6).forEach(k=>delete S.bt[k]);save();return b;
+  S.cur={ids:out,f:[A,B]};save();return S.cur;
 }
+function markRead(){if(!S.cur)return;S.cur.ids.forEach(id=>{S.seen[id]=(S.seen[id]||0)+1;S.hist.push(id)});S.hist=S.hist.slice(-80);S.cur=null;save()}
 let tab='now',open={};
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-function left(){const ms=(slotNow()+1)*H+new Date().getTimezoneOffset()*60000-Date.now();const m=Math.max(0,Math.round(ms/60000));return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h'}
 function render(){
-  const m=$('#m'),slot=slotNow();
+  const m=$('#m');
   if(tab==='now'){
-    const b=gen(slot),dn=S.done[slot]||[];
+    const b=S.cur||gen();
     m.innerHTML=`<div class="row"><span class="sub">Fokus dieses Blocks</span>${b.f.filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<span class="tag">${C[k].i} ${C[k].n}</span>`).join('')}</div>`+
-    b.ids.map(id=>{const o=BY[id];return`<div class="msg ${dn.includes(id)?'done':''}" data-id="${id}"><div class="ic">${C[o.c].i}</div><div class="b"><small>${C[o.c].n}</small><p>${esc(o.x)}</p></div><button class="star ${S.fav.includes(id)?'on':''}" data-s="${id}" aria-label="Merken">★</button></div>`}).join('')+
-    `<div class="row"><div class="bar"><i style="width:${Math.round(dn.length/5*100)}%"></i></div><span class="note">${dn.length}/5 gelesen</span></div>`+
-    `<div class="note" style="text-align:center">Nächster Block in <b id="cd">${left()}</b>. Tippen = gelesen, Stern = öfter zeigen.</div>`+
-    `<button class="btn" id="more">Neuer Mix für diesen Block</button>`;
+    b.ids.map(id=>{const o=BY[id];return`<div class="msg"><div class="ic">${C[o.c].i}</div><div class="b"><small>${C[o.c].n}</small><p>${esc(o.x)}</p></div><button class="star ${S.fav.includes(id)?'on':''}" data-s="${id}" aria-label="Merken">★</button></div>`}).join('')+
+    `<button class="btn" id="more">Gelesen</button>`;
   }else if(tab==='plan'){
     m.innerHTML=`<div class="note">Wie oft ein Thema auftaucht. Zusätzlich bevorzugt der Mix Themen, die zur Tageszeit passen, und solche, die du länger nicht gesehen hast.</div>`+
     Object.keys(C).map(k=>{const w=S.w[k]??1;return`<div class="plan"><div class="h"><div class="ic">${C[k].i}</div>${C[k].n}<span class="note" style="margin-left:auto">${C[k].h[0]}–${C[k].h[1]} Uhr</span></div><div class="seg">${FR.map(f=>`<button class="${w===f[1]?'on':''}" data-w="${k}:${f[1]}">${f[0]}</button>`).join('')}</div></div>`}).join('');
@@ -221,18 +214,11 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target,s=t.closest('[data-s]');
   if(s){e.stopPropagation();const id=s.dataset.s,i=S.fav.indexOf(id);i<0?S.fav.push(id):S.fav.splice(i,1);s.classList.toggle('on');save();return}
-  const w=t.closest('[data-w]');if(w){const[k,v]=w.dataset.w.split(':');S.w[k]=+v;S.bt={};save();render();return}
+  const w=t.closest('[data-w]');if(w){const[k,v]=w.dataset.w.split(':');S.w[k]=+v;save();render();return}
   const g=t.closest('[data-g]');if(g){open[g.dataset.g]=!open[g.dataset.g];g.parentNode.classList.toggle('open');return}
-  const c=t.closest('.msg');if(c){const sl=slotNow(),d=S.done[sl]=S.done[sl]||[],id=c.dataset.id,i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);save();render();return}
-  if(t.closest('#more')||t.closest('#shuf')){const sl=slotNow();S.roll[sl]=(S.roll[sl]||0)+1;S.done[sl]=[];tab='now';document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('active',b.dataset.t==='now'));render();scrollTo({top:0,behavior:'smooth'});return}
+  if(t.closest('#more')){markRead();gen();render();scrollTo({top:0,behavior:'smooth'});return}
   const b=t.closest('#sw button');if(b){tab=b.dataset.t;document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('active',x===b));render()}
 });
-let cur=slotNow();
-const tick=()=>{if(slotNow()!==cur){cur=slotNow();render()}else{const c=$('#cd');if(c)c.textContent=left()}};
-setInterval(tick,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-addEventListener('pageshow',tick);
-addEventListener('focus',tick);
 render();
 </script>
 </body>
