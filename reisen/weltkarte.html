@@ -2,286 +2,365 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#f0f2f5">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="apple-touch-icon" href="logo.png">
     <title>Weltkarte</title>
-    <script src="daten.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="api.js"></script>
     <style>
-        :root {
-            --bg: #f0f2f5;
-            --surface: #ffffff;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --border: #e2e8f0;
-            --border-light: #f1f5f9;
-            --shadow: 0 2px 8px rgba(0,0,0,0.06);
-            --map-bg: #e2e8f0;
-        }
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #0f172a;
-                --surface: #1e293b;
-                --text-primary: #f1f5f9;
-                --text-secondary: #94a3b8;
-                --border: #2d3f55;
-                --border-light: #253347;
-                --shadow: 0 2px 8px rgba(0,0,0,0.4);
-                --map-bg: #0f172a;
-            }
-        }
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:all .3s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger);animation:pulse-danger 1.5s infinite}
+@keyframes pulse-danger{0%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.7}100%{transform:scale(1);opacity:1}}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s var(--ease);height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-            background: var(--bg);
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            height: -webkit-fill-available;
-            overflow: hidden;
-        }
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
 
-        /* ── Header ── */
-        header {
-            background: var(--surface);
-            padding: calc(env(safe-area-inset-top) + 14px) 16px 12px;
-            border-bottom: 1px solid var(--border-light);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-shrink: 0;
-            box-shadow: var(--shadow);
-        }
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content{display:flex}
 
-        .back-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 12px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            text-decoration: none;
-            font-size: 1rem;
-            color: var(--text-primary);
-            box-shadow: var(--shadow);
-            flex-shrink: 0;
-            transition: all 0.15s;
-            -webkit-tap-highlight-color: transparent;
-        }
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:12px;border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:all .2s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s var(--ease)}
+.done .status-circle{background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
 
-        .back-btn:active { transform: scale(0.92); opacity: 0.7; }
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .6s var(--ease)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
 
-        .header-title {
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: var(--text-primary);
-            flex: 1;
-        }
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),opacity .2s}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff;transition:transform .2s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
 
-        /* ── Legende ── */
-        .legend {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-shrink: 0;
-        }
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:.3s;border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:.3s;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-        }
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .3s var(--ease)}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
 
-        .legend-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:12px;font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:all .3s var(--ease);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-        .legend-dot.visited  { background: #2ecc71; }
-        .legend-dot.not-visited { background: #e74c3c; opacity: 0.5; }
-
-        /* ── Karte ── */
-        #map {
-            flex: 1;
-            width: 100%;
-            background-color: var(--map-bg) !important;
-        }
-
-        .leaflet-container {
-            background-color: var(--map-bg) !important;
-        }
-
-        /* Popup Styles */
-        .popup-content {
-            font-size: 0.95rem;
-            line-height: 1.4;
-            text-align: center;
-        }
-
-        .popup-title {
-            font-weight: 700;
-            margin-bottom: 6px;
-            font-size: 1.05rem;
-        }
-
-        .popup-icons {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            align-items: center;
-            font-size: 1.25rem;
-            margin-top: 4px;
-        }
-
-        .icon-disabled {
-            opacity: 0.25;
-            filter: grayscale(100%);
-        }
-
-        /* Leaflet Popup Dark Mode */
-        @media (prefers-color-scheme: dark) {
-            .leaflet-popup-content-wrapper {
-                background: #1e293b;
-                color: #f1f5f9;
-                border: 1px solid #2d3f55;
-            }
-            .leaflet-popup-tip {
-                background: #1e293b;
-            }
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
+    </style>
+    <style>
+        /* Seiten-spezifisch, nur Kit-Tokens */
+        main{max-width:1100px}
+        .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        .amp{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer;box-shadow:var(--shadow);line-height:1.2;text-align:left;transition:all .2s var(--ease)}
+        .amp:active{transform:scale(.97)}
+        .amp.on{border-color:var(--accent);background:var(--accent-soft)}
+        .amp .dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+        .amp.red .dot{background:var(--danger)} .amp.yellow .dot{background:var(--warning)} .amp.green .dot{background:var(--success)}
+        .amp b{display:block;font-size:1rem;font-weight:800}
+        .map-card{border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+        #map{height:300px;
+             background:linear-gradient(var(--blue-soft),var(--blue-soft)),var(--surface);font-family:inherit}
+        /* Keine Kacheln, keine Attribution, keine Wasserzeichen */
+        .leaflet-control-attribution{display:none!important}
+        .leaflet-container{background:transparent;font-family:inherit}
+        .leaflet-bar a,.leaflet-bar a:hover{background:var(--surface);color:var(--text-primary);border-bottom-color:var(--border)}
+        .leaflet-bar{border:1px solid var(--border)!important;box-shadow:var(--shadow)!important;border-radius:12px;overflow:hidden}
+        .leaflet-popup-content-wrapper{background:var(--surface);color:var(--text-primary);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--border)}
+        .leaflet-popup-tip{background:var(--surface)}
+        .leaflet-popup-content{margin:12px 16px;text-align:center}
+        .pop-title{font-weight:800;font-size:1.05rem}
+        .pop-icons{display:flex;gap:10px;justify-content:center;font-size:1.25rem;margin:6px 0}
+        .pop-icons .off{opacity:.2;filter:grayscale(1)}
+        .pop-sub{font-size:.75rem;color:var(--text-secondary);font-weight:600}
+        [hidden]{display:none!important}
+        @media (min-width:900px){
+            #map{height:calc(100vh - 250px);height:calc(100dvh - 250px);min-height:420px}
+            .amp{font-size:.85rem;padding:12px}
         }
     </style>
 </head>
 <body>
 
-    <header>
-        <a href="reise_stats.html" class="back-btn">←</a>
-        <div class="header-title">Meine Weltkarte</div>
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-dot visited"></div>
-                <span>Besucht</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-dot not-visited"></div>
-                <span>Nicht besucht</span>
-            </div>
+<div class="toast-notification" id="toast-notice">Aktualisiert</div>
+
+<header class="finance-header">
+    <div class="header-top">
+        <div class="header-left">
+            <a href="index.html" class="header-action-btn back-container" aria-label="Zurück"><span class="back-btn">&larr;</span></a>
         </div>
-    </header>
+        <div class="finance-header-title">
+            <span>Weltkarte</span>
+            <div class="cloud-status-dot" id="cloud-status-dot" aria-label="Cloud-Status"></div>
+        </div>
+        <div class="header-right">
+            <button class="header-action-btn back-container" onclick="loadData(true)" aria-label="Aktualisieren">↻</button>
+        </div>
+    </div>
+</header>
 
-    <div id="map"></div>
+<div class="cloud-error-banner" id="cloud-error-box">Sync-Fehler: Keine Verbindung zum Sheet möglich.</div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        var isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        
-        // Vollkommen freie Tile-Server ohne API-Key Limitierungen
-        var tileUrl = isDark
-            ? 'https://a.basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}.png'
-            : 'https://a.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png';
+<main>
+    <div class="legend" id="legend">
+        <button class="amp red" data-k="red" onclick="setFilter('red')"><span class="dot"></span><span><b>🌍</b>Nicht besucht</span></button>
+        <button class="amp yellow" data-k="yellow" onclick="setFilter('yellow')"><span class="dot"></span><span><b id="n-yellow">–</b>Besucht</span></button>
+        <button class="amp green" data-k="green" onclick="setFilter('green')"><span class="dot"></span><span><b id="n-green">–</b>Besucht + Fußball</span></button>
+    </div>
+    <div class="map-card"><div id="map"></div></div>
+    <div class="row-sub" id="note" style="text-align:center"></div>
+</main>
 
-        var map = L.map('map', {
-            center: [25, 10],
-            zoom: 2,
-            minZoom: 2,
-            maxZoom: 10,
-            zoomControl: true,
-            attributionControl: false,
-            worldCopyJump: true
-        });
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+    document.body.classList.add('loaded');
+    const $ = id => document.getElementById(id);
+    const num = v => Number(v) || 0;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const cssVar = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
 
-        L.tileLayer(tileUrl, {
-            maxZoom: 10,
-            subdomains: 'abcd'
-        }).addTo(map);
+    // Kartendaten: erst lokal (welt.geojson im selben Ordner), sonst Natural Earth von GitHub
+    const GEO_URLS = ['welt.geojson', 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson'];
 
-        // Lookup-Map für schnellen Zugriff (ISO-Code → Reisedaten)
-        var reiseMap = {};
-        if (typeof MEINE_REISEN !== 'undefined') {
-            MEINE_REISEN.forEach(function(r) {
-                reiseMap[r.id.toUpperCase()] = r;
+    // Land (wie im Sheet) → ISO-Code. Neue Länder ohne Eintrag werden per deutschem Namen gesucht.
+    const ISO = {
+        'Deutschland': 'DE', 'Schweiz': 'CH', 'Kanada': 'CA', 'Belgien': 'BE', 'Griechenland': 'GR', 'Mauritius': 'MU',
+        'Türkei': 'TR', 'Vereinigte Staaten von Amerika': 'US', 'Zypern': 'CY', 'Dänemark': 'DK', 'Schweden': 'SE',
+        'Albanien': 'AL', 'Österreich': 'AT', 'Litauen': 'LT', 'Lettland': 'LV', 'Niederlande': 'NL', 'Frankreich': 'FR',
+        'Italien': 'IT', 'Spanien': 'ES', 'Vatikan': 'VA', 'England': 'GB', 'Malta': 'MT', 'Gibraltar': 'GI',
+        'Portugal': 'PT', 'Marokko': 'MA', 'Luxemburg': 'LU', 'Vereinigte Arabische Emirate': 'AE', 'Ungarn': 'HU',
+        'Norwegen': 'NO', 'Slowakei': 'SK'
+    };
+    // Winzige Länder: zusätzlich ein Punkt, damit sie sichtbar sind
+    const TINY = { 'Vatikan': [41.90, 12.45], 'Malta': [35.94, 14.38], 'Gibraltar': [36.14, -5.35], 'Mauritius': [-20.35, 57.55], 'Luxemburg': [49.82, 6.13] };
+    const SHORT = { 'Vereinigte Staaten von Amerika': 'USA', 'Vereinigte Arabische Emirate': 'VAE' };
+
+    function flagOf(land) {
+        const c = ISO[land]; if (!c) return '🌍';
+        return [...c].map(x => String.fromCodePoint(127397 + x.charCodeAt(0))).join('');
+    }
+
+    let D = null, geo = null, geoLayer = null, tinyLayer = null, filter = '';
+    let byIso = {}, byName = {};
+
+    // Karte ohne Kacheln: nur Länderflächen auf ruhigem Hintergrund
+    const lmap = L.map('map', {
+        center: [25, 10], zoom: 1, minZoom: -1, maxZoom: 8, zoomSnap: 0.25,
+        attributionControl: false, preferCanvas: true, worldCopyJump: false,
+        maxBounds: [[-60, -190], [85, 190]], maxBoundsViscosity: 1
+    });
+    function fitWorld() {
+        lmap.invalidateSize(); lmap.setMinZoom(-1);
+        const wide = window.innerWidth >= 900;               // Mac: Fläche füllen, Handy: ganze Welt zeigen
+        const z = lmap.getBoundsZoom([[-56, -170], [80, 180]], wide);
+        lmap.setMinZoom(z - (wide ? 0 : 0.25)); lmap.setView(wide ? [12, 5] : [20, 5], z, { animate: false });
+    }
+    window.addEventListener('resize', () => { lmap.invalidateSize(); });
+
+    function setCloud(s) {
+        $('cloud-status-dot').className = 'cloud-status-dot' + (s ? ' ' + s : '');
+        if (s !== 'error') $('cloud-error-box').style.display = 'none';
+    }
+    function showToast(m) { const t = $('toast-notice'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800); }
+    function showError(m) { const b = $('cloud-error-box'); b.textContent = m; b.style.display = 'block'; }
+
+    async function loadGeo() {
+        for (const u of GEO_URLS) {
+            try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); geo = await r.json(); break; } catch (e) { console.warn('Karte:', u, e); }
+        }
+        if (!geo) { showError('Kartendaten konnten nicht geladen werden (welt.geojson fehlt?).'); return; }
+        geoLayer = L.geoJSON(geo, { style: () => ({ weight: .6, color: cssVar('--surface', '#fff'), fillOpacity: .28, fillColor: cssVar('--danger', '#e74c3c') }) }).addTo(lmap);
+        fitWorld(); apply();
+    }
+
+    // Daten: API_URL und CACHE_KEY aus api.js (gleicher Cache wie reise.html / laender.html)
+    async function loadData(manual) {
+        setCloud('loading');
+        if (!D) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY + 'all')); if (c && !Array.isArray(c)) { D = c; apply(); } } catch (e) {} }
+        try {
+            const res = await fetch(API_URL + '?sheet=all');
+            const json = await res.json();
+            if (json.error) throw new Error(json.error);
+            if (Array.isArray(json)) throw new Error('Apps Script liefert nur eine Liste. Neue Version bereitstellen.');
+            D = json;
+            try { localStorage.setItem(CACHE_KEY + 'all', JSON.stringify(json)); } catch (e) {}
+            apply(); setCloud('synced');
+            if (manual) showToast('Aktualisiert');
+        } catch (err) { console.warn(err); setCloud('error'); showError('Sync-Fehler: ' + (err.message || err)); }
+    }
+
+    const cls = info => info ? (info.fb ? 'green' : 'yellow') : 'red';
+    const colorOf = k => ({ red: cssVar('--danger', '#e74c3c'), yellow: cssVar('--warning', '#f1c40f'), green: cssVar('--success', '#27ae60') }[k]);
+    function styleOf(info) {
+        const k = cls(info), dim = filter && filter !== k;
+        return { fillColor: colorOf(k), fillOpacity: dim ? .06 : (k === 'red' ? .28 : .85), weight: .6, color: cssVar('--surface', '#fff'), opacity: 1 };
+    }
+    function popup(land, info) {
+        if (!info) return `<div class="pop-title">${esc(land)}</div><div class="pop-sub">Noch nicht besucht</div>`;
+        const on = (ok, e) => `<span class="${ok ? '' : 'off'}">${e}</span>`;
+        const sub = [info.n ? info.n + ' Nächte' : '', info.ug ? 'UNESCO ' + info.ub + '/' + info.ug : '', info.year ? 'seit ' + info.year : ''].filter(Boolean).join(' · ');
+        return `<div class="pop-title">${info.flag} ${esc(info.kurz)}</div>
+            <div class="pop-icons">${on(info.f > 0, '✈️')}${on(info.j > 0, '🏃')}${on(info.fb, '⚽️')}</div>
+            <div class="pop-sub">${esc(sub)}</div>`;
+    }
+
+    function apply() {
+        if (!D || !geoLayer) return;
+        try {
+            const L0 = (D['Länder'] || []).filter(r => r.Land);
+            byIso = {}; byName = {};
+            const list = L0.map(r => {
+                const p = String(r.UNESCO_Welterbe || '').split('/');
+                return { land: r.Land, kurz: SHORT[r.Land] || r.Land, flag: flagOf(r.Land), iso: ISO[r.Land] || '',
+                         fb: String(r['Fußball']).toLowerCase() === 'ja', n: num(r['Übernachtungen']), f: num(r.FluegeAnkunft),
+                         j: num(r.Joggen), year: num(r.erste_Einreise), ub: num(p[0]), ug: num(p[1]) };
             });
-        }
+            list.forEach(i => { if (i.iso) byIso[i.iso] = i; byName[i.land.toLowerCase()] = i; });
 
-        function findeLand(feature) {
-            var p = feature.properties;
-            var geoID = (p.ISO_A2 || p.iso_a2 || p.ISO_A2_EH || feature.id || '')
-                .toString().toUpperCase().trim();
-
-            if (reiseMap[geoID]) return reiseMap[geoID];
-
-            // Fallback: Name-Vergleich
-            var geoName = (p.name || p.ADMIN || p.NAME || '').toString().toLowerCase().trim();
-            if (typeof MEINE_REISEN !== 'undefined') {
-                return MEINE_REISEN.find(function(r) {
-                    return r.name_en.toLowerCase().trim() === geoName;
-                }) || null;
-            }
-            return null;
-        }
-
-        function getStyle(feature) {
-            var gefunden = findeLand(feature);
-            return {
-                fillColor:   gefunden ? '#2ecc71' : '#e74c3c',
-                fillOpacity: gefunden ? 0.75 : 0.22,
-                weight:      0.8,
-                color:       isDark ? '#1e293b' : '#ffffff',
-                opacity:     1
-            };
-        }
-
-        fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
-            .then(function(res) { return res.json(); })
-            .then(function(data) {
-                L.geoJSON(data, {
-                    style: getStyle,
-                    onEachFeature: function(feature, layer) {
-                        var info = findeLand(feature);
-                        if (info) {
-                            var flagge = info.flagge || info.id;
-                            
-                            var hatFlug = info.FluegeAnkunft > 0;
-                            var hatJoggen = (info.km_gejoggt > 0) || (info.Joggen > 0);
-                            var hatFussball = (info.Fussball === "ja" || info.Fussball === "Ja" || info.Fussball === true);
-
-                            var flugClass = hatFlug ? '' : 'icon-disabled';
-                            var joggenClass = hatJoggen ? '' : 'icon-disabled';
-                            var fussballClass = hatFussball ? '' : 'icon-disabled';
-
-                            var html = '<div class="popup-content">' +
-                                '<div class="popup-title">' + flagge + ' ' + info.Land + '</div>' +
-                                '<div class="popup-icons">' +
-                                    '<span class="' + flugClass + '">✈️</span>' +
-                                    '<span class="' + joggenClass + '">🏃</span>' +
-                                    '<span class="' + fussballClass + '">⚽️</span>' +
-                                '</div>' +
-                            '</div>';
-
-                            layer.bindPopup(html);
-                        } else {
-                            var name = feature.properties.name
-                                    || feature.properties.ADMIN
-                                    || 'Unbekannt';
-                            layer.bindPopup('<b>' + name + '</b><br><span style="color:#94a3b8;">Noch nicht besucht</span>');
-                        }
-                    }
-                }).addTo(map);
-            })
-            .catch(function(err) {
-                console.error('GeoJSON Ladefehler:', err);
+            const missing = list.filter(i => i.land !== 'Internationale Gewässer').map(i => i.land);
+            geoLayer.eachLayer(l => {
+                const p = l.feature.properties, iso = p.iso || p.ISO_A2_EH || p.ISO_A2 || '', nm = p.n || p.NAME_DE || p.NAME || '';
+                const info = byIso[iso] || byName[String(nm).toLowerCase()] || null;
+                if (info) { const k = missing.indexOf(info.land); if (k >= 0) missing.splice(k, 1); }
+                l.setStyle(styleOf(info));
+                l.unbindPopup().bindPopup(popup(nm, info));
             });
-    </script>
+
+            if (tinyLayer) tinyLayer.remove();
+            tinyLayer = L.layerGroup().addTo(lmap);
+            list.forEach(i => {
+                const pos = TINY[i.land]; if (!pos) return;
+                const k = cls(i), dim = filter && filter !== k;
+                L.circleMarker(pos, { radius: 6, weight: 2, color: cssVar('--surface', '#fff'), fillColor: colorOf(k), fillOpacity: dim ? .15 : 1, opacity: dim ? .3 : 1 })
+                    .bindPopup(popup(i.land, i)).addTo(tinyLayer);
+                const m = missing.indexOf(i.land); if (m >= 0) missing.splice(m, 1);
+            });
+
+            const vis = list.filter(i => i.land !== 'Internationale Gewässer');
+            $('n-yellow').textContent = vis.filter(i => !i.fb).length;
+            $('n-green').textContent = vis.filter(i => i.fb).length;
+            const sea = list.filter(i => !i.iso && i.land === 'Internationale Gewässer').length;
+            $('note').textContent = [sea ? 'Internationale Gewässer sind nicht auf der Karte.' : '',
+                missing.length ? 'Nicht gefunden: ' + missing.join(', ') : ''].filter(Boolean).join(' ');
+        } catch (e) { showError('Anzeige-Fehler: ' + e.message); }
+    }
+
+    function setFilter(k) {
+        filter = filter === k ? '' : k;
+        document.querySelectorAll('.amp').forEach(b => b.classList.toggle('on', b.dataset.k === filter));
+        if (!geoLayer) return;
+        if (D) apply(); else geoLayer.setStyle(() => styleOf(null));
+    }
+
+    loadGeo();
+    loadData();
+</script>
 </body>
 </html>
