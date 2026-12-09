@@ -460,6 +460,16 @@
         .action-btn:active { transform: scale(0.99); }
         .action-btn:disabled { cursor: default; opacity: 0.5; }
 
+
+        /* Impulse */
+        .imp-focus { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .imp-tag { background: var(--bg); border: 1px solid var(--border); padding: 3px 9px; border-radius: 8px; font-size: 0.72rem; font-weight: 600; }
+        .imp-msg { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+        .imp-msg .imp-ic { width: 26px; height: 26px; background: var(--accent-soft); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.9rem; }
+        .imp-msg .imp-b { flex: 1; min-width: 0; }
+        .imp-msg small { display: block; margin-bottom: 3px; font-size: 0.64rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+        .imp-msg p { font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
+
         .foot { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); padding: 4px 0 0; }
 
         /* ==========================================================
@@ -544,6 +554,7 @@
     <div class="kpi-row" id="kpi-row"></div>
     <div id="alkohol-card"></div>
     <div id="focus-card"></div>
+    <div id="impulse-card"></div>
     <div id="section-cards"></div>
     <div class="foot" id="foot"></div>
 </main>
@@ -585,6 +596,7 @@
 
     const URL_OF = {};
     APPS.forEach(a => { URL_OF[a.id] = a.url; });
+    URL_OF.impulse = "alltag/reglesen.html";
 
     /* ==========================================================
        Datenquellen (Google Apps Script / Sheets)
@@ -1986,6 +1998,167 @@
         return sectionShell("alkohol", "🍺", "Alkohol", `${av.count} ${plural(av.count, "Getränk", "Getränke")}`, "warn", html, "Alkohol öffnen");
     }
 
+    /* ==========================================================
+       Impulse – gleicher Speicher ("impulse") wie alltag/reglesen.html
+       ========================================================== */
+    const IMP = (function () {
+        const C={
+        fok:{n:'Fokus',i:'🎯',h:[6,12],t:[
+        'Ich lege das Handy weg, nicht nur beiseite. Die Zeit gehört meinen Zielen.',
+        'Eine Aufgabe, ganz fertig, dann die nächste. Kein Multitasking.',
+        'Maximal drei Hauptaufgaben heute, mit festem Startzeitpunkt.',
+        'Zeitblock 25–50 Minuten, Benachrichtigungen aus, Handy im anderen Raum.',
+        'Gedanken und Ideen kommen aufs Papier, nicht sofort in die Umsetzung.',
+        'Erst langweilen, dann fokussieren: Dopamin-Schulden vor der Arbeit aufbauen.',
+        'Lieber wenig konzentriert als viel halbherzig.',
+        'Mit Handy unterwegs weiche ich keiner Begegnung aus. Kopf hoch.',
+        'Täglich 30 Minuten bewusst langsame Zeit ohne Ziel: gehen, atmen, denken.']},
+        ene:{n:'Energie & Körper',i:'⚡',h:[5,11],t:[
+        'Der Tag startet mit Bewegung und Tageslicht.',
+        'Wasser über den Tag, Kaffee als Werkzeug und nicht als Dauerlösung.',
+        'Protein und Ballaststoffe halten den Blutzucker stabil und den Kopf klar.',
+        'Kurze aktive Pausen: gehen, dehnen, frische Luft statt Müdigkeit.',
+        'Schlaf ist Leistung. Feste Zeiten, ohne Ausnahme.',
+        'Ordnung reduziert mentale Reibung. Die Umgebung ist vorbereitet.',
+        'Weniger Alkohol: günstiger, kein Kater, keine Angstzustände.',
+        'Mein Körper ist mein Kapital. Klare, messbare Ziele.',
+        'Ich esse in der Küche, ohne Ablenkung, und genieße bewusst.']},
+        dis:{n:'Disziplin',i:'🛡️',h:[7,23],t:[
+        'Entweder ich arbeite am Leben, das ich will, oder ich verliere das, das ich habe.',
+        'Disziplin macht das Heute härter und das Morgen leichter.',
+        'Erfolg ist Routine mal Wiederholung.',
+        'Nie zu spät, nie Ausreden, nie unvorbereitet.',
+        'Ich tue, was ich mir vornehme. So wächst Selbstvertrauen.',
+        'Nichts auf den letzten Drücker. Aufgaben vor der Deadline.',
+        'Kurzfristige Befriedigung gegen echten Erfolg tauschen.',
+        'Verzicht ist Stärke.',
+        'Ich handle wie die Person, die ich sein will: ruhig, gebildet, zielstrebig.',
+        'Pomodoro für echten Fortschritt, nicht für das Gefühl von Beschäftigung.']},
+        idn:{n:'Identität',i:'🧭',h:[8,20],t:[
+        'Mönch: Ich besitze weniger, bin präsent und beherrsche meine Impulse.',
+        'Soldat: Struktur und Pflicht, auch wenn niemand zuschaut.',
+        'Prisoner: Begrenzte Ressourcen optimal nutzen, unter Druck geduldig bleiben.',
+        'Athlete: Leistung, Regeneration, klare Ziele.',
+        'Ich bin der Hauptcharakter in meinem Leben.',
+        'Ich mache das, damit der junge Fabian stolz ist und der alte Fabian ein schönes Leben hat.',
+        'Ich bin vorzeigbar: Körper, Kleidung, Wohnung. Besuch ist jederzeit willkommen.',
+        'Kleide dich so, wie du wahrgenommen werden willst.',
+        'Ich lebe, wie ich es mir von einem Vorbild wünsche. Kinder machen nach, nicht vor.',
+        'Ich lebe nach meinen Werten, nicht dagegen.']},
+        soz:{n:'Auftreten & Menschen',i:'🤝',h:[9,21],t:[
+        'Mehr zuhören, weniger reden, Augenkontakt, den Namen des Gegenübers nutzen.',
+        'Ich erzähle von Erfolgen, nicht von Problemen. Hilfe gibt es unter vier Augen.',
+        'Ich rede über niemanden schlecht. Dann sage ich lieber nichts.',
+        'Ich entscheide mich für Menschen, die sich auch für mich entscheiden.',
+        'Selbstachtung heißt, nie um Aufmerksamkeit zu betteln.',
+        'Offene Haltung, Lächeln, ehrliches Kompliment.',
+        'Kleine, durchdachte Aufmerksamkeiten machen andere glücklich.',
+        'Loyal zu den Loyalen. Lügen: lieber schweigen als lügen.',
+        'Keine Vergleiche. Ich wachse, ich muss nichts beweisen.',
+        'Freundlich, ruhig, ein bisschen geheimnisvoll. Der Rest muss nicht wissen, was ich plane.']},
+        kni:{n:'Knigge & Telefon',i:'🍽️',h:[11,20],t:[
+        'Restaurant: Dame zuerst, Handy unsichtbar, aufrecht sitzen, erst beginnen, wenn der Gastgeber beginnt.',
+        'Besteck von außen nach innen. Serviette auf den Schoß, zum Mund tupfen.',
+        'Business Lunch: Jackett erst aus, wenn der Ranghöchste es tut. Neue Gäste allen vorstellen.',
+        'Telefonat: Nicht sofort abheben, kurz sammeln. Eingehend: Firma, Name, Gruß.',
+        'Ausgehend: Gruß, Name des Gegenübers, mein Name, Firma, Grund.',
+        'Beim Telefonieren lächeln, langsam sprechen, Bauchatmung, Notizen, am Ende zusammenfassen.',
+        'Rumpsteak: herzhaft, weißer Fettrand. Entrecôte: saftig durch den Fettkern. Hüftsteak: mager, schonend garen.',
+        'Spiegelei nur mit Öl oder Wasser, nie Metall in beschichtete Pfannen.',
+        'Hotel: Trinkgeld 1–5 € fürs Gepäck, Zimmerservice aufs Bett legen.']},
+        fre:{n:'Freiheit & Besitz',i:'💎',h:[10,22],t:[
+        'Luxus: Zeit selbst bestimmen, gesund sein, dort sein, wo ich will.',
+        'Womit könnte ich Geld verdienen, ohne angestellt zu sein?',
+        'Qualität vor Quantität. Keine kurzfristigen Trends.',
+        'Kaufe ich etwas Neues, gehen zwei Dinge derselben Kategorie.',
+        'Hochwertig kaufen, lange nutzen, langfristige Rendite statt Konsum.',
+        'KI erweitert meine Fähigkeiten und bringt Ziele schneller in Reichweite.',
+        'Reisen mit Rucksack: sofort auspacken, Raum für Produktivität einrichten.',
+        'Ich jage keine Schmetterlinge. Ich baue einen Garten.',
+        'Bleibe ich angestellt aus Notwendigkeit oder aus Angst? Ehrlich prüfen.']},
+        mnd:{n:'Growth Mindset',i:'🌱',h:[7,19],t:[
+        'Was ich noch nicht kann, kann ich NOCH nicht.',
+        'Fehler sind Entwicklung, Feedback ist Wachstum.',
+        'Erfolg anderer inspiriert mich, er bedroht mich nicht.',
+        'Ich suche die Herausforderung. Sie hebt meine Lebensqualität dauerhaft.',
+        'Lernen ist exponentiell: je mehr, desto leichter.',
+        'Mutig handeln trotz Angst. Angstfrei muss ich nicht sein.',
+        'Teilerfolge feiern: stolz sein, bewusst wahrnehmen.',
+        'Fehlschläge von gestern sind Erfolge von morgen.',
+        'Wachsen, nicht beweisen. Heute besser als gestern.',
+        'Ich verliebe mich in Ziele und male sie mir konkret aus.']},
+        mot:{n:'Motivation',i:'🔥',h:[6,10],t:[
+        'Niemand verbessert mein Leben, wenn ich es nicht tue.',
+        'Ich bin der Einzige, der mich glücklich machen kann.',
+        'Jetzt geht es mir gut, jetzt nutze ich die Zeit für Erfolg, Gesundheit, Glück. Life maxxing.',
+        'Wie ein Schneeball: im Rollen bleiben, dadurch wachsen.',
+        'Ich schaffe es, körperlich und mental gesund zu werden.',
+        'Meine Gedanken entscheiden, wie meine Zukunft aussieht.',
+        'Jeden Tag eine Sache für die Motivation tun.',
+        'Ich bin fertig damit, mich zum Narren zu machen.',
+        'Mehr Mut, weniger Warten: Probleme löst man durch Sprechen und Handeln.',
+        'Lächeln. Das Leben ist kurz.']},
+        ref:{n:'Reflexion & Ruhe',i:'🌙',h:[18,23],t:[
+        'Was habe ich erreicht? Worauf bin ich stolz?',
+        'Wo habe ich heute Fokus verloren und warum?',
+        'Welches Muster hält mich unnötig zurück? Was lasse ich los, ändere oder delegiere ich?',
+        'Ich belohne Erledigtes bewusst mit einer kleinen Pause.',
+        'Beim Einschlafen: Erfolge durchgehen, Zukunft visualisieren.',
+        'Loslassen, was ich nicht kontrollieren kann: Vergangenheit und Zukunft.',
+        'Dankbarkeit in kleinen Dingen. Irgendwann ergibt alles Sinn.',
+        'Digitale Ruhe am Abend, damit der Körper regeneriert.',
+        'Gesundheit steht über jeder Freundschaft. Ich bin allein glücklich.',
+        'Welche Unterstützung brauche ich gerade?']}};
+        const IDS=[];for(const k in C)C[k].t.forEach((x,i)=>IDS.push({id:k+i,c:k,x}));
+        const BY=Object.fromEntries(IDS.map(o=>[o.id,o]));
+        const H=10800000,FR=[['Aus',0],['Selten',.5],['Normal',1],['Oft',2]];
+        let S={seen:{},hist:[],fav:[],w:{},cur:null};
+        try{Object.assign(S,JSON.parse(localStorage.getItem('impulse')||'{}'))}catch(e){}
+        const save=()=>{try{localStorage.setItem('impulse',JSON.stringify(S))}catch(e){}};
+        const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+        function pick(items,wf,r){const ws=items.map(wf),s=ws.reduce((a,b)=>a+b,0);if(!s)return items[0];let x=r()*s;for(let i=0;i<items.length;i++){x-=ws[i];if(x<=0)return items[i]}return items[items.length-1]}
+        function gen(){
+          const r=rng(Math.floor(Math.random()*4294967296)),hr=new Date().getHours();
+          const cs=Object.keys(C).filter(k=>(S.w[k]??1)>0);
+          const cs0=cs.length?cs:Object.keys(C);
+          const cseen=k=>C[k].t.reduce((a,_,i)=>a+(S.seen[k+i]||0),0);
+          const cw=k=>(S.w[k]??1)*(hr>=C[k].h[0]&&hr<=C[k].h[1]?1.8:1)/(1+.12*cseen(k));
+          const A=pick(cs0,cw,r),B=pick(cs0.filter(k=>k!==A),cw,r)||A;
+          const rest=cs0.filter(k=>k!==A&&k!==B);
+          const W=rest.length?pick(rest,k=>(S.w[k]??1)/(1+cseen(k)),r):A;
+          const recent=new Set(S.hist.slice(-35));
+          const used=new Set(),out=[];
+          const take=k=>{let p=IDS.filter(o=>o.c===k&&!used.has(o.id)&&!recent.has(o.id));if(!p.length)p=IDS.filter(o=>o.c===k&&!used.has(o.id));if(!p.length)return;
+            const o=pick(p,o=>(S.fav.includes(o.id)?1.6:1)/(1+1.5*(S.seen[o.id]||0)),r);used.add(o.id);out.push(o.id)};
+          [A,A,B,B,W].forEach(take);
+          S.cur={ids:out,f:[A,B]};save();return S.cur;
+        }
+        function markRead(){if(!S.cur)return;S.cur.ids.forEach(id=>{S.seen[id]=(S.seen[id]||0)+1;S.hist.push(id)});S.hist=S.hist.slice(-80);S.cur=null;save()}
+        function load() {
+            S = { seen: {}, hist: [], fav: [], w: {}, cur: null };
+            try { Object.assign(S, JSON.parse(localStorage.getItem("impulse") || "{}")); } catch (e) {}
+        }
+        function render() {
+            load();
+            const b = S.cur || gen();
+            const focus = b.f.filter((v, i, a) => a.indexOf(v) === i)
+                .map(k => `<span class="imp-tag">${C[k].i} ${esc(C[k].n)}</span>`).join("");
+            let html = `<div class="imp-focus">${focus}</div>`;
+            html += b.ids.map(id => {
+                const o = BY[id];
+                return `<div class="imp-msg"><div class="imp-ic">${C[o.c].i}</div><div class="imp-b"><small>${esc(C[o.c].n)}</small><p>${esc(o.x)}</p></div></div>`;
+            }).join("");
+            html += `<button class="action-btn" data-action="imp-read">Gelesen</button>`;
+            return sectionShell("impulse", "💡", "Impulse", "", "", html, "Impulse öffnen");
+        }
+        function read() {
+            load();
+            markRead();
+            gen();
+        }
+        return { render: render, read: read };
+    })();
+
     function renderAll() {
         renderHello();
         const sv = sportView();
@@ -1997,6 +2170,7 @@
         renderKpis(sv, hv, gv);
         document.getElementById("alkohol-card").innerHTML = renderAlkoholSection(alkoholView());
         renderFocus(signals);
+        document.getElementById("impulse-card").innerHTML = IMP.render();
 
         // Karten nach Relevanz sortieren
         const sections = [
@@ -2074,6 +2248,11 @@
         const act = e.target.closest("[data-action]");
         if (act && act.getAttribute("data-action") === "log-sport") {
             logRecommended();
+            return;
+        }
+        if (act && act.getAttribute("data-action") === "imp-read") {
+            IMP.read();
+            renderAll();
             return;
         }
         if (act && act.getAttribute("data-action") === "repeat-drink") {
