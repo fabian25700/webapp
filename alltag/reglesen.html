@@ -219,6 +219,10 @@ document.addEventListener('click',e=>{
   if(t.closest('#more')){markRead();gen();render();scrollTo({top:0,behavior:'smooth'});return}
   const b=t.closest('#sw button');if(b){tab=b.dataset.t;document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('active',x===b));render()}
 });
+function resync(){try{const n=JSON.parse(localStorage.getItem('impulse')||'{}');S={seen:{},hist:[],fav:[],w:{},cur:null};Object.assign(S,n)}catch(e){}render()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resync()});
+addEventListener('pageshow',e=>{if(e.persisted)resync()});
+addEventListener('storage',e=>{if(e.key==='impulse')resync()});
 render();
 </script>
 </body>
