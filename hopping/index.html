@@ -1,906 +1,273 @@
 <!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Groundhopping - Home</title>
-    <style>
-        :root {
-            --bg-page: #f2f2f7;
-            --card-bg: #ffffff;
-            --accent: #007aff;
-            --accent-soft: rgba(0, 122, 255, 0.08);
-            --header-blue: #24b3f0;
-            --text-main: #000000;
-            --text-sub: #8e8e93;
-            --border: #e5e5ea;
-            --radius-main: 16px;
-            --radius-card: 12px;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            --drawer-width: 290px;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg-page: #000000;
-                --card-bg: #1c1c1e;
-                --accent: #0a84ff;
-                --accent-soft: rgba(10, 132, 255, 0.15);
-                --header-blue: #1fa2dc;
-                --text-main: #ffffff;
-                --text-sub: #8e8e93;
-                --border: #2c2c2e;
-                --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-            }
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
-            background-color: var(--bg-page);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding-bottom: 30px;
-        }
-
-        /* Header Navigation Top Bar */
-        .top-navbar {
-            width: 100%;
-            background: var(--card-bg);
-            border-bottom: 1px solid var(--border);
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: var(--shadow);
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .menu-btn {
-            background: var(--accent-soft);
-            border: none;
-            color: var(--accent);
-            font-size: 1.25rem;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-        }
-
-        .menu-btn:active {
-            transform: scale(0.95);
-        }
-
-        .nav-title {
-            font-size: 1.25rem;
-            font-weight: 800;
-            color: var(--text-main);
-            letter-spacing: -0.02em;
-        }
-
-        /* Sidebar Drawer */
-        .drawer-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(4px);
-            z-index: 200;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        .drawer-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: calc(-1 * var(--drawer-width));
-            width: var(--drawer-width);
-            height: 100vh;
-            background: var(--card-bg);
-            z-index: 201;
-            box-shadow: 4px 0 25px rgba(0,0,0,0.15);
-            transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-
-        .sidebar.open {
-            left: 0;
-        }
-
-        .sidebar-header {
-            padding: 20px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--accent-soft);
-        }
-
-        .sidebar-title {
-            font-size: 1.2rem;
-            font-weight: 800;
-            color: var(--accent);
-        }
-
-        .close-btn {
-            background: transparent;
-            border: none;
-            font-size: 1.4rem;
-            color: var(--text-sub);
-            cursor: pointer;
-        }
-
-        .nav-menu {
-            padding: 16px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .menu-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 14px;
-            border-radius: 10px;
-            text-decoration: none;
-            color: var(--text-main);
-            font-weight: 600;
-            font-size: 0.92rem;
-            cursor: pointer;
-            transition: background 0.15s ease;
-        }
-
-        .menu-item:hover, .menu-item:active {
-            background: var(--accent-soft);
-        }
-
-        .accordion-content {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            padding-left: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .accordion-content.open {
-            max-height: 400px;
-            padding-top: 4px;
-            padding-bottom: 8px;
-        }
-
-        .sub-menu-item {
-            display: block;
-            padding: 9px 12px;
-            border-radius: 8px;
-            text-decoration: none;
-            color: var(--text-sub);
-            font-size: 0.88rem;
-            font-weight: 500;
-            transition: background 0.15s ease, color 0.15s ease;
-        }
-
-        .sub-menu-item:hover {
-            color: var(--accent);
-            background: rgba(0, 122, 255, 0.05);
-        }
-
-        .chevron {
-            transition: transform 0.3s ease;
-            font-size: 0.8rem;
-            color: var(--text-sub);
-        }
-
-        .chevron.rotated {
-            transform: rotate(180deg);
-        }
-
-        /* App Main Container */
-        .app-container {
-            width: 100%;
-            max-width: 600px;
-            padding: 16px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        /* Quick Overview Cards Grid */
-        .overview-title {
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--text-sub);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-left: 4px;
-            margin-bottom: 8px;
-        }
-
-        .quick-stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-        }
-
-        .stat-card-mini {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-card);
-            padding: 12px 8px;
-            text-align: center;
-            box-shadow: var(--shadow);
-        }
-
-        .stat-card-mini .val {
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: var(--accent);
-        }
-
-        .stat-card-mini .lbl {
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--text-sub);
-            margin-top: 2px;
-        }
-
-        /* "An diesem Tag..." Section */
-        .on-this-day-card {
-            background: var(--card-bg);
-            border-radius: var(--radius-main);
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            padding: 18px 16px;
-        }
-
-        .otd-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 12px;
-            margin-bottom: 14px;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .otd-title-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .otd-badge {
-            background: #ff9500;
-            color: #ffffff;
-            font-size: 0.75rem;
-            font-weight: 800;
-            padding: 3px 8px;
-            border-radius: 6px;
-            text-transform: uppercase;
-        }
-
-        .otd-title {
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        .otd-date-picker {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--accent-soft);
-            padding: 4px 10px;
-            border-radius: 8px;
-        }
-
-        .otd-date-picker input {
-            border: none;
-            background: transparent;
-            color: var(--accent);
-            font-weight: 700;
-            font-family: inherit;
-            font-size: 0.85rem;
-            outline: none;
-            cursor: pointer;
-        }
-
-        /* Match Item Row */
-        .match-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .match-item {
-            background: var(--bg-page);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-card);
-            padding: 12px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            cursor: pointer;
-            transition: transform 0.15s ease, background 0.15s ease;
-        }
-
-        .match-item:hover, .match-item:active {
-            transform: scale(0.99);
-            background: var(--accent-soft);
-        }
-
-        .match-year {
-            font-size: 0.9rem;
-            font-weight: 800;
-            color: var(--accent);
-            width: 50px;
-            flex-shrink: 0;
-        }
-
-        .match-details {
-            flex-grow: 1;
-            padding: 0 10px;
-            overflow: hidden;
-        }
-
-        .match-teams {
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: var(--text-main);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .match-meta {
-            font-size: 0.75rem;
-            color: var(--text-sub);
-            margin-top: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .match-score {
-            font-size: 0.9rem;
-            font-weight: 800;
-            color: var(--text-main);
-            background: var(--card-bg);
-            padding: 4px 8px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            font-variant-numeric: tabular-nums;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 24px 12px;
-            color: var(--text-sub);
-            font-size: 0.9rem;
-            font-weight: 500;
-        }
-
-        /* Match Detail Modal */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(5px);
-            z-index: 300;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.25s ease;
-            padding: 16px;
-        }
-
-        .modal-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-card {
-            background: var(--card-bg);
-            border-radius: var(--radius-main);
-            width: 100%;
-            max-width: 520px;
-            max-height: 88vh;
-            overflow-y: auto;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            transform: translateY(20px);
-            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .modal-overlay.open .modal-card {
-            transform: translateY(0);
-        }
-
-        .modal-header {
-            background: var(--header-blue);
-            color: #ffffff;
-            padding: 16px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        .modal-header-title {
-            font-size: 1.1rem;
-            font-weight: 800;
-        }
-
-        .modal-close-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: #ffffff;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            font-size: 1.1rem;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .modal-body {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .detail-hero-score {
-            text-align: center;
-            background: var(--accent-soft);
-            padding: 14px;
-            border-radius: var(--radius-card);
-            border: 1px solid var(--border);
-        }
-
-        .detail-teams {
-            font-size: 1.1rem;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        .detail-score {
-            font-size: 2rem;
-            font-weight: 900;
-            color: var(--accent);
-            margin-top: 4px;
-        }
-
-        .detail-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-        }
-
-        .detail-item {
-            background: var(--bg-page);
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .detail-item.full-width {
-            grid-column: span 2;
-        }
-
-        .detail-label {
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: var(--text-sub);
-            text-transform: uppercase;
-        }
-
-        .detail-val {
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: var(--text-main);
-            margin-top: 2px;
-        }
-
-        @media (max-width: 480px) {
-            .quick-stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .quick-stats-grid .stat-card-mini:last-child {
-                grid-column: span 2;
-            }
-        }
-    </style>
-</head>
-<body>
-
-<!-- Top Bar Navbar -->
-<div class="top-navbar">
-    <div class="nav-left">
-        <button class="menu-btn" onclick="toggleSidebar(true)">☰</button>
-        <div class="nav-title">Groundhopping</div>
-    </div>
-</div>
-
-<!-- Slide-Over Sidebar Drawer -->
-<div class="drawer-overlay" id="drawer-overlay" onclick="toggleSidebar(false)"></div>
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="sidebar-title">Menü</div>
-        <button class="close-btn" onclick="toggleSidebar(false)">✕</button>
-    </div>
-    <div class="nav-menu">
-        <a href="index.html" class="menu-item" style="color: var(--accent);">
-            <span>🏠 Startseite</span>
-        </a>
-
-        <!-- Accordion Dashboards -->
-        <div class="menu-item" onclick="toggleAccordion('dashboards-sub', 'chevron-dash')">
-            <span>📊 Dashboards</span>
-            <span class="chevron" id="chevron-dash">▼</span>
-        </div>
-        <div class="accordion-content" id="dashboards-sub">
-            <a href="dashboard_jahre.html" class="sub-menu-item">📅 Dashboard Jahre</a>
-            <a href="dashboard_saison.html" class="sub-menu-item">🏆 Dashboard Saison</a>
-            <a href="dashboard_stadion.html" class="sub-menu-item">🏟️ Dashboard Stadion</a>
-            <a href="dashboard_verein.html" class="sub-menu-item">🛡️ Dashboard Verein</a>
-            <a href="dashboard_wettbewerb.html" class="sub-menu-item">🥇 Dashboard Wettbewerb</a>
-            <a href="dashboard_begegnung.html" class="sub-menu-item">⚔️ Dashboard Begegnung</a>
-        </div>
-
-        <a href="ewige_tabelle_teams.html" class="menu-item">
-            <span>📈 Ewige Tabelle Teams</span>
-        </a>
-    </div>
-</div>
-
-<!-- Main App Container -->
-<div class="app-container">
-
-    <!-- Quick Stats Grid -->
-    <div>
-        <div class="overview-title">Gesamt Übersicht</div>
-        <div class="quick-stats-grid">
-            <div class="stat-card-mini">
-                <div class="val" id="qs-spiele">0</div>
-                <div class="lbl">Spiele</div>
-            </div>
-            <div class="stat-card-mini">
-                <div class="val" id="qs-tore">0</div>
-                <div class="lbl">Tore</div>
-            </div>
-            <div class="stat-card-mini">
-                <div class="val" id="qs-grounds">0</div>
-                <div class="lbl">Grounds</div>
-            </div>
-            <div class="stat-card-mini">
-                <div class="val" id="qs-laender">0</div>
-                <div class="lbl">Länder</div>
-            </div>
-            <div class="stat-card-mini">
-                <div class="val" id="qs-wettbewerbe">0</div>
-                <div class="lbl">Wettbewerbe</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- "An diesem Tag im Jahr..." Section -->
-    <div class="on-this-day-card">
-        <div class="otd-header">
-            <div class="otd-title-group">
-                <span class="otd-badge">Historie</span>
-                <div class="otd-title" id="otd-title-text">Spiele am 09.11.</div>
-            </div>
-            <div class="otd-date-picker">
-                <span>📅 Tag:</span>
-                <input type="date" id="date-filter" onchange="onDateFilterChange()">
-            </div>
-        </div>
-
-        <!-- Dynamic List of Matches -->
-        <div class="match-list" id="otd-match-list">
-            <!-- Dynamisch gefüllt -->
-        </div>
-    </div>
-
-</div>
-
-<!-- Match Detail Modal Mask -->
-<div class="modal-overlay" id="match-modal" onclick="closeModalOnOverlay(event)">
-    <div class="modal-card">
-        <div class="modal-header">
-            <div class="modal-header-title">Spiel Details</div>
-            <button class="modal-close-btn" onclick="closeModal()">✕</button>
-        </div>
-        <div class="modal-body" id="modal-body-content">
-            <!-- Dynamisch befüllt -->
-        </div>
-    </div>
-</div>
-
-<!-- API Integration -->
+<html lang="de"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Groundhopping</title>
+<style>
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
+
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:all .3s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger);animation:pulse-danger 1.5s infinite}
+@keyframes pulse-danger{0%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.7}100%{transform:scale(1);opacity:1}}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
+
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s var(--ease);height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content{display:flex}
+
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:12px;border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:all .2s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s var(--ease)}
+.done .status-circle{background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
+
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .6s var(--ease)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
+
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),opacity .2s}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff;transition:transform .2s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
+
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:.3s;border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:.3s;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
+
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .3s var(--ease)}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
+
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:12px;font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:all .3s var(--ease);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpis .card{padding:12px;gap:6px;min-width:0}
+.row{display:flex;align-items:center;gap:10px;cursor:pointer;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:4px 0}
+.row .n{flex:0 0 46%;font-size:.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{min-width:34px;text-align:right;font-size:.85rem}
+.grow{flex:1;min-width:0}
+.view{display:none;flex-direction:column;gap:12px}.view.on{display:flex}
+.drawer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);visibility:hidden;opacity:0;transition:.3s var(--ease)}
+.drawer.open{visibility:visible;opacity:1}
+.drawer nav{width:min(290px,85%);height:100%;overflow-y:auto;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;transform:translateX(-100%);transition:transform .3s var(--ease)}
+.drawer.open nav{transform:none}
+.drawer a{text-decoration:none;color:inherit;flex-shrink:0}
+.drawer a.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+</style></head><body>
+<header class="finance-header"><div class="header-top">
+<div class="header-left"><button class="header-action-btn back-container" onclick="menu(true)" aria-label="Menü öffnen">☰</button></div>
+<div class="finance-header-title"><span>Groundhopping</span><div class="cloud-status-dot" id="dot"></div></div>
+<div class="header-right"><button class="header-action-btn" onclick="load()" aria-label="Neu laden">↻</button></div>
+</div></header>
+<div class="cloud-error-banner" id="err"></div>
+<div class="outside-switch-area"><div class="apple-switch-container full">
+<button class="apple-switch-btn active" data-v="o">Übersicht</button><button class="apple-switch-btn" data-v="h">Historie</button><button class="apple-switch-btn" data-v="d">Daten</button></div></div>
+<main>
+<section class="view on" id="o"><select class="filter-select" id="year" onchange="overview()"></select><div class="kpis" id="kpis"></div><div id="groups" class="view on"></div></section>
+<section class="view" id="h"><input type="date" class="text-input" id="day" onchange="history_()"><div class="card" id="hist"></div></section>
+<section class="view" id="d"><div class="card" id="diag"></div></section>
+</main>
+<div class="drawer" id="drawer" onclick="if(event.target===this)menu(false)"><nav><div class="sheet-header"><a class="header-action-btn" href="../index.html">&larr; Zurück</a><button class="sheet-close" onclick="menu(false)" aria-label="Menü schließen">✕</button></div><a class="bucket-card active" href="index.html"><span class="location-name">Startseite</span></a><div class="sub-label">Dashboards</div><a class="bucket-card" href="dashboard_jahre.html"><span class="location-name">Jahre</span></a><a class="bucket-card" href="dashboard_saison.html"><span class="location-name">Saison</span></a><a class="bucket-card" href="dashboard_stadion.html"><span class="location-name">Stadion</span></a><a class="bucket-card" href="dashboard_verein.html"><span class="location-name">Verein</span></a><a class="bucket-card" href="dashboard_wettbewerb.html"><span class="location-name">Wettbewerb</span></a><a class="bucket-card" href="dashboard_begegnung.html"><span class="location-name">Begegnung</span></a><div class="sub-label">Tabellen</div><a class="bucket-card" href="ewige_tabelle_teams.html"><span class="location-name">Ewige Tabelle Teams</span></a></nav></div>
+<div class="sheet-overlay" id="ov" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet"><div class="sheet-header"><div class="sheet-title" id="st"></div><button class="sheet-close" onclick="ov.classList.remove('open')">✕</button></div><div id="sb" class="view on"></div></div></div>
 <script src="api.js"></script>
-
 <script>
-    // Fallback Data aus Excel-Struktur
-    const fallbackMatches = [
-        { SpielNr: "1", Datum: "09.11.2007", Jahr: "2007", Saison: "2007/08", Begegnung: "1. FC Köln : FC Erzgebirge Aue", Ergebnis: "1:1", Ground: "Müngersdorfer Stadion", Ort: "Köln", Land: "Deutschland", Wettbewerb: "2. Bundesliga", Zuschauer: "41000", Kat: "Profis", Block: "Sektor O", Untergrund: "Naturrasen", ArtStadion: "Stadion" },
-        { SpielNr: "2", Datum: "09.11.2012", Jahr: "2012", Saison: "2012/13", Begegnung: "1. FC Köln : MSV Duisburg", Ergebnis: "0:0", Ground: "RheinEnergieStadion", Ort: "Köln", Land: "Deutschland", Wettbewerb: "2. Bundesliga", Zuschauer: "43000", Kat: "Profis", Block: "Nord", Untergrund: "Naturrasen", ArtStadion: "Stadion" },
-        { SpielNr: "3", Datum: "09.11.2019", Jahr: "2019", Saison: "2019/20", Begegnung: "VfB Homberg : SC Verl", Ergebnis: "1:3", Ground: "PCC-Stadion", Ort: "Duisburg", Land: "Deutschland", Wettbewerb: "Regionalliga West", Zuschauer: "650", Kat: "Amateure", Block: "Stehplatz", Untergrund: "Naturrasen", ArtStadion: "Stadion" },
-        { SpielNr: "4", Datum: "09.11.2022", Jahr: "2022", Saison: "2022/23", Begegnung: "1. FC Köln : Bayer 04 Leverkusen", Ergebnis: "1:2", Ground: "RheinEnergieStadion", Ort: "Köln", Land: "Deutschland", Wettbewerb: "Bundesliga", Zuschauer: "50000", Kat: "Profis", Block: "Süd", Untergrund: "Naturrasen", ArtStadion: "Stadion" },
-        { SpielNr: "5", Datum: "09.11.2023", Jahr: "2023", Saison: "2023/24", Begegnung: "FC Rheinsüd Köln : DJK Südwest Köln", Ergebnis: "2:4", Ground: "Sportanlage Sürther Feld", Ort: "Köln", Land: "Deutschland", Wettbewerb: "Bezirksliga", Zuschauer: "120", Kat: "Amateure", Block: "Band", Untergrund: "Kunstrasen", ArtStadion: "Sportplatz" },
-        { SpielNr: "6", Datum: "09.11.2024", Jahr: "2024", Saison: "2024/25", Begegnung: "1. FC Köln : Spvg Greuther Fürth", Ergebnis: "1:0", Ground: "RheinEnergieStadion", Ort: "Köln", Land: "Deutschland", Wettbewerb: "2. Bundesliga", Zuschauer: "50000", Kat: "Profis", Block: "Ost", Untergrund: "Naturrasen", ArtStadion: "Stadion" }
-    ];
+const F={date:['Datum','datum','date','spieldatum'],match:['Begegnung','begegnung','spiel','paarung','partie'],home:['Heim','heim','heimmannschaft','heimverein','heimteam'],away:['Gast','gast','gastmannschaft','gastverein','gastteam','auswärts'],result:['Ergebnis','ergebnis','resultat','endergebnis'],ground:['Ground','ground','groundname','stadion','stadionname','sportplatz','spielstätte'],city:['Ort','ort','stadt','spielort'],country:['Land','land','country'],comp:['Wettbewerb','wettbewerb','liga'],att:['Zuschauer','zuschauer','zuschauerzahl','besucher'],season:['Saison','saison'],block:['Block','block','blockplatz'],who:['Teilnehmer','teilnehmer','mitreisende']};
+const $=id=>document.getElementById(id), norm=s=>String(s??'').toLowerCase().replace(/[^a-zäöüß0-9]/g,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clean=v=>{const s=String(v??'').replace(/\s+/g,' ').trim();return /^(-|–|\?|unbekannt|n\/a)?$/i.test(s)?'':s};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const de=n=>n.toLocaleString('de-DE');
+let raw=[],cols=[],map={},M=[],skipped=0,future=0,noDate=0;
 
-    let allMatches = [];
-
-    window.addEventListener('DOMContentLoaded', () => {
-        // Datumsfilter auf HEUTE setzen
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        document.getElementById('date-filter').value = `${yyyy}-${mm}-${dd}`;
-
-        if (typeof getHoppingData === 'function') {
-            getHoppingData()
-                .then(data => initApp(data))
-                .catch(err => {
-                    console.warn("API Call gescheitert. Fallback-Daten werden verwendet.", err);
-                    initApp(fallbackMatches);
-                });
-        } else {
-            console.log("api.js nicht vorhanden. Verwende Fallback-Daten.");
-            initApp(fallbackMatches);
-        }
-    });
-
-    function initApp(data) {
-        allMatches = (data && data.length > 0) ? data : fallbackMatches;
-        renderOverallStats();
-        renderOnThisDay();
-    }
-
-    /* Quick Stats berechnen */
-    function renderOverallStats() {
-        let spieleCount = allMatches.length;
-        let toreCount = 0;
-        const groundsSet = new Set();
-        const laenderSet = new Set();
-        const wettbewerbeSet = new Set();
-
-        allMatches.forEach(m => {
-            // Tore
-            if (m.Ergebnis && String(m.Ergebnis).includes(':')) {
-                const parts = String(m.Ergebnis).split(':');
-                const h = parseInt(parts[0]);
-                const a = parseInt(parts[1]);
-                if (!isNaN(h) && !isNaN(a)) toreCount += (h + a);
-            }
-            if (m.Ground) groundsSet.add(m.Ground);
-            if (m.Land) laenderSet.add(m.Land);
-            if (m.Wettbewerb) wettbewerbeSet.add(m.Wettbewerb);
-        });
-
-        document.getElementById('qs-spiele').innerText = spieleCount.toLocaleString('de-DE');
-        document.getElementById('qs-tore').innerText = toreCount.toLocaleString('de-DE');
-        document.getElementById('qs-grounds').innerText = groundsSet.size.toLocaleString('de-DE');
-        document.getElementById('qs-laender').innerText = laenderSet.size.toLocaleString('de-DE');
-        document.getElementById('qs-wettbewerbe').innerText = wettbewerbeSet.size.toLocaleString('de-DE');
-    }
-
-    /* "An diesem Tag im Jahr..." rendern */
-    function renderOnThisDay() {
-        const dateVal = document.getElementById('date-filter').value;
-        if (!dateVal) return;
-
-        const dateObj = new Date(dateVal);
-        const dayStr = String(dateObj.getDate()).padStart(2, '0');
-        const monthStr = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const targetDayMonth = `${dayStr}.${monthStr}.`;
-
-        document.getElementById('otd-title-text').innerText = `Spiele am ${dayStr}.${monthStr}.`;
-
-        // Filtern aller Spiele mit übereinstimmendem Tag & Monat
-        const matchingMatches = allMatches.filter(m => {
-            if (!m.Datum) return false;
-            return m.Datum.startsWith(targetDayMonth);
-        }).sort((a, b) => {
-            const yearA = parseInt(a.Jahr || getYearFromDate(a.Datum)) || 0;
-            const yearB = parseInt(b.Jahr || getYearFromDate(b.Datum)) || 0;
-            return yearA - yearB;
-        });
-
-        const container = document.getElementById('otd-match-list');
-        container.innerHTML = '';
-
-        if (matchingMatches.length === 0) {
-            container.innerHTML = `<div class="empty-state">An diesem Tag (${dayStr}.${monthStr}.) wurde bisher kein Spiel besucht.</div>`;
-            return;
-        }
-
-        matchingMatches.forEach((m, index) => {
-            const year = m.Jahr || getYearFromDate(m.Datum) || '????';
-            const item = document.createElement('div');
-            item.className = 'match-item';
-            item.onclick = () => openMatchModal(m);
-
-            item.innerHTML = `
-                <div class="match-year">${year}</div>
-                <div class="match-details">
-                    <div class="match-teams">${escapeHtml(m.Begegnung || 'Unbekannt')}</div>
-                    <div class="match-meta">${escapeHtml(m.Ground || '')} • ${escapeHtml(m.Wettbewerb || '')}</div>
-                </div>
-                <div class="match-score">${escapeHtml(m.Ergebnis || '-')}</div>
-            `;
-            container.appendChild(item);
-        });
-    }
-
-    function onDateFilterChange() {
-        renderOnThisDay();
-    }
-
-    function getYearFromDate(dateStr) {
-        if (!dateStr) return '';
-        const p = dateStr.split('.');
-        return p.length === 3 ? p[2].trim() : '';
-    }
-
-    /* Modal Maske öffnen / schließen */
-    function openMatchModal(match) {
-        const body = document.getElementById('modal-body-content');
-        
-        body.innerHTML = `
-            <div class="detail-hero-score">
-                <div class="detail-teams">${escapeHtml(match.Begegnung || 'Unbekannte Begegnung')}</div>
-                <div class="detail-score">${escapeHtml(match.Ergebnis || '-')}</div>
-            </div>
-
-            <div class="detail-grid">
-                <div class="detail-item">
-                    <div class="detail-label">Datum</div>
-                    <div class="detail-val">${escapeHtml(match.Datum || '-')}</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Saison</div>
-                    <div class="detail-val">${escapeHtml(match.Saison || '-')}</div>
-                </div>
-
-                <div class="detail-item full-width">
-                    <div class="detail-label">Stadion / Ground</div>
-                    <div class="detail-val">${escapeHtml(match.Ground || '-')}</div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Spielort</div>
-                    <div class="detail-val">${escapeHtml(match.Ort || '-')}</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Land</div>
-                    <div class="detail-val">${escapeHtml(match.Land || '-')}</div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Wettbewerb</div>
-                    <div class="detail-val">${escapeHtml(match.Wettbewerb || '-')}</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Zuschauer</div>
-                    <div class="detail-val">${match.Zuschauer ? parseInt(match.Zuschauer).toLocaleString('de-DE') : '-'}</div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Kategorie</div>
-                    <div class="detail-val">${escapeHtml(match.Kat || match.Kategorie || '-')}</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Block / Platz</div>
-                    <div class="detail-val">${escapeHtml(match.Block || '-')}</div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Untergrund</div>
-                    <div class="detail-val">${escapeHtml(match.Untergrund || '-')}</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Stadion-Art</div>
-                    <div class="detail-val">${escapeHtml(match.ArtStadion || match['Art Stadion'] || '-')}</div>
-                </div>
-
-                ${match.Teilnehmer ? `
-                <div class="detail-item full-width">
-                    <div class="detail-label">Teilnehmer / Mitreisende</div>
-                    <div class="detail-val">${escapeHtml(match.Teilnehmer)}</div>
-                </div>` : ''}
-            </div>
-        `;
-
-        document.getElementById('match-modal').classList.add('open');
-    }
-
-    function closeModal() {
-        document.getElementById('match-modal').classList.remove('open');
-    }
-
-    function closeModalOnOverlay(e) {
-        if (e.target.id === 'match-modal') closeModal();
-    }
-
-    /* Sidebar Controls */
-    function toggleSidebar(open) {
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('drawer-overlay');
-        if (open) {
-            sidebar.classList.add('open');
-            overlay.classList.add('open');
-        } else {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('open');
-        }
-    }
-
-    function toggleAccordion(contentId, chevronId) {
-        const content = document.getElementById(contentId);
-        const chevron = document.getElementById(chevronId);
-        content.classList.toggle('open');
-        chevron.classList.toggle('rotated');
-    }
-
-    function escapeHtml(str) {
-        if (!str) return '';
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-</script>
-</body>
-</html>
+function table(data){ /* Objekte oder Zeilen-Arrays, Kopfzeile ggf. weiter unten */
+  if(!data.length)return [];
+  const rows=Array.isArray(data[0])?data:[Object.keys(data[0]),...data.map(o=>Object.values(o))];
+  const known=new Set(Object.values(F).flat().map(norm));
+  let h=0,best=0;rows.slice(0,10).forEach((r,i)=>{const n=r.filter(c=>known.has(norm(c))).length;if(n>best){best=n;h=i}});
+  cols=rows[h].map((c,i)=>clean(c)||'Spalte '+(i+1));
+  return rows.slice(h+1).map(r=>Object.fromEntries(cols.map((c,i)=>[c,r[i]])));
+}
+function date(v){
+  if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+  const s=clean(v);let m;
+  if(m=s.match(/(?:^|\s)(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})/))return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[2]-1,+m[1]);
+  if(m=s.match(/^(\d{4})-(\d\d)-(\d\d)$/))return new Date(+m[1],m[2]-1,+m[3]);
+  const d=new Date(s);return s&&!isNaN(d)?d:null;
+}
+function score(v){
+  let s=clean(v);
+  if(/^1899-1[23]/.test(s)){const d=new Date(+new Date(s)+3208000+30000);s=d.getUTCHours()+':'+d.getUTCMinutes()} /* Sheets hat "2:1" als Uhrzeit gespeichert */
+  const m=s.match(/^(\d+)\s*[:\-–]\s*(\d+)/);return {text:m?s.replace(m[0],+m[1]+':'+ +m[2]):s,goals:m?+m[1]+ +m[2]:null};
+}
+function build(){
+  const saved=store.get('gh-map')||{};map={};
+  for(const k in F){const al=F[k].map(norm);map[k]=saved[k]!==undefined&&(saved[k]===''||cols.includes(saved[k]))?saved[k]:(al.map(a=>cols.find(c=>norm(c)===a)).find(Boolean)||'')}
+  M=[];skipped=future=noDate=0;const end=new Date();end.setHours(23,59,59);
+  raw.forEach(r=>{
+    const g=k=>map[k]?clean(r[map[k]]):'';
+    const x={d:date(map.date?r[map.date]:''),home:g('home'),away:g('away'),ground:g('ground'),city:g('city'),country:g('country'),comp:g('comp'),season:g('season'),block:g('block'),who:g('who')};
+    let match=g('match');
+    if(match&&!x.home){const p=match.split(/\s+[-–:]\s+|\s*:\s*/);if(p.length===2)[x.home,x.away]=p}
+    x.match=match||[x.home,x.away].filter(Boolean).join(' : ');
+    if(!x.match){skipped++;return}
+    if(x.d&&x.d>end){future++;return}
+    if(!x.d)noDate++;
+    const s=score(map.result?r[map.result]:'');x.result=s.text;x.goals=s.goals;
+    const a=parseInt(g('att').replace(/[.\s]/g,''));x.att=isNaN(a)?null:a;
+    M.push(x);
+  });
+  M.sort((a,b)=>(b.d||0)-(a.d||0));
+  const ys=[...new Set(M.filter(x=>x.d).map(x=>x.d.getFullYear()))].sort((a,b)=>b-a),cur=$('year').value;
+  $('year').innerHTML='<option value="">Alle Jahre</option>'+ys.map(y=>`<option>${y}</option>`).join('');$('year').value=ys.includes(+cur)?cur:'';
+  overview();history_();diag();
+}
+const gkey=x=>x.ground?[x.ground,x.city,x.country].map(norm).join('|'):'';
+function count(list,fn){const m=new Map();list.forEach(x=>[].concat(fn(x)).forEach(v=>{const n=Array.isArray(v)?v:[norm(v),v];if(!n[0])return;const e=m.get(n[0])||{name:n[1],items:[]};e.items.push(x);m.set(n[0],e)}));return [...m.values()].sort((a,b)=>b.items.length-a.items.length)}
+const fmt=d=>d?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'ohne Datum';
+let reg=[];
+function matches(list){return list.map(x=>`<div class="bucket-card" onclick="detail(${M.indexOf(x)})"><div class="grow"><div class="location-name">${esc(x.match)}</div><div class="row-sub">${esc([fmt(x.d),x.ground,x.comp].filter(Boolean).join(', '))}</div></div><span class="tag">${esc(x.result||'–')}</span></div>`).join('')}
+function group(title,entries,open,limit=10){
+  const max=Math.max(1,...entries.map(e=>e.items.length));
+  const row=e=>{reg.push(e);return `<button class="row" onclick="show(${reg.length-1})"><span class="n">${esc(e.name)}</span><span class="bar-bg"><span class="bar-fill" style="display:block;width:${e.items.length/max*100}%"></span></span><b>${e.items.length}</b></button>`};
+  return `<div class="category-group ${open?'open':''}"><div class="category-header" onclick="this.parentNode.classList.toggle('open')"><div class="category-title">${title}</div><span class="arrow">▼</span></div><div class="category-content">${entries.slice(0,limit).map(row).join('')||'<div class="row-sub">Keine Angaben</div>'}${entries.length>limit?`<details><summary class="ghost-trigger">Alle ${entries.length}</summary>${entries.slice(limit).map(row).join('')}</details>`:''}</div></div>`;
+}
+function overview(){
+  const y=$('year').value,L=y?M.filter(x=>x.d&&x.d.getFullYear()==y):M;reg=[];
+  const grounds=count(L,x=>[[gkey(x),x.ground+(x.city?', '+x.city:'')]]),lands=count(L,x=>x.country),comps=count(L,x=>x.comp);
+  const goals=L.filter(x=>x.goals!==null),att=L.filter(x=>x.att!==null),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
+  $('kpis').innerHTML=[['Spiele',L.length],['Grounds',grounds.length],['Länder',lands.length],['Tore',sum(goals,'goals')],['Tore je Spiel',goals.length?+(sum(goals,'goals')/goals.length).toFixed(2):0],['Ø Zuschauer',att.length?Math.round(sum(att,'att')/att.length):0]].map(([l,v])=>`<div class="card"><div class="metric-label">${l}</div><div class="metric-value">${de(v)}</div></div>`).join('');
+  const years=count(L,x=>x.d?(y?x.d.toLocaleDateString('de-DE',{month:'long'}):String(x.d.getFullYear())):'').sort((a,b)=>y?a.items[0].d-b.items[0].d:b.name-a.name);
+  $('groups').innerHTML=group(y?'Spiele je Monat':'Spiele je Jahr',years,true,12)+group('Länder',lands,true)+group('Top Grounds',grounds)+group('Wettbewerbe',comps)+group('Teams',count(L,x=>[x.home,x.away]))+`<div class="card"><div class="card-title">Zuletzt besucht</div>${matches(L.filter(x=>x.d).slice(0,5))}</div>`;
+}
+function menu(o){$('drawer').classList.toggle('open',o)}
+function sheet(t,h){$('st').textContent=t;$('sb').innerHTML=h;$('ov').classList.add('open')}
+function show(i){sheet(reg[i].name,matches(reg[i].items))}
+function detail(i){const x=M[i];sheet(x.match,'<div class="card">'+[['Ergebnis',x.result],['Datum',fmt(x.d)],['Saison',x.season],['Ground',x.ground],['Ort',x.city],['Land',x.country],['Wettbewerb',x.comp],['Zuschauer',x.att===null?'':de(x.att)],['Block',x.block],['Teilnehmer',x.who]].filter(r=>r[1]).map(r=>`<div class="dashboard-row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')+'</div>')}
+function history_(){const v=$('day').value;if(!v)return;const [,m,d]=v.split('-').map(Number);const L=M.filter(x=>x.d&&x.d.getDate()===d&&x.d.getMonth()===m-1);$('hist').innerHTML=`<div class="card-title">${L.length} Spiele am ${d}.${m}.</div>`+(matches(L)||'<div class="row-sub">An diesem Tag noch kein Spiel besucht.</div>')}
+function diag(){
+  const names={date:'Datum',match:'Begegnung',home:'Heim',away:'Gast',result:'Ergebnis',ground:'Ground',city:'Ort',country:'Land',comp:'Wettbewerb',att:'Zuschauer',season:'Saison',block:'Block',who:'Teilnehmer'};
+  $('diag').innerHTML=`<div class="card-title">Datenprüfung</div><div class="row-sub">${raw.length} Zeilen geladen, ${M.length} gezählt, ${skipped} ohne Begegnung, ${future} in der Zukunft, ${noDate} ohne lesbares Datum.</div>`+Object.keys(F).map(k=>{const ex=map[k]?clean((raw.find(r=>clean(r[map[k]]))||{})[map[k]]):'';return `<label class="sub-label">${names[k]}${ex?' · z. B. '+esc(ex):''}</label><select class="filter-select" onchange="setMap('${k}',this.value)"><option value="">nicht zugeordnet</option>${cols.map(c=>`<option ${c===map[k]?'selected':''}>${esc(c)}</option>`).join('')}</select>`}).join('');
+}
+function setMap(k,v){const s=store.get('gh-map')||{};s[k]=v;store.set('gh-map',s);build()}
+async function load(){
+  $('dot').className='cloud-status-dot loading';$('err').style.display='none';
+  try{
+    if(typeof getHoppingData!=='function')throw new Error('api.js fehlt');
+    const data=await getHoppingData();if(!data.length)throw new Error('Die Schnittstelle liefert keine Zeilen');
+    store.set('gh-data',data);raw=table(data);build();$('dot').className='cloud-status-dot synced';
+  }catch(e){
+    const old=store.get('gh-data');if(old){raw=table(old);build()}
+    $('dot').className='cloud-status-dot error';$('err').textContent=e.message+(old?' (zeige letzten gespeicherten Stand)':'');$('err').style.display='block';
+  }
+}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-v]').forEach(c=>c.classList.toggle('active',c===b));['o','h','d'].forEach(i=>$(i).classList.toggle('on',i===b.dataset.v))});
+const n=new Date();$('day').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+document.body.classList.add('loaded');load();
+</script></body></html>
