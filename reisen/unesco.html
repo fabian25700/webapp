@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#f0f2f5">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="apple-touch-icon" href="logo.png">
+    <title>Welterbe</title>
+    <script src="api.js"></script>
+    <style>
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
+
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:all .3s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger);animation:pulse-danger 1.5s infinite}
+@keyframes pulse-danger{0%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.7}100%{transform:scale(1);opacity:1}}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
+
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s var(--ease);height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content{display:flex}
+
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:12px;border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:all .2s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s var(--ease)}
+.done .status-circle{background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
+
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .6s var(--ease)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
+
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),opacity .2s}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff;transition:transform .2s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
+
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:.3s;border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:.3s;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
+
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .3s var(--ease)}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
+
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:12px;font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:all .3s var(--ease);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
+    </style>
+    <style>
+        /* Seiten-spezifisch, nur Kit-Tokens */
+        main{max-width:1100px}
+        .stack{display:flex;flex-direction:column;gap:12px}
+        .top-grid{display:grid;grid-template-columns:1fr;gap:12px}
+        .hero{display:flex;flex-direction:row;align-items:center;gap:16px}
+        .ring{position:relative;width:120px;height:120px;flex-shrink:0}
+        .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+        .ring .bg{stroke:var(--border-light)} .ring .fg{stroke:url(#grad);transition:stroke-dashoffset 1.2s var(--ease)}
+        .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+        .ring .mid b{font-size:1.7rem;color:var(--accent);line-height:1}
+        .ring .mid span{font-size:.62rem;color:var(--text-secondary);font-weight:700;text-transform:uppercase;text-align:center}
+        .lvl{font-size:1.25rem;font-weight:800}
+        .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+        .kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 4px;text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px}
+        .kpi .metric-value{color:var(--accent);font-size:1.3rem}
+        .pick{display:flex;align-items:center;gap:12px}
+        .pick .stk{width:92px;flex-shrink:0}
+        .pick .txt{flex:1;min-width:0}
+        .btn{font-family:inherit;font-weight:800;font-size:.8rem;border:1px solid var(--border);background:var(--surface);color:var(--accent);border-radius:12px;padding:10px 14px;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s var(--ease)}
+        .btn:active{transform:scale(.96)}
+        .recent{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--border-light);padding:8px 0;font-family:inherit;color:var(--text-primary);text-align:left;cursor:pointer}
+        .recent:last-child{border-bottom:0}
+        .recent .em{font-size:1.3rem} .recent .nm{flex:1;font-size:.82rem;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .recent .dt{font-size:.72rem;color:var(--text-secondary);font-weight:700}
+        .album{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+        .page-head{display:flex;align-items:center;gap:10px}
+        .page-head .flag{font-size:1.6rem}
+        .page-head .nm{flex:1;font-weight:800;font-size:1.05rem;min-width:0}
+        .page-head .cnt{font-weight:800;color:var(--accent);font-size:.95rem;white-space:nowrap}
+        .page.done{border-color:var(--warning);box-shadow:0 0 0 2px var(--warning-soft),var(--shadow)}
+        .ribbon{align-self:flex-start;font-size:.65rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--warning-soft);color:var(--warning);border-radius:20px;padding:3px 10px}
+        .hls{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,138px));gap:10px;justify-content:start;padding:4px 0}
+        .stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px 10px;padding-top:6px}
+        /* normale Sticker */
+        .stk{position:relative;min-height:128px;border-radius:12px;padding:20px 6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;text-align:center;font-family:inherit;color:var(--text-primary);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .2s var(--ease)}
+        .stk .em{font-size:1.9rem;line-height:1}
+        .stk .nm{font-size:.62rem;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;width:100%;hyphens:auto}
+        .stk .yr{position:absolute;top:6px;left:8px;font-size:.58rem;font-weight:800;color:var(--text-secondary)}
+        .stk .dgr{position:absolute;bottom:3px;right:4px;font-size:.6rem}
+        .stk.ok{border:3px solid var(--surface);box-shadow:0 0 0 1px var(--border),var(--shadow);transform:rotate(var(--rot));animation:drop .55s var(--ease) backwards;animation-delay:calc(var(--i,0)*45ms)}
+        .stk.ok.t-Kultur{background:linear-gradient(160deg,var(--accent-soft),var(--warning-soft))}
+        .stk.ok.t-Natur{background:linear-gradient(160deg,var(--success-soft),var(--blue-soft))}
+        .stk.ok.t-Gemischt{background:linear-gradient(160deg,var(--blue-soft),var(--accent-soft),var(--success-soft))}
+        .stk.ok:hover,.stk.ok:active{transform:rotate(0) scale(1.05)}
+        .stk.ok::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.5) 48%,transparent 60%);background-size:250% 100%;background-position:150% 0;animation:shine 6s var(--ease) infinite;pointer-events:none}
+        .chk{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:var(--success);color:#fff;font-size:.7rem;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
+        .stk.no{background:var(--bg);border:2px dashed var(--border);color:var(--text-secondary)}
+        .stk.no .em{filter:grayscale(1);opacity:.3}
+        /* Shiny Highlights */
+        .shiny{display:flex;flex-direction:column;gap:5px;background:none;border:0;padding:0;font-family:inherit;color:var(--text-primary);cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+        .shiny .artwrap{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+        .shiny .cap{font-size:.64rem;font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+        .shiny.got{transform:perspective(520px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out}
+        .shiny.got .artwrap{box-shadow:0 6px 18px rgba(0,0,0,.22);animation:drop .6s var(--ease) backwards}
+        .shiny.got .art{width:100%;height:100%;object-fit:cover;display:block}
+        .shiny.got .artwrap::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.5;
+            background:radial-gradient(circle at var(--mx,50%) var(--my,25%),rgba(255,255,255,.95),transparent 42%),linear-gradient(115deg,rgba(255,0,128,.3),rgba(255,200,0,.3),rgba(0,255,200,.3),rgba(80,120,255,.3));background-size:100% 100%,220% 220%;background-position:0 0,var(--mx,50%) var(--my,50%)}
+        .shiny.got .cap{color:var(--accent)}
+        .shiny .artwrap .em{display:none;font-size:2.4rem}
+        .shiny .artwrap.noart,.shiny.lock .artwrap{background:linear-gradient(160deg,var(--warning-soft),var(--accent-soft))}
+        .shiny .artwrap.noart .em,.shiny.lock .artwrap .em{display:block}
+        .shiny .artwrap.noart .art{display:none}
+        .shiny.lock .artwrap{border:2px dashed var(--warning);background:var(--bg)}
+        .shiny.lock .em{filter:grayscale(1);opacity:.25}
+        .shiny.lock .spark{font-size:1.1rem;animation:twinkle 2.4s ease-in-out infinite}
+        .shiny.lock .lbl{font-size:.6rem;font-weight:800;color:var(--warning);text-transform:uppercase;letter-spacing:.06em}
+        .shiny.lock .cap{color:var(--text-secondary)}
+        @keyframes drop{0%{transform:translateY(-26px) scale(1.3) rotate(-8deg);opacity:0}65%{opacity:1}}
+        @keyframes shine{0%,60%{background-position:150% 0}100%{background-position:-50% 0}}
+        @keyframes twinkle{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.2)}}
+        @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+        .more{width:100%}
+        .sel{display:flex;gap:8px;align-items:center}
+        dialog{border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text-primary);padding:22px;max-width:360px;width:calc(100% - 32px);box-shadow:var(--shadow);text-align:center;margin:auto;max-height:90vh;overflow-y:auto}
+        dialog::backdrop{background:rgba(15,23,42,.5)}
+        dialog .big{font-size:3rem;line-height:1.1}
+        dialog img.big-art{width:62%;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+        dialog h3{margin:10px 0 4px;font-size:1.05rem}
+        dialog .row-sub{margin:4px 0}
+        dialog .desc{font-size:.82rem;line-height:1.45;margin:8px 0;text-align:left}
+        dialog .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+        dialog .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+        dialog a.btn{text-decoration:none}
+        .bst{position:absolute;left:50%;top:90px;font-size:1.1rem;pointer-events:none;animation:bst .9s var(--ease) forwards}
+        @keyframes bst{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
+        .foot{font-size:.68rem;color:var(--text-secondary);text-align:center;padding:4px 8px}
+        [hidden]{display:none!important}
+        @media (min-width:900px){
+            .top-grid{grid-template-columns:1.2fr 1fr}
+            .album{grid-template-columns:1fr 1fr}
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast-notification" id="toast-notice">Aktualisiert</div>
+
+<header class="finance-header">
+    <div class="header-top">
+        <div class="header-left">
+            <a href="reise.html" class="header-action-btn back-container" aria-label="Zurück"><span class="back-btn">&larr;</span></a>
+        </div>
+        <div class="finance-header-title">
+            <span>Welterbe</span>
+            <div class="cloud-status-dot" id="cloud-status-dot" aria-label="Cloud-Status"></div>
+        </div>
+        <div class="header-right">
+            <button class="header-action-btn back-container" onclick="loadData(true)" aria-label="Aktualisieren">↻</button>
+        </div>
+    </div>
+</header>
+
+<div class="cloud-error-banner" id="cloud-error-box">Sync-Fehler: Keine Verbindung zum Sheet möglich.</div>
+
+<div class="outside-switch-area">
+    <div class="apple-switch-container">
+        <button class="apple-switch-btn active" onclick="setMode(this,'all')">Alle</button>
+        <button class="apple-switch-btn" onclick="setMode(this,'ok')">Gesammelt</button>
+        <button class="apple-switch-btn" onclick="setMode(this,'no')">Fehlt</button>
+    </div>
+</div>
+
+<main class="stack">
+    <div class="top-grid">
+        <div class="card hero">
+            <div class="ring">
+                <svg viewBox="0 0 120 120"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e67e22"/><stop offset="1" stop-color="#27ae60"/></linearGradient></defs>
+                    <circle class="bg" cx="60" cy="60" r="52" fill="none" stroke-width="12"/>
+                    <circle class="fg" id="ring-fg" cx="60" cy="60" r="52" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+                <div class="mid"><b id="r-pct">–</b><span>deine Länder</span></div>
+            </div>
+            <div style="min-width:0;flex:1">
+                <span class="card-title">Mein Welterbe-Album</span>
+                <div class="lvl" id="lvl">–</div>
+                <div class="row-sub" id="lvl-sub">&nbsp;</div>
+                <div class="bar-bg" style="margin-top:8px"><div class="bar-fill" id="lvl-bar" style="width:0"></div></div>
+                <div class="row-sub" id="world" style="margin-top:8px">&nbsp;</div>
+            </div>
+        </div>
+        <div class="stack">
+            <div class="kpi-grid">
+                <div class="kpi"><span class="metric-value" id="k-ok">–</span><span class="metric-label">Gesammelt</span></div>
+                <div class="kpi"><span class="metric-value" id="k-land">–</span><span class="metric-label">Länder</span></div>
+                <div class="kpi"><span class="metric-value" id="k-shiny">–</span><span class="metric-label">Shiny ✨</span></div>
+                <div class="kpi"><span class="metric-value" id="k-med">–</span><span class="metric-label">Medaillen</span></div>
+            </div>
+            <div class="card">
+                <span class="card-title">Nächstes Sammelziel</span>
+                <div class="pick" id="pick"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="recent-card" hidden>
+        <span class="card-title">Zuletzt eingeklebt</span>
+        <div id="recent"></div>
+    </div>
+
+    <div class="album" id="album"></div>
+    <button class="btn more" id="more" onclick="toggleAll()" hidden></button>
+
+    <div class="card">
+        <span class="card-title">Weiteres Land ansehen</span>
+        <div class="sel"><select class="filter-select" id="addland" onchange="addLand(this.value)" style="flex:1"></select></div>
+    </div>
+    <div class="card" id="bad-card" hidden><span class="card-title">⚠️ Nicht im Katalog gefunden</span><div class="row-sub" id="bad"></div></div>
+    <div class="foot" id="foot"></div>
+</main>
+
+<dialog id="dlg" onclick="if(event.target===this)this.close()">
+    <div id="d-vis"></div>
+    <h3 id="d-name"></h3>
+    <div class="row-sub" id="d-land"></div>
+    <div class="chips" id="d-chips"></div>
+    <div class="desc" id="d-desc"></div>
+    <div class="row-sub" id="d-note"></div>
+    <div class="btns"><a class="btn" id="d-map" target="_blank" rel="noopener">📍 Karte</a><a class="btn" id="d-wiki" target="_blank" rel="noopener">Wikipedia</a><a class="btn" id="d-un" target="_blank" rel="noopener">UNESCO</a><button class="btn" onclick="dlg.close()">Schließen</button></div>
+</dialog>
+
+<script>
+    document.body.classList.add('loaded');
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = $('dlg');
+
+    // Katalog liegt im Repo (welterbe/welterbe.json oder direkt daneben). Bilder: <Ordner des Katalogs>/<artwork-Pfad>
+    const KATALOG_URLS = ['welterbe/welterbe.json', 'welterbe.json'];
+    const TAB = 'UNESCO-Welterbe', SHOW = 5;
+    const LEVELS = [[0, 'Neugierig'], [5, 'Entdecker'], [10, 'Kulturreisender'], [25, 'Welterbe-Profi'], [50, 'Sammler-Legende'], [100, 'Welterbe-Meister']];
+
+    let CAT = null, BASE = '', rows = null;
+    let byId = new Map(), byLand = {}, nameIdx = new Map(), got = new Map(), bad = [], lands = [];
+    let mode = 'all', expanded = false, pickId = null;
+    const extras = [], openSet = new Set();
+
+    const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+    const fmtD = d => !d ? '' : (d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4));
+    const fmtM = d => !d ? '' : (d.slice(5, 7) + '.' + d.slice(0, 4));
+    function flagOf(land) {
+        const c = CAT && CAT.laender[land] && CAT.laender[land].iso; if (!c) return '🌍';
+        if (c.includes('-')) return String.fromCodePoint(0x1F3F4, ...[...c.replace('-', '').toLowerCase()].map(x => 0xE0000 + x.charCodeAt(0)), 0xE007F);
+        return [...c].map(x => String.fromCodePoint(127397 + x.charCodeAt(0))).join('');
+    }
+
+    function setCloud(s) { $('cloud-status-dot').className = 'cloud-status-dot' + (s ? ' ' + s : ''); if (s !== 'error') $('cloud-error-box').style.display = 'none'; }
+    function showToast(m) { const t = $('toast-notice'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800); }
+    function showError(m) { const b = $('cloud-error-box'); b.textContent = m; b.style.display = 'block'; }
+
+    async function loadCatalog() {
+        for (const u of KATALOG_URLS) {
+            try {
+                const r = await fetch(u); if (!r.ok) throw new Error(r.status);
+                CAT = await r.json(); BASE = u.replace(/[^/]*$/, ''); break;
+            } catch (e) { console.warn('Katalog:', u, e); }
+        }
+        if (!CAT) { showError('Katalog nicht gefunden (welterbe.json im Repo?).'); return; }
+        CAT.staetten.forEach(s => {
+            byId.set(s.id, s);
+            s.laender.forEach(l => (byLand[l] = byLand[l] || []).push(s));
+            [s.name, s.name_en, ...(s.aliase || [])].forEach(n => { const k = norm(n); if (k) { const a = nameIdx.get(k) || []; if (!a.includes(s)) a.push(s); nameIdx.set(k, a); } });
+        });
+        $('foot').textContent = `Katalog: ${CAT.staetten.length.toLocaleString('de-DE')} Stätten, Stand ${CAT.meta.stand}. Quellen: ${CAT.meta.quellen}.`;
+        render();
+    }
+
+    // Daten: API_URL und CACHE_KEY aus api.js
+    async function loadData(manual) {
+        setCloud('loading');
+        if (!rows) {
+            try { const c = JSON.parse(localStorage.getItem(CACHE_KEY + TAB)); if (Array.isArray(c)) { rows = c; render(); } } catch (e) {}
+        }
+        try {
+            const res = await fetch(API_URL + '?sheet=' + encodeURIComponent(TAB));
+            const json = await res.json();
+            if (!Array.isArray(json)) throw new Error(json.error || 'Unerwartete Antwort vom Sheet');
+            rows = json;
+            try { localStorage.setItem(CACHE_KEY + TAB, JSON.stringify(json)); } catch (e) {}
+            render(); setCloud('synced');
+            if (manual) showToast('Aktualisiert');
+        } catch (err) { console.warn(err); setCloud('error'); showError('Sync-Fehler: ' + (err.message || err)); }
+    }
+
+    // Zeile aus dem Sheet → Stätte im Katalog
+    function matchRow(r) {
+        const id = Number(r.id || r.ID || r.Id); if (id && byId.get(id)) return byId.get(id);
+        const k = norm(r.Bezeichnung); if (!k) return null;
+        const inLand = a => a.find(s => s.laender.includes(r.Land)) || a[0];
+        const ex = nameIdx.get(k); if (ex) return inLand(ex);
+        const pool = byLand[r.Land] || [];            // weiche Suche im eigenen Land
+        if (k.length >= 6) return pool.find(s => { const n = norm(s.name); return n.includes(k) || (n.length >= 6 && k.includes(n)); }) || null;
+        return null;
+    }
+
+    function buildModel() {
+        got = new Map(); bad = []; const ls = new Set();
+        rows.forEach(r => {
+            if (!r.Land && !r.Bezeichnung) return;
+            const flag = String(r.Besichtigt ?? r['besichtigt?'] ?? 'ja').trim().toLowerCase();
+            if (flag === 'nein') return;
+            const s = matchRow(r);
+            if (!s) { bad.push(r); return; }
+            ls.add(CAT.laender[r.Land] ? r.Land : s.laender[0]);
+            const m = String(r.Datum || '').match(/^\d{4}-\d{2}-\d{2}/), d = m ? m[0] : '';
+            const p = got.get(s.id);
+            if (!p || d > p.d) got.set(s.id, { d, note: r.Notiz || '' });
+        });
+        lands = [...ls];
+    }
+
+    function render() {
+        if (!CAT || !rows) return;
+        try { buildModel(); hero(); renderAlbum(); renderRecent(); if (pickId == null || got.has(pickId)) newPick(); fillAdd(); } catch (e) { console.error(e); showError('Anzeige-Fehler: ' + e.message); }
+    }
+
+    const pctOf = l => { const a = byLand[l] || []; return a.length ? a.filter(s => got.has(s.id)).length / a.length : 0; };
+    const medalOf = p => p >= 1 ? '🥇' : p >= .5 ? '🥈' : p >= .25 ? '🥉' : '';
+
+    function hero() {
+        const scope = new Map(); lands.forEach(l => (byLand[l] || []).forEach(s => scope.set(s.id, s)));
+        const total = scope.size, ok = [...scope.keys()].filter(id => got.has(id)).length, pct = total ? ok / total : 0;
+        $('r-pct').textContent = Math.round(pct * 100) + '%';
+        requestAnimationFrame(() => $('ring-fg').style.strokeDashoffset = 326.7 * (1 - pct));
+        const n = got.size; let li = 0; LEVELS.forEach((l, i) => { if (n >= l[0]) li = i; });
+        const next = LEVELS[li + 1];
+        $('lvl').textContent = LEVELS[li][1];
+        $('lvl-sub').textContent = next ? `Noch ${next[0] - n} bis „${next[1]}“` : 'Höchste Stufe erreicht 🏆';
+        $('lvl-bar').style.width = (next ? (n - LEVELS[li][0]) / (next[0] - LEVELS[li][0]) * 100 : 100) + '%';
+        $('world').textContent = `Weltweit: ${n} von ${CAT.staetten.length.toLocaleString('de-DE')} (${(n / CAT.staetten.length * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`;
+        const hl = [...scope.values()].filter(s => s.highlight);
+        $('k-ok').textContent = n; $('k-land').textContent = lands.length;
+        $('k-shiny').textContent = `${hl.filter(s => got.has(s.id)).length}/${hl.length}`;
+        $('k-med').textContent = lands.filter(l => pctOf(l) >= .25).length;
+    }
+
+    function stk(s, i) {
+        const g = got.has(s.id), rot = ((s.id * 37) % 7 - 3) * 0.9;
+        return `<button class="stk ${g ? 'ok t-' + esc(s.typ || 'Kultur') : 'no'}" style="--rot:${rot}deg;--i:${i || 0}" data-id="${s.id}" aria-label="${esc(s.name)}">
+            <span class="yr">${s.jahr || ''}</span>${g ? '<span class="chk">✓</span>' : ''}${s.in_gefahr ? '<span class="dgr">⚠️</span>' : ''}
+            <span class="em">${esc(s.symbol || '🌍')}</span><span class="nm">${esc(s.name)}</span></button>`;
+    }
+    const artSrc = s => BASE + (s.artwork || `artwork/${s.id}.webp`);
+    function hlCard(s) {
+        const em = `<span class="em">${esc(s.symbol || '🌍')}</span>`;
+        if (!got.has(s.id)) return `<button class="shiny lock" data-id="${s.id}"><div class="artwrap"><span class="spark">✨</span>${em}<span class="lbl">Highlight</span></div><span class="cap">${esc(s.name)}</span></button>`;
+        return `<button class="shiny got" data-id="${s.id}"><div class="artwrap"><img class="art" loading="lazy" src="${esc(artSrc(s))}" alt="" onerror="this.parentNode.classList.add('noart')">${em}<span class="chk">✓</span></div><span class="cap">${esc(s.name)}</span></button>`;
+    }
+
+    function albumCard(land, preview) {
+        const sites = byLand[land] || [], pct = pctOf(land), done = pct >= 1, ok = Math.round(pct * sites.length);
+        const pass = s => mode === 'all' || (mode === 'ok') === got.has(s.id);
+        const hls = sites.filter(s => s.highlight && pass(s));
+        const date = s => (got.get(s.id) || {}).d || '';
+        const rest = sites.filter(s => !s.highlight && pass(s)).sort((a, b) => (got.has(b.id) - got.has(a.id)) || date(b).localeCompare(date(a)) || (a.jahr || 0) - (b.jahr || 0));
+        const all = openSet.has(land), shown = all ? rest : rest.slice(0, SHOW);
+        return `<div class="card page${done ? ' done' : ''}">
+            <div class="page-head"><span class="flag">${flagOf(land)}</span><span class="nm">${esc(land)} ${medalOf(pct)}</span><span class="cnt">${ok}/${sites.length}</span>
+                ${preview ? `<button class="btn" data-rm="${esc(land)}" aria-label="Entfernen">✕</button>` : ''}</div>
+            <div class="bar-bg"><div class="bar-fill${done ? ' success' : ''}" style="width:${pct * 100}%"></div></div>
+            ${preview ? '<div class="ribbon">Vorschau</div>' : done ? '<div class="ribbon">🏆 Album komplett</div>' : ''}
+            ${hls.length ? `<div class="hls">${hls.map(hlCard).join('')}</div>` : ''}
+            ${shown.length ? `<div class="stickers">${shown.map((s, i) => stk(s, i)).join('')}</div>` : ''}
+            ${rest.length > SHOW ? `<button class="btn more" data-more="${esc(land)}">${all ? 'Weniger anzeigen' : `Alle ${rest.length} Stätten`}</button>` : ''}
+        </div>`;
+    }
+
+    function renderAlbum() {
+        const mine = lands.slice().sort((a, b) => pctOf(b) - pctOf(a) || (byLand[b] || []).length - (byLand[a] || []).length);
+        const pages = [...mine.map(l => [l, false]), ...extras.filter(l => !lands.includes(l)).map(l => [l, true])];
+        const shown = expanded ? pages : pages.slice(0, SHOW);
+        $('album').innerHTML = shown.map(([l, p]) => albumCard(l, p)).join('') || '<div class="row-sub" style="text-align:center;padding:24px">Noch keine Stätten im Sheet.</div>';
+        const more = $('more'); more.hidden = pages.length <= SHOW; more.textContent = expanded ? 'Weniger anzeigen' : `Alle ${pages.length} Länder`;
+        $('bad-card').hidden = !bad.length;
+        $('bad').textContent = bad.slice(0, 5).map(r => `${r.Bezeichnung || '?'} (${r.Land || '?'})`).join(' · ') + (bad.length > 5 ? ` … +${bad.length - 5}` : '');
+    }
+
+    function renderRecent() {
+        const rec = [...got].filter(([, v]) => v.d).sort((a, b) => b[1].d.localeCompare(a[1].d)).slice(0, 5);
+        $('recent-card').hidden = !rec.length;
+        $('recent').innerHTML = rec.map(([id, v]) => { const s = byId.get(id); return `<button class="recent" data-id="${id}"><span class="em">${esc(s.symbol || '🌍')}</span><span class="nm">${esc(s.name)}</span><span class="dt">${fmtM(v.d)}</span></button>`; }).join('');
+    }
+
+    function fillAdd() {
+        const cur = $('addland').value;
+        const opts = Object.keys(CAT.laender).filter(l => !lands.includes(l) && !extras.includes(l)).sort((a, b) => a.localeCompare(b, 'de'));
+        $('addland').innerHTML = '<option value="">Land auswählen …</option>' + opts.map(l => `<option value="${esc(l)}">${flagOf(l)} ${esc(l)} (${(byLand[l] || []).length})</option>`).join('');
+        $('addland').value = cur;
+    }
+    function addLand(l) { if (!l) return; extras.unshift(l); expanded = false; $('addland').value = ''; renderAlbum(); fillAdd(); }
+
+    function newPick() {
+        const el = $('pick'), pool = [];
+        lands.forEach(l => (byLand[l] || []).forEach(s => { if (!got.has(s.id)) for (let k = 0; k < (s.highlight ? 3 : 1); k++) pool.push(s); }));
+        if (!pool.length) { el.innerHTML = '<div class="txt"><b>Alles gesammelt 🏆</b></div>'; return; }
+        const cand = pool.filter(s => s.id !== pickId), s = (cand.length ? cand : pool)[Math.floor(Math.random() * (cand.length || pool.length))];
+        pickId = s.id;
+        el.innerHTML = `${stk(s)}<div class="txt"><div class="row-sub">${s.laender.map(flagOf).join(' ')} ${esc(s.laender[0])}${s.highlight ? ' · ✨ Highlight' : ''}</div>
+            <div style="font-weight:800;font-size:.88rem;margin:2px 0 8px">${esc(s.name)}</div><button class="btn" onclick="newPick()">🎲 Anderes Ziel</button></div>`;
+    }
+
+    function setMode(btn, m) { btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); mode = m; renderAlbum(); }
+    function toggleAll() { expanded = !expanded; renderAlbum(); }
+
+    function burst() {
+        const e = ['✨', '⭐', '🎉', '💛'];
+        for (let i = 0; i < 12; i++) {
+            const s = document.createElement('span'), a = Math.random() * 6.28, d = 70 + Math.random() * 60;
+            s.className = 'bst'; s.textContent = e[i % 4]; s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+            dlg.appendChild(s); setTimeout(() => s.remove(), 950);
+        }
+    }
+
+    function showSite(id) {
+        const s = byId.get(id); if (!s) return;
+        const g = got.get(id), vis = $('d-vis');
+        vis.innerHTML = g && s.highlight ? `<img class="big-art" src="${esc(artSrc(s))}" alt="" onerror="this.outerHTML='<div class=big>${esc(s.symbol || '🌍')}</div>'">` : `<div class="big">${esc(s.symbol || '🌍')}</div>`;
+        $('d-name').textContent = s.name;
+        $('d-land').textContent = s.laender.map(flagOf).join(' ') + ' ' + s.laender.slice(0, 3).join(', ') + (s.laender.length > 3 ? ` +${s.laender.length - 3}` : '') + (s.ort ? ' · ' + s.ort : '');
+        const chip = (t, st) => `<span class="ribbon" style="${st || ''}">${t}</span>`;
+        $('d-chips').innerHTML = chip(g ? '✓ Besichtigt' + (g.d ? ' ' + fmtD(g.d) : '') : 'Noch offen', g ? 'background:var(--success-soft);color:var(--success)' : 'background:var(--bg);color:var(--text-secondary)')
+            + chip(s.typ || '') + (s.jahr ? chip('seit ' + s.jahr) : '') + (s.highlight ? chip('✨ Highlight') : '') + (s.in_gefahr ? chip('⚠️ In Gefahr', 'background:var(--bg);color:var(--danger)') : '');
+        $('d-desc').textContent = s.beschreibung || ''; $('d-desc').hidden = !s.beschreibung;
+        $('d-note').textContent = g && g.note ? '📝 ' + g.note : ''; $('d-note').hidden = !(g && g.note);
+        $('d-map').href = s.lat != null && s.lng != null ? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name);
+        const q = s.quelle || {}; $('d-wiki').hidden = !q.wikipedia; $('d-wiki').href = q.wikipedia || '#'; $('d-un').hidden = !q.unesco; $('d-un').href = q.unesco || '#';
+        dlg.showModal(); if (g) burst();
+    }
+
+    document.addEventListener('click', e => {
+        const rm = e.target.closest('[data-rm]'); if (rm) { extras.splice(extras.indexOf(rm.dataset.rm), 1); renderAlbum(); fillAdd(); return; }
+        const mo = e.target.closest('[data-more]'); if (mo) { const l = mo.dataset.more; openSet.has(l) ? openSet.delete(l) : openSet.add(l); renderAlbum(); return; }
+        const b = e.target.closest('[data-id]'); if (b) showSite(+b.dataset.id);
+    });
+    // Holo-Glanz + leichte Neigung folgen Maus bzw. Finger
+    function tilt(e) {
+        const t = e.target.closest && e.target.closest('.shiny.got'); if (!t) return;
+        const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        t.style.setProperty('--mx', x * 100 + '%'); t.style.setProperty('--my', y * 100 + '%');
+        t.style.setProperty('--rx', ((.5 - y) * 14) + 'deg'); t.style.setProperty('--ry', ((x - .5) * 14) + 'deg');
+    }
+    document.addEventListener('pointermove', tilt); document.addEventListener('pointerdown', tilt);
+    document.addEventListener('pointerout', e => {
+        const t = e.target.closest && e.target.closest('.shiny.got');
+        if (t && !t.contains(e.relatedTarget)) ['--mx', '--my', '--rx', '--ry'].forEach(p => t.style.removeProperty(p));
+    });
+
+    loadCatalog();
+    loadData();
+</script>
+</body>
+</html>
