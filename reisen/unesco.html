@@ -179,6 +179,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         .recent:last-child{border-bottom:0}
         .recent .em{font-size:1.3rem} .recent .nm{flex:1;font-size:.82rem;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .recent .dt{font-size:.72rem;color:var(--text-secondary);font-weight:700}
         .album{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+        #sug{margin-top:6px} #lastinfo{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
         .page-head{display:flex;align-items:center;gap:10px}
         .page-head .flag{font-size:1.6rem}
         .page-head .nm{flex:1;font-weight:800;font-size:1.05rem;min-width:0}
@@ -188,6 +189,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         .hls{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,138px));gap:10px;justify-content:start;padding:4px 0}
         .stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px 10px;padding-top:6px}
         /* normale Sticker */
+        .tags-row{display:flex;flex-wrap:wrap;gap:6px}
         .stk{position:relative;min-height:128px;border-radius:12px;padding:20px 6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;text-align:center;font-family:inherit;color:var(--text-primary);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .2s var(--ease)}
         .stk .em{font-size:1.9rem;line-height:1}
         .stk .nm{font-size:.62rem;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;width:100%;hyphens:auto}
@@ -243,7 +245,8 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         [hidden]{display:none!important}
         @media (min-width:900px){
             .top-grid{grid-template-columns:1.2fr 1fr}
-            .album{grid-template-columns:1fr 1fr}
+            .top-grid .kpi-grid{grid-template-columns:1fr 1fr;align-content:stretch}
+            .top-grid .kpi{justify-content:center}
         }
     </style>
 </head>
@@ -293,17 +296,11 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
                 <div class="row-sub" id="world" style="margin-top:8px">&nbsp;</div>
             </div>
         </div>
-        <div class="stack">
-            <div class="kpi-grid">
-                <div class="kpi"><span class="metric-value" id="k-ok">–</span><span class="metric-label">Gesammelt</span></div>
-                <div class="kpi"><span class="metric-value" id="k-land">–</span><span class="metric-label">Länder</span></div>
-                <div class="kpi"><span class="metric-value" id="k-shiny">–</span><span class="metric-label">Shiny ✨</span></div>
-                <div class="kpi"><span class="metric-value" id="k-med">–</span><span class="metric-label">Medaillen</span></div>
-            </div>
-            <div class="card">
-                <span class="card-title">Nächstes Sammelziel</span>
-                <div class="pick" id="pick"></div>
-            </div>
+        <div class="kpi-grid">
+            <div class="kpi"><span class="metric-value" id="k-ok">–</span><span class="metric-label">Gesammelt</span></div>
+            <div class="kpi"><span class="metric-value" id="k-land">–</span><span class="metric-label">Länder</span></div>
+            <div class="kpi"><span class="metric-value" id="k-shiny">–</span><span class="metric-label">Shiny ✨</span></div>
+            <div class="kpi"><span class="metric-value" id="k-med">–</span><span class="metric-label">Medaillen</span></div>
         </div>
     </div>
 
@@ -312,13 +309,15 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         <div id="recent"></div>
     </div>
 
-    <div class="album" id="album"></div>
-    <button class="btn more" id="more" onclick="toggleAll()" hidden></button>
-
-    <div class="card">
-        <span class="card-title">Weiteres Land ansehen</span>
-        <div class="sel"><select class="filter-select" id="addland" onchange="addLand(this.value)" style="flex:1"></select></div>
+    <div class="card" id="pick-card">
+        <span class="card-title">Land wechseln</span>
+        <input class="text-input" id="q" type="search" placeholder="Land eingeben …" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="suggest()" onfocus="suggest()" onkeydown="qkey(event)">
+        <div id="sug"></div>
+        <div id="lastinfo"></div>
     </div>
+
+    <div class="album" id="album"></div>
+
     <div class="card" id="bad-card" hidden><span class="card-title">⚠️ Nicht im Katalog gefunden</span><div class="row-sub" id="bad"></div></div>
     <div class="foot" id="foot"></div>
 </main>
@@ -346,8 +345,8 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 
     let CAT = null, BASE = '', rows = null;
     let byId = new Map(), byLand = {}, nameIdx = new Map(), got = new Map(), bad = [], lands = [];
-    let mode = 'all', expanded = false, pickId = null;
-    const extras = [], openSet = new Set();
+    let mode = 'all', cur = null, lastLand = null, lastD = '', ueRows = null, sugList = [];
+    const openSet = new Set();
 
     const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
     const fmtD = d => !d ? '' : (d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4));
@@ -383,20 +382,24 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
     async function loadData(manual) {
         setCloud('loading');
         if (!rows) {
-            try { const c = JSON.parse(localStorage.getItem(CACHE_KEY + TAB)); if (Array.isArray(c)) { rows = c; render(); } } catch (e) {}
+            try {
+                const c = JSON.parse(localStorage.getItem(CACHE_KEY + 'all'));
+                if (c && !Array.isArray(c) && Array.isArray(c[TAB])) { rows = c[TAB]; ueRows = c['Übernachtungen'] || []; render(); }
+            } catch (e) {}
         }
         try {
-            const res = await fetch(API_URL + '?sheet=' + encodeURIComponent(TAB));
+            const res = await fetch(API_URL + '?sheet=all');
             const json = await res.json();
-            if (!Array.isArray(json)) throw new Error(json.error || 'Unerwartete Antwort vom Sheet');
-            rows = json;
-            try { localStorage.setItem(CACHE_KEY + TAB, JSON.stringify(json)); } catch (e) {}
+            if (json.error) throw new Error(json.error);
+            if (Array.isArray(json) || !Array.isArray(json[TAB])) throw new Error('Tab „' + TAB + '“ fehlt in der Antwort (Apps Script neu bereitstellen?)');
+            rows = json[TAB]; ueRows = json['Übernachtungen'] || [];
+            try { localStorage.setItem(CACHE_KEY + 'all', JSON.stringify(json)); } catch (e) {}
             render(); setCloud('synced');
             if (manual) showToast('Aktualisiert');
         } catch (err) { console.warn(err); setCloud('error'); showError('Sync-Fehler: ' + (err.message || err)); }
     }
 
-    // Zeile aus dem Sheet → Stätte im Katalog
+        // Zeile aus dem Sheet → Stätte im Katalog
     function matchRow(r) {
         const id = Number(r.id || r.ID || r.Id); if (id && byId.get(id)) return byId.get(id);
         const k = norm(r.Bezeichnung); if (!k) return null;
@@ -423,12 +426,24 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         lands = [...ls];
     }
 
-    function render() {
-        if (!CAT || !rows) return;
-        try { buildModel(); hero(); renderAlbum(); renderRecent(); if (pickId == null || got.has(pickId)) newPick(); fillAdd(); } catch (e) { console.error(e); showError('Anzeige-Fehler: ' + e.message); }
+    function lastStay() {   // Land der letzten Übernachtung (bis heute, ohne Platzhalter, nur Länder mit Katalog-Stätten)
+        const today = new Date().toISOString().slice(0, 10);
+        return (ueRows || []).filter(r => r.Land && r.Datum && r.Notiz !== 'Platzhalter' && byLand[r.Land])
+            .map(r => ({ l: r.Land, d: String(r.Datum).slice(0, 10) })).filter(x => x.d <= today)
+            .sort((a, b) => b.d.localeCompare(a.d))[0] || null;
     }
 
-    const pctOf = l => { const a = byLand[l] || []; return a.length ? a.filter(s => got.has(s.id)).length / a.length : 0; };
+    function render() {
+        if (!CAT || !rows) return;
+        try {
+            buildModel();
+            const ls = lastStay(); lastLand = ls ? ls.l : null; lastD = ls ? ls.d : '';
+            if (!cur || !byLand[cur]) cur = lastLand || lands[0] || Object.keys(byLand)[0];
+            hero(); renderAlbum(); renderRecent(); renderLast();
+        } catch (e) { console.error(e); showError('Anzeige-Fehler: ' + e.message); }
+    }
+
+        const pctOf = l => { const a = byLand[l] || []; return a.length ? a.filter(s => got.has(s.id)).length / a.length : 0; };
     const medalOf = p => p >= 1 ? '🥇' : p >= .5 ? '🥈' : p >= .25 ? '🥉' : '';
 
     function hero() {
@@ -461,60 +476,64 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         return `<button class="shiny got" data-id="${s.id}"><div class="artwrap"><img class="art" loading="lazy" src="${esc(artSrc(s))}" alt="" onerror="this.parentNode.classList.add('noart')">${em}<span class="chk">✓</span></div><span class="cap">${esc(s.name)}</span></button>`;
     }
 
-    function albumCard(land, preview) {
+    function albumCard(land) {
         const sites = byLand[land] || [], pct = pctOf(land), done = pct >= 1, ok = Math.round(pct * sites.length);
         const pass = s => mode === 'all' || (mode === 'ok') === got.has(s.id);
         const hls = sites.filter(s => s.highlight && pass(s));
         const date = s => (got.get(s.id) || {}).d || '';
         const rest = sites.filter(s => !s.highlight && pass(s)).sort((a, b) => (got.has(b.id) - got.has(a.id)) || date(b).localeCompare(date(a)) || (a.jahr || 0) - (b.jahr || 0));
         const all = openSet.has(land), shown = all ? rest : rest.slice(0, SHOW);
+        const tags = [done ? '🏆 Album komplett' : '', land === lastLand ? '📍 Letzte Übernachtung' + (lastD ? ' · ' + fmtM(lastD) : '') : ''].filter(Boolean);
         return `<div class="card page${done ? ' done' : ''}">
-            <div class="page-head"><span class="flag">${flagOf(land)}</span><span class="nm">${esc(land)} ${medalOf(pct)}</span><span class="cnt">${ok}/${sites.length}</span>
-                ${preview ? `<button class="btn" data-rm="${esc(land)}" aria-label="Entfernen">✕</button>` : ''}</div>
+            <div class="page-head"><span class="flag">${flagOf(land)}</span><span class="nm">${esc(land)} ${medalOf(pct)}</span><span class="cnt">${ok}/${sites.length}</span></div>
             <div class="bar-bg"><div class="bar-fill${done ? ' success' : ''}" style="width:${pct * 100}%"></div></div>
-            ${preview ? '<div class="ribbon">Vorschau</div>' : done ? '<div class="ribbon">🏆 Album komplett</div>' : ''}
+            ${tags.length ? `<div class="tags-row">${tags.map(x => `<span class="ribbon">${x}</span>`).join('')}</div>` : ''}
             ${hls.length ? `<div class="hls">${hls.map(hlCard).join('')}</div>` : ''}
-            ${shown.length ? `<div class="stickers">${shown.map((s, i) => stk(s, i)).join('')}</div>` : ''}
+            ${shown.length ? `<div class="stickers">${shown.map((s, i) => stk(s, i)).join('')}</div>` : (!hls.length ? '<div class="row-sub" style="text-align:center;padding:16px">Nichts zu zeigen.</div>' : '')}
             ${rest.length > SHOW ? `<button class="btn more" data-more="${esc(land)}">${all ? 'Weniger anzeigen' : `Alle ${rest.length} Stätten`}</button>` : ''}
         </div>`;
     }
 
     function renderAlbum() {
-        const mine = lands.slice().sort((a, b) => pctOf(b) - pctOf(a) || (byLand[b] || []).length - (byLand[a] || []).length);
-        const pages = [...mine.map(l => [l, false]), ...extras.filter(l => !lands.includes(l)).map(l => [l, true])];
-        const shown = expanded ? pages : pages.slice(0, SHOW);
-        $('album').innerHTML = shown.map(([l, p]) => albumCard(l, p)).join('') || '<div class="row-sub" style="text-align:center;padding:24px">Noch keine Stätten im Sheet.</div>';
-        const more = $('more'); more.hidden = pages.length <= SHOW; more.textContent = expanded ? 'Weniger anzeigen' : `Alle ${pages.length} Länder`;
+        $('album').innerHTML = cur ? albumCard(cur) : '<div class="row-sub" style="text-align:center;padding:24px">Kein Land ausgewählt.</div>';
         $('bad-card').hidden = !bad.length;
         $('bad').textContent = bad.slice(0, 5).map(r => `${r.Bezeichnung || '?'} (${r.Land || '?'})`).join(' · ') + (bad.length > 5 ? ` … +${bad.length - 5}` : '');
     }
 
-    function renderRecent() {
+        function renderRecent() {
         const rec = [...got].filter(([, v]) => v.d).sort((a, b) => b[1].d.localeCompare(a[1].d)).slice(0, 5);
         $('recent-card').hidden = !rec.length;
         $('recent').innerHTML = rec.map(([id, v]) => { const s = byId.get(id); return `<button class="recent" data-id="${id}"><span class="em">${esc(s.symbol || '🌍')}</span><span class="nm">${esc(s.name)}</span><span class="dt">${fmtM(v.d)}</span></button>`; }).join('');
     }
 
-    function fillAdd() {
-        const cur = $('addland').value;
-        const opts = Object.keys(CAT.laender).filter(l => !lands.includes(l) && !extras.includes(l)).sort((a, b) => a.localeCompare(b, 'de'));
-        $('addland').innerHTML = '<option value="">Land auswählen …</option>' + opts.map(l => `<option value="${esc(l)}">${flagOf(l)} ${esc(l)} (${(byLand[l] || []).length})</option>`).join('');
-        $('addland').value = cur;
+    // Land wechseln: Eingabe mit Vorschlägen
+    const ALIAS = { usa: 'Vereinigte Staaten von Amerika', amerika: 'Vereinigte Staaten von Amerika', vae: 'Vereinigte Arabische Emirate', holland: 'Niederlande', uk: 'Vereinigtes Königreich' };
+    const countries = () => Object.keys(CAT.laender).filter(l => (byLand[l] || []).length);
+    function suggest() {
+        if (!CAT) return;
+        const raw = $('q').value.trim(), q = norm(raw);
+        let list;
+        if (!q) list = [...new Set([lastLand, ...lands.slice().sort((a, b) => pctOf(b) - pctOf(a))].filter(Boolean))].filter(l => l !== cur).slice(0, SHOW);
+        else {
+            const score = l => { const n = norm(l), iso = ((CAT.laender[l].iso) || '').toLowerCase();
+                return n === q || ALIAS[q] === l ? 0 : iso === raw.toLowerCase() ? 0.5 : n.startsWith(q) ? 1 : n.split(' ').some(w => w.startsWith(q)) ? 2 : n.includes(q) ? 3 : 9; };
+            list = countries().map(l => [l, score(l)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'de')).slice(0, SHOW).map(x => x[0]);
+        }
+        sugList = list;
+        $('sug').innerHTML = list.length ? list.map(l => `<button class="recent" data-land="${esc(l)}"><span class="em">${flagOf(l)}</span><span class="nm">${esc(l)}</span><span class="dt">${Math.round(pctOf(l) * 100)} % · ${byLand[l].length}</span></button>`).join('')
+            : (q ? '<div class="row-sub" style="padding:8px 0">Kein Land gefunden.</div>' : '');
     }
-    function addLand(l) { if (!l) return; extras.unshift(l); expanded = false; $('addland').value = ''; renderAlbum(); fillAdd(); }
-
-    function newPick() {
-        const el = $('pick'), pool = [];
-        lands.forEach(l => (byLand[l] || []).forEach(s => { if (!got.has(s.id)) for (let k = 0; k < (s.highlight ? 3 : 1); k++) pool.push(s); }));
-        if (!pool.length) { el.innerHTML = '<div class="txt"><b>Alles gesammelt 🏆</b></div>'; return; }
-        const cand = pool.filter(s => s.id !== pickId), s = (cand.length ? cand : pool)[Math.floor(Math.random() * (cand.length || pool.length))];
-        pickId = s.id;
-        el.innerHTML = `${stk(s)}<div class="txt"><div class="row-sub">${s.laender.map(flagOf).join(' ')} ${esc(s.laender[0])}${s.highlight ? ' · ✨ Highlight' : ''}</div>
-            <div style="font-weight:800;font-size:.88rem;margin:2px 0 8px">${esc(s.name)}</div><button class="btn" onclick="newPick()">🎲 Anderes Ziel</button></div>`;
+    function qkey(e) { if (e.key === 'Enter' && sugList[0]) { e.preventDefault(); chooseLand(sugList[0]); } else if (e.key === 'Escape') clearSug(); }
+    function clearSug() { sugList = []; $('sug').innerHTML = ''; }
+    function chooseLand(l) {
+        cur = l; $('q').value = ''; $('q').blur(); clearSug(); renderAlbum(); renderLast();
+    }
+    function renderLast() {
+        $('q').placeholder = cur ? `Land wechseln … (aktuell: ${cur})` : 'Land eingeben …';
+        $('lastinfo').innerHTML = lastLand && cur !== lastLand ? `<button class="btn" data-land="${esc(lastLand)}">📍 ${flagOf(lastLand)} ${esc(lastLand)} · letzte Übernachtung${lastD ? ' ' + fmtM(lastD) : ''}</button>` : '';
     }
 
-    function setMode(btn, m) { btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); mode = m; renderAlbum(); }
-    function toggleAll() { expanded = !expanded; renderAlbum(); }
+        function setMode(btn, m) { btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); mode = m; renderAlbum(); }
 
     function burst() {
         const e = ['✨', '⭐', '🎉', '💛'];
@@ -542,11 +561,12 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
     }
 
     document.addEventListener('click', e => {
-        const rm = e.target.closest('[data-rm]'); if (rm) { extras.splice(extras.indexOf(rm.dataset.rm), 1); renderAlbum(); fillAdd(); return; }
+        const lb = e.target.closest('[data-land]'); if (lb) { chooseLand(lb.dataset.land); return; }
+        if (!e.target.closest('#pick-card')) clearSug();
         const mo = e.target.closest('[data-more]'); if (mo) { const l = mo.dataset.more; openSet.has(l) ? openSet.delete(l) : openSet.add(l); renderAlbum(); return; }
         const b = e.target.closest('[data-id]'); if (b) showSite(+b.dataset.id);
     });
-    // Holo-Glanz + leichte Neigung folgen Maus bzw. Finger
+        // Holo-Glanz + leichte Neigung folgen Maus bzw. Finger
     function tilt(e) {
         const t = e.target.closest && e.target.closest('.shiny.got'); if (!t) return;
         const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
