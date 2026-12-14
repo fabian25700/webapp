@@ -208,15 +208,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
             <div class="kpi"><span class="metric-value" id="k-naechte">–</span><span class="metric-label">Nächte</span></div>
             <div class="kpi"><span class="metric-value" id="k-unterkuenfte">–</span><span class="metric-label">Unterkünfte</span></div>
             <div class="kpi"><span class="metric-value" id="k-km">–</span><span class="metric-label">km gelaufen</span></div>
-            <div class="kpi"><span class="metric-value" id="k-tages">–</span><span class="metric-label">Tagestrips</span></div>
-        </div>
-
-        <div class="card">
-            <span class="card-title">Fortschritt</span>
-            <div class="row-sub" id="p-unesco-t">UNESCO-Welterbe</div>
-            <div style="display:flex;align-items:center;gap:10px"><div class="bar-bg"><div class="bar-fill" id="p-unesco" style="width:0"></div></div><b style="font-size:.8rem" id="p-unesco-v">–</b></div>
-            <div class="row-sub" id="p-fb-t">Fußball in Ländern</div>
-            <div style="display:flex;align-items:center;gap:10px"><div class="bar-bg"><div class="bar-fill success" id="p-fb" style="width:0"></div></div><b style="font-size:.8rem" id="p-fb-v">–</b></div>
+            <div class="kpi"><span class="metric-value" id="k-fb">–</span><span class="metric-label">Fußball-Länder</span></div>
         </div>
 
         <div class="card">
@@ -246,11 +238,6 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
 
     <!-- ERKUNDEN -->
     <div class="sub-label" style="padding:8px 4px 0">Erkunden</div>
-    <a href="kanada.html" class="bucket-card hero">
-        <div class="category-icon">🍁</div>
-        <div class="location-name">Kanada 2026<div class="row-sub">Montréal · Québec · Ottawa · 24.9.–2.10.</div></div>
-        <span class="arrow" style="transform:rotate(-90deg)">▼</span>
-    </a>
     <div class="opt-grid">
         <a href="weltkarte.html" class="bucket-card"><div class="category-icon">🗺️</div><div class="location-name">Weltkarte</div></a>
         <a href="laender.html" class="bucket-card"><div class="category-icon">📋</div><div class="location-name">Länderliste</div></a>
@@ -258,6 +245,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         <a href="reisekoffer.html" class="bucket-card"><div class="category-icon">🧳</div><div class="location-name">RIMOWA</div></a>
         <a href="anzeigetafel.html" class="bucket-card"><div class="category-icon">🛫</div><div class="location-name">Departures</div></a>
         <a href="bucketlist.html" class="bucket-card"><div class="category-icon">🎯</div><div class="location-name">Bucketlist</div></a>
+        <a href="unesco.html" class="bucket-card"><div class="category-icon">🏛️</div><div class="location-name">Welterbe</div></a>
     </div>
 </main>
 
@@ -266,7 +254,15 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
     const $ = id => document.getElementById(id);
     const num = v => Number(v) || 0;
     const yr = d => parseInt(String(d).slice(0, 4)) || 0;
-    const fmtDate = d => { const [y, m, t] = String(d).split('-'); return `${t}.${m}.${y}`; };
+    // Datum robust: "2026-11-14", "2026-11-14T08:00:00.000Z" (Sheet-Zeitzone) → "14.11.2026"
+    const normDate = d => {
+        const s = String(d == null ? '' : d);
+        if (!s.includes('T')) return s.slice(0, 10);
+        const t = new Date(s); if (isNaN(t)) return s.slice(0, 10);
+        if (t.getUTCHours() >= 12) t.setUTCDate(t.getUTCDate() + 1);   // Mitternacht östlich von UTC liegt am Vortag um 22/23 Uhr
+        return t.toISOString().slice(0, 10);
+    };
+    const fmtDate = d => { const [y, m, t] = normDate(d).split('-'); return `${t}.${m}.${y}`; };
     const fmt = (n, d = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: d });
     let D = null;
 
@@ -335,7 +331,6 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         const Ue = (D['Übernachtungen'] || []).filter(r => r.Notiz !== 'Platzhalter' && r.Datum);
         const F = (D['Flüge'] || []).filter(r => r.Datum);
         const J = (D['Joggen'] || []).filter(r => num(r.km) > 0);
-        const T = (D['Tagestrips'] || []).filter(r => r.Stadt);
 
         // KPIs
         const laeufe = sum('Joggen'), km = sum('km_gejoggt');
@@ -344,18 +339,7 @@ main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:colu
         $('k-naechte').textContent = fmt(sum('Übernachtungen'));
         $('k-unterkuenfte').textContent = sum('Unterkünfte');
         $('k-km').textContent = fmt(km, 1);
-        $('k-tages').textContent = T.length;
-
-        // Fortschritt
-        let uB = 0, uG = 0;
-        L.forEach(r => { const p = String(r.UNESCO_Welterbe || '').split('/'); uB += num(p[0]); uG += num(p[1]); });
-        $('p-unesco-t').textContent = 'UNESCO-Welterbe besichtigt';
-        $('p-unesco').style.width = (uG ? uB / uG * 100 : 0) + '%';
-        $('p-unesco-v').textContent = `${uB}/${uG}`;
-        const fb = L.filter(r => String(r.Fußball).toLowerCase() === 'ja').length;
-        $('p-fb-t').textContent = 'Länder mit Fußballspiel';
-        $('p-fb').style.width = (L.length ? fb / L.length * 100 : 0) + '%';
-        $('p-fb-v').textContent = `${fb}/${L.length}`;
+        $('k-fb').textContent = L.filter(r => String(r.Fußball).toLowerCase() === 'ja').length;
 
         // Highlights
         const last = Ue.slice().sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)))[0];
