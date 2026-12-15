@@ -515,6 +515,17 @@
             main.dashboard > * { grid-column: span 6; }
             main.dashboard > .w12 { grid-column: span 12; }
             #section-cards, #section-cards > div { display: contents !important; }
+            #section-cards .category-group { grid-column: span 6; }
+            /* Feste Aufteilung: [Wichtig | Pomodoro] / [Impulse] / [Habits | Ziele] / [Sport | Finanzen] */
+            #alkohol-card { order: 1; }
+            #focus-card { order: 2; }
+            #pomodoro-card { order: 3; }
+            #impulse-card { order: 4; }
+            [data-section="habits"] { order: 5; }
+            [data-section="ziele"] { order: 6; }
+            [data-section="sport"] { order: 7; }
+            #finanzen-card { order: 8; }
+            .foot { order: 9; }
         }
 
         /* ==========================================================
@@ -592,10 +603,10 @@
     </div>
     <div class="error-banner w12" id="error-box">Sync-Fehler: Nicht alle Daten konnten geladen werden.</div>
     <div class="kpi-row w12" id="kpi-row"></div>
-    <div id="alkohol-card"></div>
+    <div id="alkohol-card" class="w12"></div>
     <div id="focus-card"></div>
     <div id="pomodoro-card"></div>
-    <div id="impulse-card"></div>
+    <div id="impulse-card" class="w12"></div>
     <div id="section-cards"></div>
     <div id="finanzen-card"></div>
     <div class="foot w12" id="foot"></div>
