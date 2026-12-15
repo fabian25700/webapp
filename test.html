@@ -36,6 +36,9 @@
             --border-light: #f1f5f9;
             --shadow: 0 2px 8px rgba(0,0,0,0.06);
             --apple-switch-bg: #e3e3e6;
+            --ease: cubic-bezier(.16, 1, .3, 1);
+            --spring: cubic-bezier(.34, 1.56, .64, 1);
+            --spring-soft: cubic-bezier(.22, 1.36, .36, 1);
         }
 
         @media (prefers-color-scheme: dark) {
@@ -503,6 +506,43 @@
         .stat-info { display: flex; align-items: center; gap: 10px; font-weight: 600; }
         .stat-count { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
 
+        /* ==========================================================
+           Laptop: Dashboard in zwei Spalten (wie Stats, ab 900px)
+           ========================================================== */
+        main.dashboard > * { min-width: 0; }
+        @media (min-width: 900px) {
+            main.dashboard { max-width: 1280px; padding: 24px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: start; }
+            main.dashboard > * { grid-column: span 6; }
+            main.dashboard > .w12 { grid-column: span 12; }
+            #section-cards, #section-cards > div { display: contents !important; }
+        }
+
+        /* ==========================================================
+           Pomodoro
+           ========================================================== */
+        .pomo { --pc: var(--accent); display: flex; flex-direction: column; gap: 12px; }
+        .pomo.brk { --pc: var(--success); }
+        .pomo-face { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 2px; }
+        .pomo-phase { justify-content: center; color: var(--pc); margin: 0; }
+        .pomo-time { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .pomo-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        .pomo-bar > i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--pc); transition: width .7s var(--spring-soft); }
+        .pomo-set { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .pomo-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .text-input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text-primary); font-family: inherit; font-size: 16px; font-weight: 600; text-align: center; outline: none; }
+        .text-input:focus { border-color: var(--accent); }
+        .pomo-actions { display: flex; gap: 8px; }
+        .pomo-actions .action-btn { flex: 1; background: var(--pc); }
+        .pomo-reset { width: 46px; height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); color: var(--text-primary); font-family: inherit; font-size: 1.1rem; font-weight: 800; cursor: pointer; transition: transform .35s var(--spring); }
+        .pomo-reset:active { transform: scale(0.96); }
+
+        /* Finanzen */
+        .dashboard-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border-light); }
+        .dashboard-row:last-child { border-bottom: none; }
+        .dashboard-row span:first-child { font-size: 0.95rem; font-weight: 600; color: var(--text-secondary); }
+        .dashboard-row span:last-child { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .dashboard-row.sep { border-top: 1px dashed var(--border); margin-top: 4px; }
+
         @media (max-width: 420px) {
             .finance-header { padding-left: 14px; padding-right: 14px; }
             .finance-header-title { font-size: 0.92rem; }
@@ -545,18 +585,20 @@
     </div>
 </header>
 
-<main id="dashboard">
-    <div class="hello">
+<main id="dashboard" class="dashboard">
+    <div class="hello w12">
         <div class="hello-title" id="hello-title">Hallo</div>
         <div class="hello-sub" id="hello-sub"></div>
     </div>
-    <div class="error-banner" id="error-box">Sync-Fehler: Nicht alle Daten konnten geladen werden.</div>
-    <div class="kpi-row" id="kpi-row"></div>
+    <div class="error-banner w12" id="error-box">Sync-Fehler: Nicht alle Daten konnten geladen werden.</div>
+    <div class="kpi-row w12" id="kpi-row"></div>
     <div id="alkohol-card"></div>
     <div id="focus-card"></div>
+    <div id="pomodoro-card"></div>
     <div id="impulse-card"></div>
     <div id="section-cards"></div>
-    <div class="foot" id="foot"></div>
+    <div id="finanzen-card"></div>
+    <div class="foot w12" id="foot"></div>
 </main>
 
 <div class="modal-overlay" id="info-modal">
@@ -613,6 +655,9 @@
     const ZIELE_API_SCRIPT = "ziele/api.js";
     const HABITS_CONFIG_SCRIPT = "habits/habits_input.js";
     const ALKOHOL_API_URL = "https://script.google.com/macros/s/AKfycbyswriq1vR_F9f-2LQX0nnFB8jNcj2waVbQjw6TS_SU7cz1Ex6mrdxG5Tm9FheNy8OWfw/exec";
+
+    const FIN_API_FILE = "finanzen/geld_api.html";
+    const FIN_API_FALLBACK = "https://script.google.com/macros/s/AKfycbwhvtiy3YDfk5NeB9NQhf8-8EC2PvsD42XqOOQmzNdGr8vNuARGf1MXRrA-5AD_pY5t/exec";
 
     const CACHE_KEY = "start_dashboard_cache_v1";
     const OPEN_KEY = "start_dashboard_open";
@@ -766,14 +811,19 @@
         habits: { loaded: false, status: "idle", history: [] },
         goals:  { loaded: false, status: "idle", list: [] },
         alkohol: { loaded: false, status: "idle", history: [], busy: false },
+        fin: { loaded: false, status: "idle", sum: null, url: null },
         cfg: null,          // ROUTINE_CONFIG
         zielApi: null,      // { fetchGoals, toggleGoalStatus }
         lastLoad: 0,
-        open: { alkohol: true, sport: true, habits: true, ziele: true }   // immer standardmäßig aufgeklappt
+        // Handy: alle Toggles zu, Laptop (ab 900px): alle offen
+        open: (function () {
+            const d = window.matchMedia("(min-width: 900px)").matches;
+            return { alkohol: d, impulse: d, pomodoro: d, sport: d, habits: d, ziele: d, finanzen: d };
+        })()
     };
 
     function loadOpenState() {
-        // Alle Karten starten bei jedem Aufruf aufgeklappt – alter gespeicherter Zustand wird verworfen
+        // Alle Karten starten bei jedem Aufruf im Standardzustand (Handy zu, Laptop offen) – alter gespeicherter Zustand wird verworfen
         try { localStorage.removeItem(OPEN_KEY); } catch (e) {}
     }
 
@@ -784,7 +834,8 @@
                 sport: S.sport.loaded ? S.sport.hist : null,
                 habits: S.habits.loaded ? S.habits.history : null,
                 goals: S.goals.loaded ? S.goals.list : null,
-                alkohol: S.alkohol.loaded ? S.alkohol.history.slice(-60) : null
+                alkohol: S.alkohol.loaded ? S.alkohol.history.slice(-60) : null,
+                fin: S.fin.loaded ? S.fin.sum : null
             }));
         } catch (e) {}
     }
@@ -797,6 +848,7 @@
             if (Array.isArray(c.habits)) { S.habits.history = c.habits; S.habits.loaded = true; }
             if (Array.isArray(c.goals)) { S.goals.list = c.goals; S.goals.loaded = true; }
             if (Array.isArray(c.alkohol)) { S.alkohol.history = c.alkohol; S.alkohol.loaded = true; }
+            if (c.fin && typeof c.fin === "object") { S.fin.sum = c.fin; S.fin.loaded = true; }
         } catch (e) {}
     }
 
@@ -804,7 +856,7 @@
         const dot = document.getElementById("cloud-status-dot");
         const box = document.getElementById("error-box");
         const refresh = document.getElementById("refresh-btn");
-        const all = [S.sport.status, S.habits.status, S.goals.status, S.alkohol.status];
+        const all = [S.sport.status, S.habits.status, S.goals.status, S.alkohol.status, S.fin.status];
         const loading = all.includes("loading");
         const failed = all.filter(s => s === "error").length;
 
@@ -1554,6 +1606,87 @@
     }
 
     /* ==========================================================
+       FINANZEN – Logik aus finanzen/stats.html (Finanz-Übersicht, aktueller Monat)
+       API-URL kommt aus finanzen/geld_api.html (Fallback: feste URL)
+       ========================================================== */
+    function finAmount(value) {
+        if (typeof value === "number") return value;
+        let s = String(value == null ? "" : value).replace(/\s|€/g, "");
+        if (s.includes(",") && s.includes(".")) {
+            const dec = s.lastIndexOf(",") > s.lastIndexOf(".") ? "," : ".";
+            s = s.split(dec === "," ? "." : ",").join("");
+        }
+        s = s.replace(",", ".");
+        return /^[-+]?\d+(\.\d*)?$/.test(s) ? Number(s) : NaN;
+    }
+
+    function finDate(value) {
+        const s = String(value == null ? "" : value).replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+        const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+        const d = m ? new Date(+m[3] < 100 ? +m[3] + 2000 : +m[3], m[2] - 1, +m[1]) : new Date(s || NaN);
+        return isNaN(d) ? null : d;
+    }
+
+    async function finApiUrl() {
+        if (S.fin.url) return S.fin.url;
+        try {
+            const res = await fetch(FIN_API_FILE, { cache: "no-cache" });
+            const m = (await res.text()).match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/);
+            if (m) return (S.fin.url = m[0]);
+        } catch (e) {}
+        return (S.fin.url = FIN_API_FALLBACK);
+    }
+
+    function finView() {
+        const f = S.fin.sum;
+        if (!S.fin.loaded || !f) return null;
+        const now = new Date();
+        if (f.y !== now.getFullYear() || f.m !== now.getMonth()) return null;
+        return { y: f.y, m: f.m, inc: f.inc, exp: f.exp, saldo: f.inc - f.exp, avg: f.exp / now.getDate() };
+    }
+
+    async function loadFinanzen() {
+        S.fin.status = "loading"; setCloud();
+        try {
+            const url = await finApiUrl();
+            const res = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
+            const json = await res.json();
+            if (!Array.isArray(json)) throw new Error("Unerwartete Antwort");
+            const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+            const sum = { y, m, inc: 0, exp: 0 };
+            json.forEach(r => {
+                if (!r) return;
+                const v = finAmount(r.betrag || 0), d = finDate(r.datum);
+                if (isNaN(v) || !d || d.getFullYear() !== y || d.getMonth() !== m) return;
+                sum[v > 0 ? "inc" : "exp"] += Math.abs(v);
+            });
+            S.fin.sum = sum;
+            S.fin.loaded = true;
+            S.fin.status = "ok";
+        } catch (err) {
+            console.error("Finanzen:", err);
+            S.fin.status = "error";
+        }
+        setCloud(); saveCache(); renderAll();
+    }
+
+    function renderFinanzenSection(fv) {
+        if (!fv) {
+            const msg = S.fin.status === "error" ? "Keine Verbindung" : "Lädt …";
+            return sectionShell("finanzen", "💰", "Finanzen", "", "", `<div class="muted">${msg}</div>`, "Finanzen öffnen");
+        }
+        const sg = v => (v >= 0 ? "+" : "-") + fmtNum(Math.abs(v), 2) + " €";
+        const html = `<div class="sub-label"><span>${MONTHS[fv.m]} ${fv.y}</span></div>
+            <div>
+                <div class="dashboard-row"><span>Einnahmen</span><span style="color:var(--success)">${sg(fv.inc)}</span></div>
+                <div class="dashboard-row"><span>Ausgaben</span><span style="color:var(--danger)">-${fmtNum(fv.exp, 2)} €</span></div>
+                <div class="dashboard-row sep"><span>Netto Saldo</span><span style="color:${fv.saldo >= 0 ? "var(--success)" : "var(--danger)"}">${sg(fv.saldo)}</span></div>
+                <div class="dashboard-row"><span>Ø Ausgaben / Tag</span><span>${fmtNum(fv.avg, 2)} €</span></div>
+            </div>`;
+        return sectionShell("finanzen", "💰", "Finanzen", sg(fv.saldo), fv.saldo >= 0 ? "ok" : "bad", html, "Finanzen öffnen");
+    }
+
+    /* ==========================================================
        RELEVANZ-ALGORITHMUS
        Jede Quelle erzeugt "Signale" (0–100). Das Dashboard zeigt
        die dringendsten, sortiert die Karten und das Menü danach.
@@ -1771,7 +1904,7 @@
                 </div>
                 <div class="category-content">
                     ${body}
-                    <a class="section-link" href="${esc(URL_OF[key])}" data-track="${key}">${esc(linkLabel)} →</a>
+                    ${linkLabel ? `<a class="section-link" href="${esc(URL_OF[key])}" data-track="${key}">${esc(linkLabel)} →</a>` : ""}
                 </div>
             </div>`;
     }
@@ -2159,6 +2292,105 @@
         return { render: render, read: read };
     })();
 
+    /* ==========================================================
+       Pomodoro – schlicht: Fokus/Pause in Minuten, Zeit läuft über Zeitstempel
+       ========================================================== */
+    const POMO = (function () {
+        const KEY = "pomodoro";
+        const P = { f: 15, b: 5, phase: "f", run: false, end: 0, left: 15 * 60000 };
+        try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+        const $ = id => document.getElementById(id);
+        const dur = () => (P.phase === "f" ? P.f : P.b) * 60000;
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+        const fmt = ms => { const t = Math.ceil(ms / 1000); return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); };
+        const norm = (v, fb) => { const n = parseInt(v, 10); return n >= 1 ? Math.min(n, 180) : fb; };
+        let ac = null, timer = null;
+
+        if (P.run && Date.now() - P.end > 12 * 3600000) { P.run = false; P.phase = "f"; P.left = dur(); }
+
+        function unlock() {
+            try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {}
+        }
+        function notify() {
+            try {
+                if (ac) {
+                    const o = ac.createOscillator(), g = ac.createGain();
+                    o.frequency.value = 880;
+                    g.gain.setValueAtTime(0.15, ac.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.6);
+                    o.connect(g); g.connect(ac.destination);
+                    o.start(); o.stop(ac.currentTime + 0.6);
+                }
+            } catch (e) {}
+            try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
+            showToast(P.phase === "f" ? "Fokus startet" : "Pause");
+        }
+
+        function paint() {
+            const root = $("pomo");
+            if (!root) return;
+            const now = Date.now();
+            if (P.run && now >= P.end) {
+                while (now >= P.end) { P.phase = P.phase === "f" ? "b" : "f"; P.end += dur(); }
+                save(); notify();
+            }
+            const left = P.run ? Math.max(0, P.end - now) : P.left;
+            const active = P.run || P.left < dur();
+            root.classList.toggle("brk", P.phase === "b");
+            $("pomo-phase").textContent = P.phase === "f" ? "Fokus" : "Pause";
+            $("pomo-time").textContent = fmt(left);
+            $("pomo-bar").style.width = Math.max(0, Math.min(100, 100 - left / dur() * 100)) + "%";
+            $("pomo-go").textContent = P.run ? "Anhalten" : (active ? "Weiter" : "Start");
+            const meta = document.querySelector('[data-section="pomodoro"] .category-meta');
+            if (meta) meta.textContent = active ? `${P.phase === "f" ? "Fokus" : "Pause"} ${fmt(left)}` : "";
+        }
+
+        function mount() {
+            const body = `<div class="pomo" id="pomo">
+                <div class="pomo-face">
+                    <div class="sub-label pomo-phase" id="pomo-phase">Fokus</div>
+                    <div class="pomo-time" id="pomo-time">${fmt(P.left)}</div>
+                    <div class="pomo-bar"><i id="pomo-bar"></i></div>
+                </div>
+                <div class="pomo-set">
+                    <label class="pomo-field"><span class="sub-label">Fokus (Min)</span><input class="text-input" id="pomo-f" type="number" inputmode="numeric" min="1" max="180" step="1" value="${P.f}"></label>
+                    <label class="pomo-field"><span class="sub-label">Pause (Min)</span><input class="text-input" id="pomo-b" type="number" inputmode="numeric" min="1" max="180" step="1" value="${P.b}"></label>
+                </div>
+                <div class="pomo-actions">
+                    <button class="action-btn" id="pomo-go">Start</button>
+                    <button class="pomo-reset" id="pomo-reset" aria-label="Zurücksetzen">↺</button>
+                </div>
+            </div>`;
+            $("pomodoro-card").innerHTML = sectionShell("pomodoro", "🍅", "Pomodoro", "", "", body, "");
+
+            $("pomo-go").addEventListener("click", () => {
+                unlock();
+                if (P.run) { P.left = Math.max(0, P.end - Date.now()); P.run = false; }
+                else { if (P.left <= 0) P.left = dur(); P.end = Date.now() + P.left; P.run = true; }
+                save(); paint();
+            });
+            $("pomo-reset").addEventListener("click", () => {
+                P.run = false; P.phase = "f"; P.left = dur(); save(); paint();
+            });
+            [["pomo-f", "f"], ["pomo-b", "b"]].forEach(([id, k]) => {
+                const el = $(id);
+                el.addEventListener("change", () => {
+                    P[k] = norm(el.value, P[k]);
+                    el.value = P[k];
+                    if (!P.run) P.left = dur();
+                    save(); paint();
+                });
+                el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); });
+            });
+
+            paint();
+            clearInterval(timer);
+            timer = setInterval(paint, 250);
+        }
+
+        return { mount: mount, paint: paint };
+    })();
+
     function renderAll() {
         renderHello();
         const sv = sportView();
@@ -2179,6 +2411,7 @@
             { key: "ziele",  html: () => renderGoalsSection(gv),  idx: 2 }
         ].sort((a, b) => ((att[b.key] || 0) - (att[a.key] || 0)) || (a.idx - b.idx));
         document.getElementById("section-cards").innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;">${sections.map(s => s.html()).join("")}</div>`;
+        document.getElementById("finanzen-card").innerHTML = renderFinanzenSection(finView());
 
         renderMenu(signals);
 
@@ -2192,7 +2425,7 @@
     function loadAll() {
         S.lastLoad = Date.now();
         loadHabitsConfig();
-        return Promise.allSettled([loadSport(), loadHabits(), loadGoals(), loadAlkohol()]);
+        return Promise.allSettled([loadSport(), loadHabits(), loadGoals(), loadAlkohol(), loadFinanzen()]);
     }
 
     /* ==========================================================
@@ -2279,6 +2512,7 @@
     window.addEventListener("DOMContentLoaded", () => {
         loadOpenState();
         loadCache();
+        POMO.mount();
         renderAll();
         requestAnimationFrame(() => document.body.classList.add("loaded"));
         loadAll();
