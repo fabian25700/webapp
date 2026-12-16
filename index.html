@@ -2321,7 +2321,6 @@
         if (P.run && Date.now() - P.end > 12 * 3600000) { P.run = false; P.phase = "f"; P.left = dur(); }
 
         function notify() {
-            try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
             showToast(P.phase === "b" ? "Fokus fertig" : "Pause vorbei");
         }
 
