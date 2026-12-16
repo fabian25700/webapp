@@ -2308,33 +2308,21 @@
        ========================================================== */
     const POMO = (function () {
         const KEY = "pomodoro";
-        const P = { f: 15, b: 5, phase: "f", run: false, end: 0, left: 15 * 60000 };
+        const P = { f: 15, b: 5, phase: "f", run: false, end: 0, left: 15 * 60000, doneAt: 0 };
+        const BASE_TITLE = document.title;
         try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
         const $ = id => document.getElementById(id);
         const dur = () => (P.phase === "f" ? P.f : P.b) * 60000;
         const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
         const fmt = ms => { const t = Math.ceil(ms / 1000); return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); };
         const norm = (v, fb) => { const n = parseInt(v, 10); return n >= 1 ? Math.min(n, 180) : fb; };
-        let ac = null, timer = null;
+        let timer = null;
 
         if (P.run && Date.now() - P.end > 12 * 3600000) { P.run = false; P.phase = "f"; P.left = dur(); }
 
-        function unlock() {
-            try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {}
-        }
         function notify() {
-            try {
-                if (ac) {
-                    const o = ac.createOscillator(), g = ac.createGain();
-                    o.frequency.value = 880;
-                    g.gain.setValueAtTime(0.15, ac.currentTime);
-                    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.6);
-                    o.connect(g); g.connect(ac.destination);
-                    o.start(); o.stop(ac.currentTime + 0.6);
-                }
-            } catch (e) {}
             try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
-            showToast(P.phase === "f" ? "Fokus startet" : "Pause");
+            showToast(P.phase === "b" ? "Fokus fertig" : "Pause vorbei");
         }
 
         function paint() {
@@ -2342,8 +2330,13 @@
             if (!root) return;
             const now = Date.now();
             if (P.run && now >= P.end) {
-                while (now >= P.end) { P.phase = P.phase === "f" ? "b" : "f"; P.end += dur(); }
-                save(); notify();
+                // Phase vorbei: nächste Phase steht bereit, startet aber nicht automatisch
+                P.doneAt = P.end;
+                P.run = false;
+                P.phase = P.phase === "f" ? "b" : "f";
+                P.left = dur();
+                save();
+                if (now - P.doneAt < 120000) notify();
             }
             const left = P.run ? Math.max(0, P.end - now) : P.left;
             const active = P.run || P.left < dur();
@@ -2354,6 +2347,12 @@
             $("pomo-go").textContent = P.run ? "Anhalten" : (active ? "Weiter" : "Start");
             const meta = document.querySelector('[data-section="pomodoro"] .category-meta');
             if (meta) meta.textContent = active ? `${P.phase === "f" ? "Fokus" : "Pause"} ${fmt(left)}` : "";
+
+            // Tab-Titel: aktiv = Restminuten, nach Ablauf 2 Min lang die nächste Phase
+            let t = BASE_TITLE;
+            if (P.run) t = Math.ceil(left / 60000) + " Min";
+            else if (P.doneAt && now - P.doneAt < 120000) t = P.phase === "f" ? "Fokus" : "Pause";
+            if (document.title !== t) document.title = t;
         }
 
         function mount() {
@@ -2375,13 +2374,12 @@
             $("pomodoro-card").innerHTML = sectionShell("pomodoro", "🍅", "Pomodoro", "", "", body, "");
 
             $("pomo-go").addEventListener("click", () => {
-                unlock();
                 if (P.run) { P.left = Math.max(0, P.end - Date.now()); P.run = false; }
-                else { if (P.left <= 0) P.left = dur(); P.end = Date.now() + P.left; P.run = true; }
+                else { if (P.left <= 0) P.left = dur(); P.end = Date.now() + P.left; P.run = true; P.doneAt = 0; }
                 save(); paint();
             });
             $("pomo-reset").addEventListener("click", () => {
-                P.run = false; P.phase = "f"; P.left = dur(); save(); paint();
+                P.run = false; P.phase = "f"; P.left = dur(); P.doneAt = 0; save(); paint();
             });
             [["pomo-f", "f"], ["pomo-b", "b"]].forEach(([id, k]) => {
                 const el = $(id);
