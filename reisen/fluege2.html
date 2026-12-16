@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#f0f2f5">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="manifest" href="manifest.json">
+    <title>Flüge</title>
+    <script src="api.js"></script>
+    <style>
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);--spring-soft:cubic-bezier(.22,1.36,.36,1);
+  --radius-card:18px;--radius-inner:12px;--radius-pill:999px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-variant-numeric:tabular-nums;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
+
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:background .25s var(--ease),transform .35s var(--spring),box-shadow .25s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
+
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{transition:color .2s var(--ease),background .35s var(--spring-soft),box-shadow .35s var(--spring-soft);flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content>*{animation:stagger-in .45s var(--spring-soft) both}
+.category-group.open .category-content>*:nth-child(2){animation-delay:.04s}
+.category-group.open .category-content>*:nth-child(3){animation-delay:.08s}
+.category-group.open .category-content>*:nth-child(4){animation-delay:.12s}
+@keyframes stagger-in{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+.category-group.open .category-content{display:flex}
+
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:var(--radius-inner);border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:transform .35s var(--spring),opacity .25s var(--ease),background .25s var(--ease),border-color .25s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{transition:background .25s var(--ease),border-color .25s var(--ease),transform .4s var(--spring);order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.done .status-circle{transform:scale(1.08);background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block;animation:check-pop .4s var(--spring) both}
+@keyframes check-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
+
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:var(--radius-pill);overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:var(--radius-pill);transition:width .7s var(--spring-soft)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
+
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .35s var(--spring),opacity .2s var(--ease),background .3s var(--ease)}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{transition:transform .4s var(--spring);position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
+
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:background .3s var(--ease);border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:transform .45s var(--spring);border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
+
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .45s var(--spring-soft)}
+@keyframes sheet-up{from{transform:translateY(48px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
+
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:opacity .3s var(--ease),transform .45s var(--spring);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Dashboard: Handy untereinander, ab 900px nebeneinander */
+main.dashboard>*{min-width:0}
+@media (min-width:900px){main.dashboard{max-width:1280px;padding:24px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}main.dashboard>*{grid-column:span 6}main.dashboard>.w4{grid-column:span 4}main.dashboard>.w8{grid-column:span 8}main.dashboard>.w12{grid-column:span 12}}
+
+/* Gekürzte Liste, Kennzahlen, Leerzustand */
+.more-btn{width:100%;padding:12px;text-transform:uppercase;letter-spacing:.05em}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat-grid>div{background:var(--bg);border-radius:12px;padding:10px;font-weight:800}
+@media (min-width:900px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.empty-state{text-align:center;color:var(--text-secondary);font-size:.85rem;font-weight:600;padding:20px 0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
+    </style>
+    <style>
+        /* Seiten-spezifisch, nur Kit-Tokens */
+        .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        .kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 6px;text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+        .kpi .metric-value{color:var(--accent);font-size:1.5rem}
+        .col{display:flex;flex-direction:column;gap:12px}
+        .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .filters .text-input{grid-column:1/-1}
+        .tag{cursor:pointer;font-family:inherit;color:var(--text-primary);align-self:flex-start}
+        .tag.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:800}
+        .flight-list,.stats-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+        .flight-list>.empty-state,.flight-list>.more-btn{grid-column:1/-1}
+        .ttl{min-width:0}
+        .nm{display:block;text-transform:none;letter-spacing:0;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .flag{font-size:1.3rem}
+        .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .chips .insight-desc,.insight-card .insight-desc{overflow-wrap:anywhere}
+        .bar-row{display:grid;grid-template-columns:130px 1fr 32px;gap:10px;align-items:center;font-size:.8rem;font-weight:700}
+        .bar-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .bar-row span:last-child{text-align:right}
+        .bars{display:flex;flex-direction:column;gap:8px}
+        #sheet-body{flex-shrink:0}
+        [hidden]{display:none!important}
+        @media (min-width:900px){
+            .kpi-grid{grid-template-columns:repeat(6,1fr)}
+            .filters{grid-template-columns:2fr 1fr 1fr 1fr}
+            .filters .text-input{grid-column:auto}
+            .flight-list{grid-template-columns:repeat(2,1fr)}
+            .stats-grid{grid-template-columns:repeat(3,1fr);gap:24px}
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast-notification" id="toast-notice">Aktualisiert</div>
+
+<header class="finance-header">
+    <div class="header-top">
+        <div class="header-left">
+            <a href="index.html" class="header-action-btn back-container" aria-label="Zurück"><span class="back-btn">&larr;</span></a>
+        </div>
+        <div class="finance-header-title">
+            <span>Flüge</span>
+            <div class="cloud-status-dot" id="cloud-status-dot" aria-label="Cloud-Status"></div>
+        </div>
+        <div class="header-right">
+            <button class="header-action-btn back-container" onclick="loadData(true)" aria-label="Aktualisieren">↻</button>
+        </div>
+    </div>
+</header>
+
+<div class="cloud-error-banner" id="cloud-error-box"></div>
+
+<div class="outside-switch-area">
+    <div class="apple-switch-container">
+        <button class="apple-switch-btn active" onclick="setView(this,'list')">Liste</button>
+        <button class="apple-switch-btn" onclick="setView(this,'stats')">Statistik</button>
+    </div>
+</div>
+
+<main class="dashboard">
+    <div class="kpi-grid w12" id="kpis"></div>
+
+    <!-- LISTE -->
+    <section id="v-list" class="col w12">
+        <div class="card">
+            <div class="filters">
+                <input class="text-input" id="q" type="search" list="vorschlaege" placeholder="Ort, Land, Airline, Person" oninput="renderList()">
+                <datalist id="vorschlaege"></datalist>
+                <select class="filter-select" id="jahr" onchange="renderList()" aria-label="Jahr"></select>
+                <select class="filter-select" id="airline" onchange="renderList()" aria-label="Airline"></select>
+                <select class="filter-select" id="sort" onchange="renderList()" aria-label="Sortierung">
+                    <option value="neu">Neueste zuerst</option>
+                    <option value="alt">Älteste zuerst</option>
+                </select>
+            </div>
+            <button class="tag" id="unklar" onclick="this.classList.toggle('on');renderList()">❓ Angaben offen</button>
+            <div class="row-sub" id="count"></div>
+        </div>
+        <div class="flight-list" id="list"></div>
+    </section>
+
+    <!-- STATISTIK -->
+    <section id="v-stats" class="stats-grid w12" hidden>
+        <div class="card"><span class="card-title">Flüge pro Jahr</span><div class="bars" id="s-jahr"></div></div>
+        <div class="card"><span class="card-title">Airlines</span><div class="bars" id="s-airline"></div></div>
+        <div class="card"><span class="card-title">Strecken</span><div class="bars" id="s-strecke"></div></div>
+        <div class="card"><span class="card-title">Flughäfen</span><div class="bars" id="s-hafen"></div></div>
+        <div class="card"><span class="card-title">Ankünfte pro Land</span><div class="bars" id="s-land"></div></div>
+        <div class="card"><span class="card-title">Mit wem</span><div class="bars" id="s-mit"></div></div>
+    </section>
+</main>
+
+<div class="sheet-overlay" id="sheet" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+        <div class="sheet-header"><span class="sheet-title" id="sheet-title"></span><button class="sheet-close" onclick="closeSheet()" aria-label="Schließen">×</button></div>
+        <div id="sheet-body" class="col"></div>
+    </div>
+</div>
+
+<script>
+    document.body.classList.add('loaded');
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    // Flaggen (stehen nicht im Sheet)
+    const ISO = {
+        'Deutschland': 'DE', 'Schweiz': 'CH', 'Kanada': 'CA', 'Belgien': 'BE', 'Griechenland': 'GR', 'Mauritius': 'MU',
+        'Türkei': 'TR', 'USA': 'US', 'Vereinigte Staaten von Amerika': 'US', 'Zypern': 'CY', 'Dänemark': 'DK', 'Schweden': 'SE',
+        'Albanien': 'AL', 'Österreich': 'AT', 'Litauen': 'LT', 'Lettland': 'LV', 'Niederlande': 'NL', 'Frankreich': 'FR',
+        'Italien': 'IT', 'Spanien': 'ES', 'Malta': 'MT', 'Portugal': 'PT', 'Marokko': 'MA', 'Luxemburg': 'LU', 'Gibraltar': 'GI',
+        'VAE': 'AE', 'Vereinigte Arabische Emirate': 'AE', 'Ungarn': 'HU', 'Norwegen': 'NO', 'Slowakei': 'SK', 'England': 'GB'
+    };
+    const flagOf = land => ISO[land] ? [...ISO[land]].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join('') : '✈️';
+
+    let D = null, F = [];
+    const alle = {};   // vollständige Listen für das Sheet
+
+    // Spaltennamen unabhängig von Leerzeichen, "_" und ":" lesen
+    const norm = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase().replace(/[^a-zäöü]/g, ''), String(v == null ? '' : v).trim()]));
+    // "22/7/2024", "22.7.2024" oder ISO → "2024-07-22"
+    function isoDate(s) {
+        const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        if (!s.includes('T')) return s.slice(0, 10);
+        const t = new Date(s); if (isNaN(t)) return s.slice(0, 10);
+        if (t.getUTCHours() >= 12) t.setUTCDate(t.getUTCDate() + 1);   // Sheet-Zeitzone östlich von UTC
+        return t.toISOString().slice(0, 10);
+    }
+    const fmtDate = d => d ? d.split('-').reverse().join('.') : 'ohne Datum';
+    // "New York (JFK)" → Ort + Code, "Frankfurt Main Airport ()" → "Frankfurt"
+    function airport(s) {
+        const code = (s.match(/\(([A-Z]{3})\)/) || [])[1] || '';
+        return { ort: s.replace(/\(.*?\)/g, '').replace(/( Main)? Airport/, '').trim(), code };
+    }
+
+    function parse(rows) {
+        return rows.map(norm).filter(r => r.datum).map((r, id) => {
+            const von = airport(r.abflug || ''), nach = airport(r.ankunft || '');
+            const airline = r.airline === '?' ? '' : (r.airline || '');
+            const notiz = r.notiz || '';
+            return {
+                id, datum: isoDate(r.datum), von, nach, land: r.ankunftland || '', airline,
+                flugzeug: r.flugzeug || '', klasse: r.kategorie || '', mit: r.mit === '-' ? '' : (r.mit || ''), notiz,
+                offen: !von.ort || !nach.ort || !airline || airline.includes('?') || notiz.includes('?')
+            };
+        });
+    }
+
+    function setCloud(s) {
+        $('cloud-status-dot').className = 'cloud-status-dot' + (s ? ' ' + s : '');
+        if (s !== 'error') $('cloud-error-box').style.display = 'none';
+    }
+    function showToast(msg) {
+        const t = $('toast-notice'); t.textContent = msg; t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 1800);
+    }
+    function showError(msg) { const b = $('cloud-error-box'); b.textContent = msg; b.style.display = 'block'; }
+
+    // Daten: API_URL und CACHE_KEY kommen aus api.js (gleicher Cache wie die anderen Reise-Seiten)
+    async function loadData(manual) {
+        setCloud('loading');
+        if (!D) {
+            try { const c = JSON.parse(localStorage.getItem(CACHE_KEY + 'all')); if (c && !Array.isArray(c)) { D = c; build(); } } catch (e) {}
+        }
+        try {
+            const res = await fetch(API_URL + '?sheet=all');
+            const json = await res.json();
+            if (json.error) throw new Error(json.error);
+            if (Array.isArray(json)) throw new Error('Apps Script liefert nur eine Liste. Neue Version bereitstellen.');
+            D = json;
+            try { localStorage.setItem(CACHE_KEY + 'all', JSON.stringify(json)); } catch (e) {}
+            build();
+            setCloud('synced');
+            if (manual) showToast('Aktualisiert');
+        } catch (err) {
+            console.warn('Sheet nicht erreichbar:', err);
+            setCloud('error'); showError('Sync-Fehler: ' + (err.message || err));
+        }
+    }
+
+    function fillSelect(id, label, values) {
+        const sel = $(id), cur = sel.value;
+        sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+        sel.value = values.includes(cur) ? cur : '';
+    }
+    const uniq = list => [...new Set(list.filter(Boolean))];
+
+    function build() {
+        try {
+            F = parse(D['Flüge'] || []);
+            fillSelect('jahr', 'Alle Jahre', uniq(F.map(f => f.datum.slice(0, 4))).sort().reverse());
+            fillSelect('airline', 'Alle Airlines', uniq(F.map(f => f.airline.replace('?', ''))).sort((a, b) => a.localeCompare(b, 'de')));
+            $('vorschlaege').innerHTML = uniq(F.flatMap(f => [f.von.ort, f.nach.ort, f.land, f.airline.replace('?', '')])).sort()
+                .map(v => `<option value="${esc(v)}">`).join('');
+            renderKpis(); renderList(); renderStats();
+        } catch (e) { showError('Anzeige-Fehler: ' + e.message); }
+    }
+
+    function renderKpis() {
+        const now = String(new Date().getFullYear());
+        const k = [
+            [F.length, 'Flüge'],
+            [F.filter(f => f.datum.startsWith(now)).length, 'Flüge ' + now],
+            [uniq(F.map(f => f.land)).length, 'Zielländer'],
+            [uniq(F.flatMap(f => [f.von.ort, f.nach.ort])).length, 'Flughäfen'],
+            [uniq(F.map(f => f.airline.replace('?', ''))).length, 'Airlines'],
+            [uniq(F.filter(f => f.von.ort && f.nach.ort).map(f => f.von.ort + '|' + f.nach.ort)).length, 'Strecken']
+        ];
+        $('kpis').innerHTML = k.map(([v, l]) => `<div class="kpi"><span class="metric-value">${v}</span><span class="metric-label">${l}</span></div>`).join('');
+    }
+
+    function flightCard(f) {
+        const ort = a => esc(a.ort || '?');
+        const info = (t, v) => v ? `<div class="insight-card"><div class="insight-desc">${t}</div><div class="insight-title">${esc(v)}</div></div>` : '';
+        const hafen = a => a.ort ? a.ort + (a.code ? ` (${a.code})` : '') : 'offen';
+        return `<div class="category-group">
+            <div class="category-header">
+                <div class="category-title"><div class="category-icon flag">${flagOf(f.land)}</div>
+                    <div class="ttl"><span class="nm">${ort(f.von)} → ${ort(f.nach)}</span><div class="row-sub">${fmtDate(f.datum)} · ${esc(f.airline || 'Airline offen')}</div></div></div>
+                <div class="arrow">▼</div>
+            </div>
+            <div class="category-content">
+                <div class="chips">${info('Abflug', hafen(f.von))}${info('Ankunft', hafen(f.nach))}${info('Land', f.land)}${info('Klasse', f.klasse)}${info('Flugzeug', f.flugzeug)}${info('Mit', f.mit)}</div>
+                ${info('Notiz', f.notiz)}
+            </div></div>`;
+    }
+
+    function renderList() {
+        const q = $('q').value.trim().toLowerCase(), jahr = $('jahr').value, airline = $('airline').value;
+        const nurOffen = $('unklar').classList.contains('on'), dir = $('sort').value === 'alt' ? 1 : -1;
+        const rows = F.filter(f =>
+            (!q || [f.von.ort, f.von.code, f.nach.ort, f.nach.code, f.land, f.airline, f.mit, f.notiz].join(' ').toLowerCase().includes(q)) &&
+            (!jahr || f.datum.startsWith(jahr)) && (!airline || f.airline.replace('?', '') === airline) && (!nurOffen || f.offen))
+            .sort((a, b) => dir * a.datum.localeCompare(b.datum));
+        const tage = rows.map(f => f.datum).sort();
+        $('count').textContent = `${rows.length} von ${F.length} Flügen` + (rows.length ? ` · ${fmtDate(tage[0])} bis ${fmtDate(tage[tage.length - 1])}` : '');
+        alle.list = rows.map(flightCard).join('');
+        $('list').innerHTML = rows.length
+            ? rows.slice(0, 5).map(flightCard).join('') + (rows.length > 5 ? `<button class="inline-action-btn more-btn" onclick="openSheet('list','Alle Flüge')">Alle Flüge</button>` : '')
+            : '<div class="empty-state">Keine Flüge gefunden</div>';
+    }
+
+    // Balkenliste: Top 5, Rest im Sheet
+    function bars(id, keys, titel, byKey) {
+        const count = {};
+        keys.filter(Boolean).forEach(k => count[k] = (count[k] || 0) + 1);
+        const entries = Object.entries(count).sort(byKey ? (a, b) => b[0].localeCompare(a[0]) : (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
+        const max = Math.max(1, ...entries.map(e => e[1]));
+        const rows = entries.map(([l, v]) =>
+            `<div class="bar-row"><span title="${esc(l)}">${esc(l)}</span><div class="bar-bg"><div class="bar-fill" style="width:${v / max * 100}%"></div></div><span>${v}</span></div>`);
+        alle[id] = `<div class="card">${rows.join('')}</div>`;
+        $(id).innerHTML = rows.length
+            ? rows.slice(0, 5).join('') + (rows.length > 5 ? `<button class="inline-action-btn more-btn" onclick="openSheet('${id}','${titel}')">${titel}</button>` : '')
+            : '<div class="empty-state">Noch keine Daten</div>';
+    }
+
+    function renderStats() {
+        bars('s-jahr', F.map(f => f.datum.slice(0, 4)), 'Alle Jahre', true);
+        bars('s-airline', F.map(f => f.airline.replace('?', '')), 'Alle Airlines');
+        bars('s-strecke', F.map(f => f.von.ort && f.nach.ort ? `${f.von.ort} → ${f.nach.ort}` : ''), 'Alle Strecken');
+        bars('s-hafen', F.flatMap(f => [f.von.ort, f.nach.ort]), 'Alle Flughäfen');
+        bars('s-land', F.map(f => f.land), 'Alle Länder');
+        bars('s-mit', F.flatMap(f => f.mit.split('/').map(s => s.trim())), 'Alle Personen');
+    }
+
+    // Interaktion
+    function setView(btn, v) {
+        btn.parentNode.querySelectorAll('.apple-switch-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('v-list').hidden = v !== 'list'; $('v-stats').hidden = v !== 'stats';
+    }
+    function openSheet(key, titel) {
+        $('sheet-title').textContent = titel;
+        $('sheet-body').innerHTML = alle[key];
+        $('sheet').classList.add('open');
+    }
+    function closeSheet() { $('sheet').classList.remove('open'); }
+    document.addEventListener('click', e => {
+        const h = e.target.closest('.category-header'); if (h) h.parentNode.classList.toggle('open');
+    });
+
+    loadData();
+</script>
+</body>
+</html>
