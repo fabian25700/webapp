@@ -1,880 +1,318 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#f0f2f5">
-    <link rel="icon" type="image/svg+xml" href="logo.svg">
-    <link rel="apple-touch-icon" href="logo.png">
-    <link rel="manifest" href="manifest.json">
-    <title>Sport</title>
-    <style>
-        :root {
-            --accent: #e67e22;
-            --accent-soft: rgba(230, 126, 34, 0.1);
-            --success: #27ae60;
-            --success-soft: rgba(39, 174, 96, 0.1);
-            --warning: #f1c40f;
-            --warning-soft: rgba(241, 196, 15, 0.15);
-            --danger: #e74c3c;
-            --danger-soft: rgba(231, 76, 60, 0.3);
-            --danger-tint: rgba(231, 76, 60, 0.12);
-            --blue: #3b82f6;
-            --blue-soft: rgba(59, 130, 246, 0.12);
-            --bg: #f0f2f5;
-            --surface: #ffffff;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --border: #e2e8f0;
-            --border-light: #f1f5f9;
-            --shadow: 0 2px 8px rgba(0,0,0,0.06);
-            --apple-switch-bg: #e3e3e6;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #0f172a;
-                --surface: #1e293b;
-                --text-primary: #f1f5f9;
-                --text-secondary: #94a3b8;
-                --border: #2d3f55;
-                --border-light: #253347;
-                --apple-switch-bg: #1c1c1e;
-            }
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-            background: var(--bg);
-            color: var(--text-primary);
-            min-height: 100vh;
-            padding-bottom: 40px;
-            opacity: 0;
-            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        body.loaded { opacity: 1; }
-
-        /* Header (identisch zu Routinen) */
-        .finance-header {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background: var(--bg);
-            padding: calc(env(safe-area-inset-top) + 16px) 20px 14px;
-            border-bottom: 1px solid var(--border-light);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-        }
-        .header-top {
-            width: 100%;
-            min-height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: relative;
-        }
-        .header-left, .header-right { display: flex; align-items: center; z-index: 2; position: relative; }
-        .finance-header-title {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            color: var(--text-primary);
-            font-size: 1rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            white-space: nowrap;
-            pointer-events: none;
-        }
-        .header-action-btn {
-            min-height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            padding: 0 10px;
-            border-radius: 9px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            color: var(--text-primary);
-            box-shadow: var(--shadow);
-            text-decoration: none;
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 700;
-            line-height: 1;
-            white-space: nowrap;
-            cursor: pointer;
-        }
-        .back-container { width: 32px; min-width: 32px; padding: 0; }
-        .back-btn {
-            width: auto; height: auto; padding: 0; border: 0; border-radius: 0;
-            background: transparent; box-shadow: none; font-size: 0.95rem; color: inherit;
-            display: flex; align-items: center; justify-content: center; text-decoration: none;
-        }
-
-        .cloud-status-dot {
-            width: 10px; height: 10px; border-radius: 50%;
-            background-color: var(--text-secondary);
-            transition: all .3s cubic-bezier(.16,1,.3,1);
-            flex: 0 0 10px;
-        }
-        .cloud-status-dot.synced { background-color: var(--success); box-shadow: 0 0 6px var(--success); }
-        .cloud-status-dot.loading { background-color: var(--accent); transform: scale(1.1); }
-        .cloud-status-dot.error { background-color: var(--danger); box-shadow: 0 0 8px var(--danger); animation: pulse-danger 1.5s infinite; }
-        @keyframes pulse-danger {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.25); opacity: .7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Status-Schalter (Krank / Reise) */
-        .outside-switch-area {
-            display: flex;
-            justify-content: center;
-            margin: 12px auto 4px auto;
-            width: 100%;
-            max-width: 600px;
-            padding: 0 16px;
-        }
-        .apple-switch-container {
-            display: flex;
-            background: var(--apple-switch-bg);
-            border-radius: 9px;
-            padding: 2px;
-            width: 200px;
-            height: 32px;
-            flex-shrink: 0;
-        }
-        .apple-switch-btn {
-            flex: 1;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: inherit;
-            font-size: 0.85rem;
-            font-weight: 700;
-            border-radius: 7px;
-            border: none;
-            background: transparent;
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            height: 100%;
-            line-height: 1;
-        }
-        .apple-switch-btn.on {
-            background: var(--surface);
-            box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.12), 0px 3px 1px rgba(0, 0, 0, 0.04);
-        }
-        .apple-switch-btn.on-red { color: var(--danger); }
-        .apple-switch-btn.on-travel { color: var(--accent); }
-
-        .cloud-error-banner {
-            display: none;
-            background: var(--danger-soft);
-            border: 1px solid var(--danger);
-            color: var(--text-primary);
-            padding: 8px 12px;
-            border-radius: 10px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-align: center;
-            margin: 12px 16px 0;
-        }
-
-        .toast-notification {
-            position: fixed;
-            top: calc(env(safe-area-inset-top) + 110px);
-            left: 50%;
-            transform: translateX(-50%) translateY(-20px);
-            background: var(--success);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            opacity: 0;
-            z-index: 1000;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            pointer-events: none;
-        }
-        .toast-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-        main { padding: 16px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-
-        /* Karten-Gruppen (identisch zu Routinen) */
-        .category-group { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); position: relative; }
-        .category-header {
-            padding: 16px; display: flex; align-items: center; justify-content: space-between;
-            cursor: pointer; user-select: none; transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .category-header:active { background: var(--border-light); }
-        .category-title { font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-        .category-icon { width: 28px; height: 28px; background: var(--accent-soft); color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-        .arrow { font-size: 0.8rem; color: var(--text-secondary); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); flex-shrink: 0; }
-        .category-group.open .arrow { transform: rotate(180deg); }
-        .category-content { display: none; padding: 0 16px 16px; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-light); padding-top: 16px; }
-        .category-group.open .category-content { display: flex; }
-
-        .category-content.list { gap: 0; padding-top: 6px; padding-bottom: 8px; }
-        .category-meta { margin-left: auto; margin-right: 12px; font-size: 0.8rem; font-weight: 800; color: var(--success); flex-shrink: 0; }
-
-        .row {
-            display: flex; align-items: flex-start; gap: 14px;
-            padding: 11px 0; border-top: 1px solid var(--border-light);
-        }
-        .row:first-child { border-top: 0; }
-        .row-day { width: 78px; flex-shrink: 0; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); padding-top: 3px; }
-        .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-        .row-title { font-weight: 600; font-size: 0.95rem; }
-        .row-sub { font-size: 0.75rem; color: var(--text-secondary); }
-        .row-tags { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-        .row-empty { color: var(--text-secondary); font-size: 0.9rem; }
-
-        .tag {
-            background: var(--bg); border: 1px solid var(--border);
-            padding: 3px 9px; border-radius: 8px;
-            font-size: 0.75rem; font-weight: 600;
-        }
-
-        /* Heute */
-        .rec-inner {
-            --rec: var(--accent);
-            --rec-soft: var(--accent-soft);
-            display: flex; flex-direction: column; gap: 16px;
-        }
-        .rec-inner.m-red { --rec: var(--danger); --rec-soft: var(--danger-tint); }
-        .rec-inner.m-travel { --rec: #d4a017; --rec-soft: var(--warning-soft); }
-        .rec-inner.m-deload { --rec: var(--blue); --rec-soft: var(--blue-soft); }
-        .rec-reason { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
-        .rec-body { display: flex; align-items: center; gap: 14px; }
-        .rec-icon {
-            width: 52px; height: 52px; border-radius: 14px; background: var(--rec-soft);
-            display: flex; align-items: center; justify-content: center; font-size: 1.7rem; flex-shrink: 0;
-        }
-        .rec-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-        .rec-btn {
-            width: 100%; height: 50px; border: none; border-radius: 14px;
-            background: var(--rec); color: #fff; font-family: inherit;
-            font-size: 0.95rem; font-weight: 800; cursor: pointer;
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
-        }
-        .rec-btn:active { transform: scale(0.99); }
-        .rec-btn:disabled { cursor: default; }
-        .rec-btn.done { background: var(--success); }
-        .rec-btn.wait { opacity: 0.45; }
-        .done-list { display: flex; flex-wrap: wrap; gap: 6px; }
-        .manual-trigger {
-            font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);
-            text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
-            padding: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; user-select: none;
-            background: var(--border-light); border: 1px dashed var(--border); border-radius: 12px;
-        }
-        .manual-wrap { display: none; flex-direction: column; gap: 8px; }
-        .manual-wrap.open { display: flex; }
-
-        .rec-sub { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-top: 4px; }
-        .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .opt-grid .bucket-card { padding: 12px 14px; gap: 10px; }
-        .opt-grid .location-name { font-size: 0.85rem; }
-
-        /* Manuell loggen */
-        .sub-label { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin: 8px 0 0; }
-        .sub-label:first-child { margin-top: 0; }
-        .bucket-card {
-            background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
-            padding: 14px 16px; display: flex; align-items: center; gap: 14px;
-            cursor: pointer; user-select: none; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .bucket-card:active { transform: scale(0.99); }
-        .bucket-card.done { opacity: 0.5; border-style: dashed; background: var(--border-light); cursor: default; }
-        .status-circle {
-            width: 22px; height: 22px; border-radius: 6px;
-            border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); order: -1;
-        }
-        .done .status-circle { background: var(--success); border-color: var(--success); }
-        .status-circle::after { content: '✓'; color: white; font-size: 13px; font-weight: bold; display: none; }
-        .done .status-circle::after { display: block; }
-        .location-name { font-weight: 600; font-size: 0.95rem; flex: 1; }
-
-        @media (max-width: 420px) {
-            .finance-header-title { font-size: 0.95rem; }
-            .finance-header { padding-left: 14px; padding-right: 14px; }
-            .rec-title { font-size: 1.3rem; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f0f2f5">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<title>Sport</title>
+<style>
+:root{--accent:#e67e22;--accent-soft:rgba(230,126,34,.1);--success:#27ae60;--success-soft:rgba(39,174,96,.1);--danger:#e74c3c;--bg:#f0f2f5;--surface:#fff;--text-primary:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--border-light:#f1f5f9;--shadow:0 2px 8px rgba(0,0,0,.06);--switch:#e3e3e6;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);--spring-soft:cubic-bezier(.22,1.36,.36,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;--border:#2d3f55;--border-light:#253347;--switch:#1c1c1e}}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text-primary);padding-bottom:40px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .35s var(--spring)}button:active{transform:scale(.99)}
+header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center}
+.hbtn{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);text-decoration:none;color:inherit;font-size:.95rem;font-weight:700}
+h1{font-size:1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--text-secondary)}#dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}#dot.loading{background:var(--accent)}#dot.error{background:var(--danger)}
+#flags{display:flex;width:200px;height:32px;margin:12px auto 4px;padding:2px;border-radius:9px;background:var(--switch)}
+#flags button{flex:1;border:0;background:none;border-radius:7px;font-size:.85rem;font-weight:700;color:var(--text-secondary)}
+#flags button.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+main{max-width:600px;margin:0 auto;padding:16px;display:grid;gap:12px}.col{display:grid;gap:12px;align-content:start;min-width:0}
+@media(min-width:900px){main{max-width:1280px;padding:24px;grid-template-columns:1fr 1fr;gap:24px}.col{gap:24px}.w12{grid-column:1/-1}}
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.category-header{width:100%;border:0;background:none;padding:16px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;text-align:left}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);border-radius:8px;display:grid;place-items:center;font-size:1rem}
+.arrow{margin-left:auto;font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease)}.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;border-top:1px solid var(--border-light)}.open .category-content{display:block}
+.slot{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);margin-bottom:8px}
+.ico{font-size:1.5rem}.grow{flex:1;min-width:0}
+.name{font-weight:800;font-size:1.05rem;letter-spacing:-.02em}
+.sub{font-size:.75rem;font-weight:600;color:var(--text-secondary);margin-top:2px}
+.log{border:0;background:var(--accent);color:#fff;border-radius:14px;height:44px;padding:0 18px;font-weight:800;font-size:.95rem}.done .log{background:var(--success)}
+h3{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:.95rem;font-weight:600}
+.tile .sub{display:block}.tile.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.check{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--border);display:grid;place-items:center;color:#fff;font-size:13px}.done .check{background:var(--success);border-color:var(--success)}
+.row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-light);font-size:.95rem;font-weight:600}.row:last-of-type{border:0}
+.row b{width:74px;flex:none;font-size:.75rem;color:var(--text-secondary)}
+.unit-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:5px 10px;margin:0 4px 6px 0;font-size:.85rem;font-weight:700;text-align:left}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 28px;align-items:start}
+.overview{grid-column:1/-1;display:grid;gap:12px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:700px){.metrics{grid-template-columns:repeat(4,1fr)}}
+.metric{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px}
+.metric .value{font-size:1.25rem;font-weight:800;letter-spacing:-.02em}
+.ratios{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;font-weight:700;color:var(--text-secondary)}
+.ratios b{color:var(--text-primary)}
+.days28{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day28{background:var(--bg);border:1px solid var(--border);border-radius:10px;min-height:58px;padding:6px 4px;text-align:center}
+.day28.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.day28 .d{font-size:.65rem;font-weight:800;color:var(--text-secondary)}
+.day28 .i{font-size:1rem;line-height:1.5;min-height:24px}
+.day28 .small-dot{width:6px;height:6px;border-radius:50%;background:var(--success);margin:1px auto 0}
+.day28 .no-small{width:6px;height:6px;margin:1px auto 0}
+.stat{display:grid;grid-template-columns:1fr 50px 30px 30px;gap:8px;align-items:center;font-size:.85rem;font-weight:600;padding:5px 0}
+.stat span:nth-child(n+3){text-align:right}
+.stat.cat{font-weight:800;border-bottom:1px solid var(--border);padding-bottom:9px}
+.bar{height:6px;border-radius:9px;background:var(--border-light);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.more{width:100%;border:0;background:none;padding:10px;font-size:.8rem;font-weight:700;color:var(--accent)}
+#editor{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);display:grid;align-items:end}
+@media(min-width:700px){#editor{align-items:center;justify-items:center}}
+.editor-panel{background:var(--surface);color:var(--text-primary);border-radius:18px 18px 0 0;padding:18px;width:100%;max-height:88vh;overflow:auto}
+@media(min-width:700px){.editor-panel{border-radius:18px;max-width:560px}}
+.editor-actions{display:flex;gap:8px;margin:14px 0}
+.editor-actions button{flex:1;border:1px solid var(--border);background:var(--bg);border-radius:12px;height:44px;font-weight:800}
+.editor-actions .delete{color:#fff;background:var(--danger);border-color:var(--danger)}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%);z-index:1000;background:var(--success);color:#fff;padding:10px 20px;border-radius:999px;font-size:.85rem;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-
-<div class="toast-notification" id="toast-notice">Gespeichert</div>
-
-<header class="finance-header">
-    <div class="header-top">
-        <div class="header-left">
-            <a href="../index.html" class="header-action-btn back-container" aria-label="Zurück zur Übersicht">
-                <span class="back-btn">&larr;</span>
-            </a>
-        </div>
-        <div class="finance-header-title">
-            <span>Sport</span>
-            <div class="cloud-status-dot" id="cloud-status-dot" title="Cloud-Status" aria-label="Cloud-Status"></div>
-        </div>
-        <div class="header-right">
-            <button class="header-action-btn back-container" onclick="loadData()" aria-label="Aktualisieren">↻</button>
-        </div>
-    </div>
+<header>
+  <a class="hbtn" href="../index.html" aria-label="Zurück">←</a>
+  <h1>Sport <span id="dot"></span></h1>
+  <button class="hbtn" onclick="load()" aria-label="Aktualisieren">↻</button>
 </header>
-
-<div class="cloud-error-banner" id="cloud-error-box">Sync-Fehler: Keine Verbindung zur Cloud möglich.</div>
-
-<div class="outside-switch-area">
-    <div class="apple-switch-container">
-        <button class="apple-switch-btn" id="flag-red" onclick="toggleFlag('red')">Krank</button>
-        <button class="apple-switch-btn" id="flag-travel" onclick="toggleFlag('travel')">Reise</button>
-    </div>
-</div>
-
+<div id="flags"></div>
 <main>
-    <!-- Vorschau -->
-    <div class="category-group" id="grp-next3">
-        <div class="category-header" onclick="toggleGroup('next3')">
-            <div class="category-title"><div class="category-icon">🧭</div><span>Vorschau</span></div>
-            <div class="arrow">▼</div>
-        </div>
-        <div class="category-content list" id="next3-list"></div>
-    </div>
-
-    <!-- Heute -->
-    <div class="category-group" id="grp-today">
-        <div class="category-header" onclick="toggleGroup('today')">
-            <div class="category-title"><div class="category-icon">🎯</div><span>Heute</span></div>
-            <div class="category-meta" id="today-meta"></div>
-            <div class="arrow">▼</div>
-        </div>
-        <div class="category-content" id="today-body"></div>
-    </div>
-
-    <!-- Letzte 7 Tage -->
-    <div class="category-group" id="grp-last7">
-        <div class="category-header" onclick="toggleGroup('last7')">
-            <div class="category-title"><div class="category-icon">📅</div><span>Letzte 7 Tage</span></div>
-            <div class="arrow">▼</div>
-        </div>
-        <div class="category-content list" id="last7-list"></div>
-    </div>
+  <div class="col"><section class="category-group " id="g-today"><button class="category-header" data-g="today"><span class="category-icon">🎯</span>Heute<span class="arrow">▼</span></button><div class="category-content" id="today"></div></section></div>
+  <div class="col"><section class="category-group " id="g-next"><button class="category-header" data-g="next"><span class="category-icon">🧭</span>Vorschau<span class="arrow">▼</span></button><div class="category-content" id="next"></div></section><section class="category-group " id="g-last"><button class="category-header" data-g="last"><span class="category-icon">📅</span>Letzte 7 Tage<span class="arrow">▼</span></button><div class="category-content" id="last"></div></section></div>
+  <section class="category-group w12" id="g-stats"><button class="category-header" data-g="stats"><span class="category-icon">📊</span>Übersicht<span class="arrow">▼</span></button><div class="category-content" id="stats"></div></section>
 </main>
-
+<div id="editor" hidden></div>
+<div id="toast" role="status"></div>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzVwFL_Hautxy7ajFw9qwvldiYLXjiVPRLkNzY0sapE0lgamT6YvydAaBUppysapVQRGQ/exec";
-
-    const WEAKNESS_WORKOUTS = ["Gesäß-Workout", "Shin Splits-Workout", "Griffkraft-Workout", "Yoga-Workout"];
-    const BIG_RUNS = ["Ausdauerlauf", "Intervalllauf"];
-    const BIG_STRENGTH = ["Ganzkörper Calisthenics", "Ganzkörper Homeworkout"];
-
-    const MANUAL_GROUPS = [
-        { label: "Große Einheiten", items: ["Wettkampf", "Ausdauerlauf", "Intervalllauf", "Ganzkörper Calisthenics", "Ganzkörper Homeworkout"] },
-        { label: "Schwächen", items: WEAKNESS_WORKOUTS },
-        { label: "Basis", items: ["Spaziergang", "Krank-Mittagsschlaf"] }
-    ];
-
-    const ICONS = {
-        "Wettkampf": "🏆",
-        "Ausdauerlauf": "🏃",
-        "Intervalllauf": "⚡",
-        "Ganzkörper Calisthenics": "🤸",
-        "Ganzkörper Homeworkout": "🏋️",
-        "Gesäß-Workout": "🍑",
-        "Shin Splits-Workout": "🦵",
-        "Griffkraft-Workout": "✊",
-        "Yoga-Workout": "🧘",
-        "Spaziergang": "🚶",
-        "Krank-Mittagsschlaf": "😴"
-    };
-
-    const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-
-    const state = {
-        red: false,
-        travel: false,
-        hist: {},        // { "YYYY-MM-DD": [workouts] }
-        loaded: false,
-        plan: null,
-        busy: false,
-        error: false,
-        manualOpen: false,
-        open: { next3: false, today: true, last7: false }
-    };
-
-    let cloudSyncTimeout = null;
-    let toastTimeout = null;
-
-    /* ---------- Hilfsfunktionen ---------- */
-
-    function esc(s) {
-        return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
-    function fmtDate(d) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function todayStr() { return fmtDate(new Date()); }
-
-    function parseDate(str) {
-        const [y, m, d] = str.split("-").map(Number);
-        return new Date(y, m - 1, d);
-    }
-
-    function addDays(str, n) {
-        const [y, m, d] = str.split("-").map(Number);
-        return fmtDate(new Date(y, m - 1, d + n));
-    }
-
-    function dayLabel(str) {
-        const d = parseDate(str);
-        return `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
-    }
-
-
-    function normDate(v) {
-        if (v == null) return null;
-        if (v instanceof Date) return fmtDate(v);
-        const s = String(v).trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-        let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-        if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-        m = s.match(/^(\d{4})-(\d{2})-(\d{2}) /);
-        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-        const d = new Date(s);
-        return isNaN(d) ? null : fmtDate(d);
-    }
-
-    function normWorkouts(v) {
-        if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean);
-        if (typeof v === "string") return v.split(/[,;\n|]+/).map(x => x.trim()).filter(Boolean);
-        return [];
-    }
-
-    function loadOpen() {
-        try {
-            const o = JSON.parse(localStorage.getItem("sport_open") || "null");
-            if (o) Object.assign(state.open, o);
-        } catch (e) {}
-    }
-
-    function applyOpen() {
-        Object.keys(state.open).forEach(k => {
-            const el = document.getElementById("grp-" + k);
-            if (el) el.classList.toggle("open", !!state.open[k]);
-        });
-    }
-
-    function toggleGroup(key) {
-        state.open[key] = !state.open[key];
-        try { localStorage.setItem("sport_open", JSON.stringify(state.open)); } catch (e) {}
-        applyOpen();
-    }
-
-    function toggleManual() {
-        state.manualOpen = !state.manualOpen;
-        renderToday();
-    }
-
-    function iconFor(items) { return ICONS[items[0]] || "🏃"; }
-
-    function showToast(text) {
-        const toast = document.getElementById("toast-notice");
-        toast.textContent = text;
-        toast.classList.add("show");
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => toast.classList.remove("show"), 1800);
-    }
-
-    function setCloud(status) {
-        const dot = document.getElementById("cloud-status-dot");
-        const banner = document.getElementById("cloud-error-box");
-        if (cloudSyncTimeout) { clearTimeout(cloudSyncTimeout); cloudSyncTimeout = null; }
-        dot.className = "cloud-status-dot";
-        if (status === "error") {
-            dot.classList.add("error");
-            banner.style.display = "block";
-        } else if (status === "synced") {
-            dot.classList.add("synced");
-            banner.style.display = "none";
-            cloudSyncTimeout = setTimeout(() => { dot.className = "cloud-status-dot"; }, 3000);
-        } else if (status === "loading") {
-            dot.classList.add("loading");
-        }
-    }
-
-    /* ---------- Status-Schalter ---------- */
-
-    function loadFlags() {
-        try {
-            const f = JSON.parse(localStorage.getItem("sport_flags") || "null");
-            if (f && f.date === todayStr()) {
-                state.red = !!f.red;
-                state.travel = !!f.travel;
-                return;
-            }
-        } catch (e) {}
-        state.red = false;
-        state.travel = false;
-    }
-
-    function saveFlags() {
-        try {
-            localStorage.setItem("sport_flags", JSON.stringify({ date: todayStr(), red: state.red, travel: state.travel }));
-        } catch (e) {}
-    }
-
-    function toggleFlag(type) {
-        if (type === "red") state.red = !state.red;
-        if (type === "travel") state.travel = !state.travel;
-        saveFlags();
-        renderAll();
-    }
-
-    function renderFlags() {
-        const red = document.getElementById("flag-red");
-        const travel = document.getElementById("flag-travel");
-        red.className = "apple-switch-btn" + (state.red ? " on on-red" : "");
-        travel.className = "apple-switch-btn" + (state.travel ? " on on-travel" : "");
-        red.textContent = state.red ? "Krank ✕" : "Krank";
-        travel.textContent = state.travel ? "Reise ✕" : "Reise";
-    }
-
-    /* ---------- Algorithmus ---------- */
-
-    function pickLeastRecentWeakness(last7) {
-        const counts = {};
-        WEAKNESS_WORKOUTS.forEach(w => counts[w] = 0);
-        last7.forEach(d => d.workouts.forEach(w => { if (counts[w] !== undefined) counts[w]++; }));
-        return [...WEAKNESS_WORKOUTS].sort((a, b) => counts[a] - counts[b])[0];
-    }
-
-    function shortName(w) { return w.replace(/^Ganzkörper /, ""); }
-
-    // Zusatzzeilen unter der Einheit: Alternativen + Anforderungen
-    function recNotes(rec) {
-        const n = [];
-        if (rec.alt && rec.alt.length) n.push("oder " + rec.alt.map(shortName).join(" / "));
-        if (rec.note) n.push(rec.note);
-        if (rec.weak) n.push("+ 1 Schwäche");
-        return n;
-    }
-
-    // hist: { datum: [workouts] }, flags: { red, travel }
-    function recommend(hist, dateStr, flags) {
-        const last7 = [];
-        for (let i = 1; i <= 7; i++) {
-            last7.push({ daysAgo: i, workouts: hist[addDays(dateStr, -i)] || [] });
-        }
-
-        // 1. Krank
-        if (flags.red) {
-            return { mode: "red", items: ["Krank-Mittagsschlaf"], note: "oder höherwertige Einheit" };
-        }
-
-        // 2. Wettkampf in den letzten Tagen
-        let compDaysAgo = null;
-        for (const entry of last7) {
-            if (entry.workouts.includes("Wettkampf")) { compDaysAgo = entry.daysAgo; break; }
-        }
-        if (compDaysAgo !== null && compDaysAgo <= 5) {
-            if (compDaysAgo === 1) {
-                return { mode: "deload", items: ["Spaziergang"] };
-            }
-            if (compDaysAgo === 2 || compDaysAgo === 3) {
-                return { mode: "deload", items: ["Yoga-Workout", "Spaziergang"] };
-            }
-            const pick = pickLeastRecentWeakness(last7);
-            return {
-                mode: "deload", items: [pick], anyOf: WEAKNESS_WORKOUTS,
-                note: "oder andere Schwäche", weakPick: true
-            };
-        }
-
-        // 3. Reise
-        if (flags.travel) {
-            return { mode: "travel", items: ["Spaziergang"], note: "oder Homeworkout / Schwäche" };
-        }
-
-        // 4. Große Einheiten
-        let lastBigCategory = null;
-        let lastStrengthType = null;
-        let intervalCount7d = 0;
-        let enduranceCount7d = 0;
-
-        for (const day of last7) {
-            for (const w of day.workouts) {
-                if (w === "Intervalllauf") intervalCount7d++;
-                if (w === "Ausdauerlauf") enduranceCount7d++;
-                if (lastBigCategory === null) {
-                    if (BIG_RUNS.includes(w) || w === "Wettkampf") lastBigCategory = "RUN";
-                    else if (BIG_STRENGTH.includes(w)) lastBigCategory = "STRENGTH";
-                }
-                if (lastStrengthType === null && BIG_STRENGTH.includes(w)) lastStrengthType = w;
-            }
-        }
-
-        if (lastBigCategory === "RUN") {
-            const next = lastStrengthType === "Ganzkörper Calisthenics" ? "Ganzkörper Homeworkout" : "Ganzkörper Calisthenics";
-            const other = BIG_STRENGTH.find(w => w !== next);
-            return { mode: "normal", items: [next], alt: [other], anyOf: [next, other], weak: true };
-        }
-
-        const pickRun = (intervalCount7d === 0 && enduranceCount7d >= 1) ? "Intervalllauf" : "Ausdauerlauf";
-        const otherRun = BIG_RUNS.find(w => w !== pickRun);
-        return { mode: "normal", items: [pickRun], alt: [otherRun], anyOf: [pickRun, otherRun], weak: true };
-    }
-
-    function computePlan() {
-        const today = todayStr();
-        const todayRec = recommend(state.hist, today, { red: state.red, travel: state.travel });
-
-        // Simulation: heute zählt, was geloggt wurde – sonst die Empfehlung
-        const sim = {};
-        Object.keys(state.hist).forEach(k => sim[k] = [...state.hist[k]]);
-        const loggedToday = state.hist[today] || [];
-        sim[today] = loggedToday.length ? [...loggedToday] : [...todayRec.items];
-
-        const next = [];
-        for (let i = 1; i <= 3; i++) {
-            const ds = addDays(today, i);
-            const rec = recommend(sim, ds, { red: false, travel: false });
-            sim[ds] = [...rec.items];
-            next.push({ date: ds, rec });
-        }
-        return { today: todayRec, next };
-    }
-
-    /* ---------- Rendering ---------- */
-
-    function renderLast7() {
-        const el = document.getElementById("last7-list");
-        const today = todayStr();
-        let html = "";
-        for (let i = 1; i <= 7; i++) {
-            const ds = addDays(today, -i);
-            const workouts = state.hist[ds] || [];
-            const label = i === 1 ? "Gestern" : dayLabel(ds);
-            const tags = workouts.length
-                ? workouts.map(w => `<span class="tag">${esc(w)}</span>`).join("")
-                : `<span class="row-empty">–</span>`;
-            html += `<div class="row"><div class="row-day">${label}</div><div class="row-tags">${tags}</div></div>`;
-        }
-        el.innerHTML = html;
-    }
-
-    function weakShort(w) { return w.replace(/-Workout$/, ""); }
-
-    function renderToday() {
-        const body = document.getElementById("today-body");
-        const meta = document.getElementById("today-meta");
-
-        if (!state.loaded) {
-            meta.textContent = "";
-            body.innerHTML = `<div class="rec-inner">
-                <div class="rec-body"><div class="rec-icon" style="background:var(--border-light)">${state.error ? "⚠️" : "⏳"}</div>
-                <div><div class="rec-title">${state.error ? "Keine Verbindung" : "Lädt…"}</div></div></div>
-                <button class="rec-btn wait" disabled>Loggen</button>
-            </div>`;
-            return;
-        }
-
-        const rec = state.plan.today;
-        const todayLogged = state.hist[todayStr()] || [];
-        const allDone = rec.anyOf ? rec.anyOf.some(w => todayLogged.includes(w)) : rec.items.every(w => todayLogged.includes(w));
-        const weakDone = WEAKNESS_WORKOUTS.some(w => todayLogged.includes(w));
-
-        if (rec.weak) {
-            const n = (allDone ? 1 : 0) + (weakDone ? 1 : 0);
-            meta.textContent = n === 2 ? "✓" : `${n}/2`;
-            meta.style.color = n === 2 ? "var(--success)" : "var(--text-secondary)";
-        } else {
-            meta.textContent = allDone ? "✓" : "";
-            meta.style.color = "var(--success)";
-        }
-
-        let html = `<div class="rec-inner m-${rec.mode}">
-            <div class="rec-body">
-                <div class="rec-icon">${iconFor(rec.items)}</div>
-                <div>
-                    <div class="rec-title">${esc(rec.items.join(" + "))}</div>
-                    ${recNotes(rec).map(t => `<div class="rec-sub">${esc(t)}</div>`).join("")}
-                </div>
-            </div>
-            <button class="rec-btn ${allDone ? "done" : ""}" id="rec-btn" ${allDone || state.busy ? "disabled" : ""}>${allDone ? "✓ Geloggt" : "Loggen"}</button>
-        </div>`;
-
-        if (rec.weak || rec.weakPick) {
-            html += `<div class="sub-label">Schwäche</div><div class="opt-grid">`;
-            WEAKNESS_WORKOUTS.forEach(name => {
-                const done = todayLogged.includes(name);
-                html += `<div class="bucket-card ${done ? "done" : ""}" data-workout="${esc(name)}">
-                    <div class="status-circle"></div>
-                    <div class="location-name">${esc(weakShort(name))}</div>
-                </div>`;
-            });
-            html += `</div>`;
-        }
-
-        if (todayLogged.length) {
-            html += `<div class="sub-label">Heute getan</div>
-                <div class="done-list">${todayLogged.map(w => `<span class="tag">${ICONS[w] || ""} ${esc(w)}</span>`).join("")}</div>`;
-        }
-
-        html += `<div class="manual-trigger" id="manual-trigger">Manuell loggen ${state.manualOpen ? "▲" : "▼"}</div>
-            <div class="manual-wrap ${state.manualOpen ? "open" : ""}">`;
-        MANUAL_GROUPS.forEach(group => {
-            html += `<div class="sub-label">${esc(group.label)}</div>`;
-            group.items.forEach(name => {
-                const done = todayLogged.includes(name);
-                html += `<div class="bucket-card ${done ? "done" : ""}" data-workout="${esc(name)}">
-                    <div class="status-circle"></div>
-                    <div class="location-name">${esc(name)}</div>
-                </div>`;
-            });
-        });
-        html += `</div>`;
-
-        body.innerHTML = html;
-        const btn = document.getElementById("rec-btn");
-        if (btn) btn.addEventListener("click", logRecommended);
-        document.getElementById("manual-trigger").addEventListener("click", toggleManual);
-        body.querySelectorAll(".bucket-card").forEach(card => {
-            card.addEventListener("click", () => logWorkout(card.getAttribute("data-workout")));
-        });
-    }
-
-    function renderNext3() {
-        const el = document.getElementById("next3-list");
-        if (!state.loaded) { el.innerHTML = ""; return; }
-        const labels = ["Morgen", "Übermorgen"];
-        el.innerHTML = state.plan.next.map((n, idx) => {
-            const label = labels[idx] || dayLabel(n.date);
-            return `<div class="row">
-                <div class="row-day">${label}</div>
-                <div class="row-main">
-                    <div class="row-title">${ICONS[n.rec.items[0]] || ""} ${esc(n.rec.items.join(" + "))}</div>
-                    ${recNotes(n.rec).map(t => `<div class="row-sub">${esc(t)}</div>`).join("")}
-                </div>
-            </div>`;
-        }).join("");
-    }
-
-    function renderAll() {
-        if (state.loaded) state.plan = computePlan();
-        renderFlags();
-        renderNext3();
-        renderToday();
-        renderLast7();
-    }
-
-    /* ---------- Cloud ---------- */
-
-    async function loadData() {
-        setCloud("loading");
-        try {
-            const res = await fetch(API_URL);
-            const json = await res.json();
-            if (!Array.isArray(json) && json.status && json.status !== "success") {
-                throw new Error(json.message || "Fehler");
-            }
-            const rows = Array.isArray(json) ? json : (json.data || []);
-            const hist = {};
-            rows.forEach(r => {
-                const key = normDate(r.date ?? r.datum ?? r.Datum ?? r.Date);
-                if (!key) return;
-                const w = normWorkouts(r.workouts ?? r.workout ?? r.Workouts ?? r.Workout ?? r.einheiten);
-                hist[key] = (hist[key] || []).concat(w);
-            });
-            if (rows.length && !Object.keys(hist).length) console.warn("Einträge nicht lesbar:", rows[0]);
-            state.hist = hist;
-            state.loaded = true;
-            state.error = false;
-            setCloud("synced");
-        } catch (err) {
-            console.error(err);
-            state.error = true;
-            setCloud("error");
-        }
-        renderAll();
-    }
-
-    async function logWorkout(name) {
-        if (!state.loaded || state.busy) return;
-        const today = todayStr();
-        const arr = state.hist[today] || (state.hist[today] = []);
-        if (arr.includes(name)) return;
-
-        state.busy = true;
-        arr.push(name);
-        renderAll();
-        setCloud("loading");
-
-        try {
-            const res = await fetch(API_URL, {
-                method: "POST",
-                body: JSON.stringify({ date: today, workout: name })
-            });
-            const json = await res.json();
-            if (json.status !== "success") throw new Error(json.message || "Fehler");
-            setCloud("synced");
-            showToast("Gespeichert");
-        } catch (err) {
-            console.error(err);
-            const i = arr.lastIndexOf(name);
-            if (i > -1) arr.splice(i, 1);
-            setCloud("error");
-        } finally {
-            state.busy = false;
-            renderAll();
-        }
-    }
-
-    async function logRecommended() {
-        if (!state.loaded) return;
-        const todayLogged = state.hist[todayStr()] || [];
-        const missing = state.plan.today.items.filter(w => !todayLogged.includes(w));
-        for (const w of missing) {
-            await logWorkout(w);
-        }
-    }
-
-    /* ---------- Start ---------- */
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-            loadFlags();
-            loadData();
-        }
+const API_URL="https://script.google.com/macros/s/AKfycbxDh9jIsCtTPcQ5FRTrL7a-HsMrpU6fSwQqlOBSpjJokvweerYry40isQkGXDWoR0g03w/exec";
+const LONG="Lauf Long Run (20+)",Z2="Lauf Zone 2",Z4="Lauf Zone 4",GKO="Kraft Ganzkörper Outdoor",GKI="Kraft Ganzkörper Indoor",MOB="Mobilität",WALK="Spaziergang",NAP="Mittagsschlaf";
+const GROUPS={
+  "Lauf":[LONG,Z2,Z4],
+  "Kraft":[GKO,GKI,"Kraft Oberkörper Outdoor","Kraft Oberkörper Indoor","Kraft Unterkörper Outdoor","Kraft Unterkörper Indoor"],
+  "Kleine Einheiten":[MOB,"Shin Splits","Griffkraft","Hüfte",WALK],
+  "Krank":[NAP]
+};
+const RUNS=GROUPS.Lauf,STRENGTH=GROUPS.Kraft,SMALL=GROUPS["Kleine Einheiten"],BIG=[...RUNS,...STRENGTH];
+const FOCUS=SMALL.filter(w=>w!==WALK);
+// alte Namen aus der Tabelle
+const OLD={"Wettkampf":LONG,"Ausdauerlauf":Z2,"Intervalllauf":Z4,"Ganzkörper Calisthenics":GKO,"Ganzkörper Homeworkout":GKI,"Gesäß-Workout":"Hüfte","Shin Splits-Workout":"Shin Splits","Griffkraft-Workout":"Griffkraft","Yoga-Workout":MOB,"Krank-Mittagsschlaf":NAP};
+const icon=w=>w===LONG?"🏅":RUNS.includes(w)?"🏃":STRENGTH.includes(w)?"💪":w===MOB?"🧘":w===WALK?"🚶":w===NAP?"😴":w==="Griffkraft"?"✊":w==="Hüfte"?"🍑":"🦵";
+const LOOKBACK=42;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today=()=>fmt(new Date());
+const date=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return fmt(d)};
+const label=s=>date(s).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+let hist={},loaded=false,busy=false,showAll=false,flags={red:false,travel:false},edit=null;
+
+function normDate(v){
+  const s=String(v??"").trim();
+  let m=s.match(/^(\d{4}-\d{2}-\d{2})($| )/);if(m)return m[1];
+  m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  const d=new Date(s);return !s||isNaN(d)?null:fmt(d);
+}
+
+/* ---------- Algorithmus ---------- */
+// Tage seit der letzten Einheit (vor ds)
+function since(h,ds,w){for(let i=1;i<=LOOKBACK;i++)if((h[add(ds,-i)]||[]).includes(w))return i;return Infinity}
+// Belastung: jede Einheit zählt, nach 14 Tagen nur noch halb
+function load_(h,ds,w){let s=0;for(let i=1;i<=LOOKBACK;i++)if((h[add(ds,-i)]||[]).includes(w))s+=Math.pow(.5,i/14);return s}
+function neglected(h,ds,list,target={}){
+  const score=w=>load_(h,ds,w)/(target[w]||1);
+  return [...list].sort((a,b)=>score(a)-score(b)||(since(h,ds,b)>since(h,ds,a)?1:since(h,ds,b)<since(h,ds,a)?-1:0))[0];
+}
+function lastType(h,ds){
+  for(let i=1;i<=LOOKBACK;i++)for(const w of [...(h[add(ds,-i)]||[])].reverse()){
+    if(RUNS.includes(w))return "run";if(STRENGTH.includes(w))return "kraft";
+  }
+}
+function lastRun(h,ds){
+  for(let i=1;i<=LOOKBACK;i++)for(const w of [...(h[add(ds,-i)]||[])].reverse()){
+    if(RUNS.includes(w))return w;
+  }
+}
+function recommend(h,ds,f){
+  if(f.red)return{small:NAP,why:"Krank: ausruhen"};
+  const ago=since(h,ds,LONG);
+  if(ago===1)return{small:WALK,why:"Ruhe nach Long Run"};
+  if(ago<=3)return{small:MOB,extra:WALK,why:"Ruhe nach Long Run"};
+  const small=neglected(h,ds,FOCUS);
+  if(ago<=5)return{small,why:"Ruhe nach Long Run"};
+  if(f.travel)return{big:null,small,extra:WALK,why:"Reise"};
+  let big;
+  if(lastType(h,ds)==="run")big=neglected(h,ds,[GKO,GKI]);
+  else{
+    const lr=lastRun(h,ds);
+    // Zone 4 ist jeder zweite Lauf. Nach Long Run startet die vernachlässigte Laufart.
+    big=lr===Z2?Z4:lr===Z4?Z2:neglected(h,ds,[Z2,Z4]);
+  }
+  return{big,small};
+}
+function preview(){
+  const t=today(),rec=recommend(hist,t,flags),sim={...hist};
+  if(!(sim[t]||[]).length)sim[t]=[rec.big,rec.small,rec.extra].filter(Boolean);
+  const next=[1,2,3].map(i=>{const ds=add(t,i),r=recommend(sim,ds,{});sim[ds]=[r.big,r.small,r.extra].filter(Boolean);return{ds,items:sim[ds]}});
+  return{rec,next};
+}
+
+/* ---------- Anzeige ---------- */
+const ago=w=>{if((hist[today()]||[]).includes(w))return "heute";const n=since(hist,today(),w);return n===Infinity?"lange nicht":n===1?"gestern":`vor ${n} Tagen`};
+function slot(kind,w,done,why){
+  const shown=done||w;
+  return `<div class="slot ${done?"done":""}"><span class="ico">${icon(shown)}</span><div class="grow"><div class="name">${esc(shown)}</div><div class="sub">${kind}${why?", "+why:""}</div></div>
+  <button class="log" data-w="${esc(shown)}" ${done||busy?"disabled":""}>${done?"✓":"Loggen"}</button></div>`;
+}
+function renderEditor(){
+  const box=$("editor");
+  if(!edit){box.hidden=true;box.innerHTML="";return}
+  box.hidden=false;
+  box.innerHTML=`<div class="editor-panel">
+    <div class="name">${icon(edit.workout)} ${esc(edit.workout)}</div>
+    <div class="sub">${label(edit.date)} · Datum bleibt unverändert</div>
+    <div class="editor-actions"><button class="delete" data-delete ${busy?"disabled":""}>Löschen</button><button data-close-edit>Abbrechen</button></div>
+    <h3>Überschreiben mit</h3>
+    ${Object.entries(GROUPS).map(([g,list])=>`<h3>${g}</h3><div class="grid">${list.map(w=>`<button class="tile ${w===edit.workout?"done":""}" data-replace="${esc(w)}" ${busy?"disabled":""}><span>${icon(w)} ${esc(w.replace(/^(Lauf|Kraft) /,""))}</span></button>`).join("")}</div>`).join("")}
+  </div>`;
+}
+function render(){
+  $("flags").innerHTML=`<button data-f="red" class="${flags.red?"active":""}">Krank</button><button data-f="travel" class="${flags.travel?"active":""}">Reise</button>`;
+  if(!loaded){$("today").innerHTML="<div class='sub'>Lädt…</div>"}
+  ["next","stats","last"].forEach(i=>$("g-"+i).hidden=!loaded);
+  renderEditor();
+  if(!loaded)return;
+  const t=today(),done=hist[t]||[],{rec,next}=preview();
+  let h="";
+  if(rec.big)h+=slot("Große Einheit",rec.big,done.find(w=>BIG.includes(w)),rec.why);
+  if(rec.small===NAP)h+=slot("Krank",NAP,done.find(w=>w===NAP));
+  else h+=slot("Kleine Einheit",rec.small,rec.extra?done.find(w=>w===rec.small):done.find(w=>SMALL.includes(w)),rec.why);
+  if(rec.extra)h+=slot("Kleine Einheit",rec.extra,done.find(w=>w===rec.extra));
+  for(const[g,list]of Object.entries(GROUPS))h+=`<h3>${g}</h3><div class="grid">${list.map(w=>`<button class="tile ${done.includes(w)?"done":""}" data-w="${esc(w)}"><span class="check">${done.includes(w)?"✓":""}</span><span>${icon(w)} ${esc(w.replace(/^(Lauf|Kraft) /,""))}<span class="sub">${ago(w)}</span></span></button>`).join("")}</div>`;
+  $("today").innerHTML=h;
+  $("next").innerHTML=next.map(n=>`<div class="row"><b>${label(n.ds)}</b><span>${n.items.map(esc).join("<br>")}</span></div>`).join("");
+
+  const count=(w,days)=>{let c=0;for(let i=0;i<days;i++)if((hist[add(t,-i)]||[]).includes(w))c++;return c};
+  const sum=(l,d)=>l.reduce((a,w)=>a+count(w,d),0);
+  const daysWith=(list,days)=>{let c=0;for(let i=0;i<days;i++)if(list.some(w=>(hist[add(t,-i)]||[]).includes(w)))c++;return c};
+  const both28=(()=>{let c=0;for(let i=0;i<28;i++){const items=hist[add(t,-i)]||[];if(items.some(w=>BIG.includes(w))&&items.some(w=>SMALL.includes(w)))c++}return c})();
+  const pct=n=>Math.round(n/28*100)+"%";
+  const metric=(value,labelText)=>`<div class="metric"><div class="value">${value}</div><div class="sub">${labelText}</div></div>`;
+  const days28=Array.from({length:28},(_,k)=>{
+    const ds=add(t,k-27),items=hist[ds]||[],big=items.find(w=>BIG.includes(w)||w===NAP);
+    return `<div class="day28 ${ds===t?"today":""}" title="${esc(label(ds)+": "+(items.join(", ")||"–"))}"><div class="d">${date(ds).getDate()}.${date(ds).getMonth()+1}.</div><div class="i">${big?icon(big):"–"}</div><div class="${items.some(w=>SMALL.includes(w))?"small-dot":"no-small"}"></div></div>`;
+  }).join("");
+  let s=`<div class="overview">
+    <div class="metrics">
+      ${metric(daysWith(BIG,28)+"/28","Große Einheit · "+pct(daysWith(BIG,28)))}
+      ${metric(daysWith(SMALL,28)+"/28","Kleine Einheit · "+pct(daysWith(SMALL,28)))}
+      ${metric(both28+"/28","Beides · "+pct(both28))}
+      ${metric(count(LONG,28),"Long Run in 28 Tagen")}
+    </div>
+    <div class="ratios">
+      <span>Lauf : Kraft <b>${sum(RUNS,28)} : ${sum(STRENGTH,28)}</b></span>
+      <span>Zone 2 : Zone 4 <b>${count(Z2,28)} : ${count(Z4,28)}</b></span>
+      <span>Ganzkörper Outdoor : Indoor <b>${count(GKO,28)} : ${count(GKI,28)}</b></span>
+      <span>Kleine <b>${FOCUS.map(w=>esc(w)+" "+count(w,28)).join(" · ")}</b></span>
+    </div>
+    <div><h3>Letzte 28 Tage · Punkt = kleine Einheit</h3><div class="days28">${days28}</div></div>
+  </div>`;
+  for(const[g,list]of Object.entries(GROUPS)){
+    const gmax=Math.max(1,...list.map(w=>count(w,30)));
+    s+=`<div><div class="stat sub"><span></span><span></span><span>7 T</span><span>30 T</span></div><div class="stat cat"><span>${g}</span><span></span><span>${sum(list,7)}</span><span>${sum(list,30)}</span></div>`;
+    s+=list.map(w=>`<div class="stat"><span>${esc(w.replace(/^(Lauf|Kraft) /,""))}</span><span class="bar"><i style="width:${count(w,30)/gmax*100}%"></i></span><span>${count(w,7)}</span><span>${count(w,30)}</span></div>`).join("")+"</div>";
+  }
+  $("stats").innerHTML=s;
+  $("last").innerHTML=[0,1,2,3,4,5,6].slice(0,showAll?7:5).map(i=>{
+    const ds=add(t,-i),items=hist[ds]||[];
+    return `<div class="row"><b>${label(ds)}</b><span>${items.length?items.map(w=>`<button class="unit-chip" data-edit-date="${ds}" data-edit-workout="${esc(w)}">${icon(w)} ${esc(w)}</button>`).join(""):"–"}</span></div>`;
+  }).join("")+`<button class="more" data-all>${showAll?"Weniger":"Alle 7 Tage"}</button>`;
+}
+
+/* ---------- Daten ---------- */
+let timer;
+function toast(t){$("toast").textContent=t;$("toast").className="show";clearTimeout(timer);timer=setTimeout(()=>$("toast").className="",2200)}
+async function load(){
+  if(busy)return;
+  $("dot").className="loading";
+  try{
+    const json=await(await fetch(API_URL)).json();
+    if(!Array.isArray(json)&&json.status&&json.status!=="success")throw new Error(json.message);
+    const h={};
+    (Array.isArray(json)?json:json.data||[]).forEach(r=>{
+      const k=normDate(r.date??r.datum??r.Datum??r.Date);if(!k)return;
+      let w=r.workouts??r.workout??r.Workouts??r.Workout??r.einheiten??[];
+      if(!Array.isArray(w))w=String(w).split(/[,;\n|]+/);
+      h[k]=(h[k]||[]).concat(w.map(x=>String(x).trim()).filter(Boolean).map(x=>OLD[x]||x));
     });
-
-    window.onload = () => {
-        loadFlags();
-        loadOpen();
-        applyOpen();
-        renderAll();
-        requestAnimationFrame(() => document.body.classList.add("loaded"));
-        loadData();
-    };
+    hist=h;loaded=true;$("dot").className="synced";
+  }catch(e){console.error(e);$("dot").className="error";toast("Keine Verbindung. Mit ↻ neu laden.")}
+  render();
+}
+async function log(w){
+  const t=today(),arr=hist[t]||(hist[t]=[]);
+  if(!loaded||busy||arr.includes(w))return;
+  busy=true;arr.push(w);$("dot").className="loading";render();
+  try{
+    const json=await(await fetch(API_URL,{method:"POST",body:JSON.stringify({date:t,workout:w})})).json();
+    if(json.status!=="success")throw new Error(json.message);
+    $("dot").className="synced";toast(w+" gespeichert");
+  }catch(e){console.error(e);arr.splice(arr.lastIndexOf(w),1);$("dot").className="error";toast("Nicht gespeichert. Bitte erneut tippen.")}
+  busy=false;render();
+}
+async function changeEntry(action,replacement){
+  if(!loaded||busy||!edit)return;
+  const ds=edit.date,old=edit.workout,arr=hist[ds]||[],idx=arr.indexOf(old);
+  if(idx<0){edit=null;render();return}
+  if(action==="replace"&&replacement===old){edit=null;render();return}
+  if(action==="replace"&&arr.includes(replacement)){toast(replacement+" ist an dem Tag schon vorhanden");return}
+  const before=[...arr];
+  busy=true;
+  if(action==="delete")arr.splice(idx,1);else arr[idx]=replacement;
+  $("dot").className="loading";render();
+  try{
+    const body={action,date:ds,workout:old};
+    if(action==="replace")body.replacement=replacement;
+    const json=await(await fetch(API_URL,{method:"POST",body:JSON.stringify(body)})).json();
+    if(json.status!=="success")throw new Error(json.message);
+    $("dot").className="synced";edit=null;
+    toast(action==="delete"?old+" gelöscht":old+" überschrieben");
+  }catch(e){
+    console.error(e);hist[ds]=before;$("dot").className="error";
+    toast("Nicht geändert. Bitte erneut versuchen.");
+  }
+  busy=false;render();
+}
+function loadFlags(){
+  flags={red:false,travel:false};
+  try{const f=JSON.parse(localStorage.getItem("sport_flags"));if(f&&f.date===today())flags={red:!!f.red&&!f.travel,travel:!!f.travel}}catch(e){}
+}
+let open={today:true,next:true,last:true,stats:true};
+try{Object.assign(open,JSON.parse(localStorage.getItem("sport_open")))}catch(e){}
+const applyOpen=()=>Object.keys(open).forEach(k=>$("g-"+k).classList.toggle("open",open[k]));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.g){open[b.dataset.g]=!open[b.dataset.g];applyOpen();try{localStorage.setItem("sport_open",JSON.stringify(open))}catch(e){}}
+  if(b.dataset.w)log(b.dataset.w);
+  if(b.dataset.editDate){edit={date:b.dataset.editDate,workout:b.dataset.editWorkout};render()}
+  if("delete"in b.dataset)changeEntry("delete");
+  if(b.dataset.replace)changeEntry("replace",b.dataset.replace);
+  if("closeEdit"in b.dataset){edit=null;render()}
+  if(b.dataset.f){
+    const on=!flags[b.dataset.f];
+    flags={red:false,travel:false};
+    if(on)flags[b.dataset.f]=true;
+    try{localStorage.setItem("sport_flags",JSON.stringify({date:today(),...flags}))}catch(e){}
+    render();
+  }
+  if("all"in b.dataset){showAll=!showAll;render()}
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadFlags();load()}});
+applyOpen();loadFlags();render();load();
 </script>
 </body>
 </html>
