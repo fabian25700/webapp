@@ -416,6 +416,22 @@
         .yesterday-dot.orange { background: var(--orange-risk); box-shadow: 0 0 6px var(--orange-risk); }
         .yesterday-dot.rot { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
 
+        /* Routinen direkt abhaken + Modus */
+        .routine-grid { grid-auto-flow: row dense; align-items: start; }
+        .r-tile.open { grid-column: 1 / -1; opacity: 1; }
+        .r-tile.open:active, .r-tile:has(.r-list:active) { transform: none; }
+        .r-head { all: unset; display: flex; flex-direction: column; gap: 8px; cursor: pointer; min-width: 0; }
+        .r-head:focus-visible, .r-check:focus-visible, .r-more:focus-visible, .r-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .r-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: 4px; }
+        .r-check { all: unset; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .r-box { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; box-sizing: border-box; }
+        .r-check.on { color: var(--text-secondary); text-decoration: line-through; }
+        .r-check.on .r-box { background: var(--success); border-color: var(--success); color: #fff; }
+        .r-more { all: unset; text-align: center; padding: 8px 0 2px; font-size: 0.75rem; font-weight: 700; color: var(--accent); cursor: pointer; }
+        .r-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .r-mode { all: unset; text-align: center; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+        .r-mode.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
         /* Ziele */
         .bucket-card {
             background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
@@ -1178,6 +1194,75 @@
         return out;
     }
 
+    // Alle Habits einer Routine in fester Reihenfolge (Index = ID wie in habits/index.html)
+    function allHabits(config) {
+        return [...new Set([].concat(config.home || [], config.sally || [], config.reise || [], config.krank || []))];
+    }
+
+    const ROUTINE_UI = { open: null, all: false, order: null, sections: null };
+    let habitPostQueue = Promise.resolve();
+    let habitPostPending = 0;
+
+    function postHabit(routine, status) {
+        habitPostPending++;
+        habitPostQueue = habitPostQueue
+            .then(() => fetch(HABITS_API_URLS[0], {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ routine, status }).toString()
+            }))
+            .catch(err => { console.error("Habits:", err); showToast("Speichern fehlgeschlagen", true); S.habits.status = "error"; setCloud(); })
+            .then(() => { if (--habitPostPending === 0 && S.habits.status !== "error") loadHabits(); });
+    }
+
+    // Tages-Reset wie in habits/index.html, vor jedem Schreiben
+    function resetHabitDay() {
+        localStorage.setItem("routine_storage", JSON.stringify(readLocalHabitStates()));
+        localStorage.setItem("routine_date", new Date().toDateString());
+        localStorage.setItem("routine_sleep_date", sleepDayKey());
+    }
+
+    function toggleSubHabit(name, hi) {
+        const before = habitsView();
+        if (!before) return;
+        resetHabitDay();
+
+        const id = `${ROUTINES.indexOf(name)}-${hi}`;
+        const states = readLocalHabitStates();
+        states[id] = !states[id];
+        localStorage.setItem("routine_storage", JSON.stringify(states));
+
+        const isOk = r => r.total > 0 && r.done / r.total >= TARGET_RATIO;
+        const oldOk = isOk(before.routines.find(r => r.name === name));
+        const newOk = isOk(habitsView().routines.find(r => r.name === name));
+
+        if (oldOk !== newOk) {
+            const todayS = formatDMY(new Date());
+            let today = S.habits.history.find(i => i && i.datum === todayS);
+            if (!today) { today = { datum: todayS, routinen: {} }; S.habits.history.push(today); }
+            today.routinen = today.routinen || {};
+            today.routinen[name] = newOk ? "ja" : "nein";
+            postHabit(name, today.routinen[name]);
+
+            // 2-Day Rule nachziehen (nur mit geladenem Verlauf)
+            if (S.habits.loaded) {
+                const y = new Date(); y.setDate(y.getDate() - 1);
+                const yesterday = S.habits.history.find(i => i && i.datum === formatDMY(y));
+                const ja = (item, r) => String((item && item.routinen && item.routinen[r]) || "").toLowerCase() === "ja";
+                const view = habitsView();
+                const tdr = view.routines.every(r => isOk(r) || ja(today, r.name) || ja(yesterday, r.name));
+                if (tdr !== ja(today, "TwoDayRule")) {
+                    today.routinen.TwoDayRule = tdr ? "ja" : "nein";
+                    postHabit("TwoDayRule", today.routinen.TwoDayRule);
+                }
+            }
+            if (newOk) showToast("Routine geschafft");
+            saveCache();
+        }
+        renderAll();
+    }
+
     function habitsView() {
         const hasCfg = !!S.cfg;
         if (!S.habits.loaded && !hasCfg) return null;
@@ -1195,10 +1280,7 @@
             ROUTINES.forEach((name, gi) => {
                 const config = S.cfg[name];
                 if (!config) return;
-                const combined = [];
-                [config.home || [], config.sally || [], config.reise || [], config.krank || []].forEach(list => {
-                    list.forEach(habit => { if (!combined.includes(habit)) combined.push(habit); });
-                });
+                const combined = allHabits(config);
                 const active = config[mode] || [];
                 let total = 0, done = 0;
                 combined.forEach((habit, hi) => {
@@ -1207,7 +1289,11 @@
                         if (saved[`${gi}-${hi}`]) done++;
                     }
                 });
-                local[name] = { total, done };
+                const items = active.filter(t => combined.includes(t)).map(text => {
+                    const hi = combined.indexOf(text);
+                    return { text, hi, done: !!saved[`${gi}-${hi}`] };
+                });
+                local[name] = { total, done, items };
             });
         }
 
@@ -1247,6 +1333,7 @@
                 name, idx,
                 icon: ROUTINE_ICONS[name], short: ROUTINE_SHORT[name],
                 total: s.total, done: s.done, needed, approved, critical,
+                items: s.items || [],
                 dots: [a0, ampel(yS, name), ampel(vS, name)],
                 fit: timeFit(name, h)
             };
@@ -2009,18 +2096,39 @@
             return a.idx - b.idx;
         });
 
+        // Solange eine Routine offen ist, springt die Reihenfolge nicht
+        if (ROUTINE_UI.open && ROUTINE_UI.order) sorted.sort((a, b) => ROUTINE_UI.order.indexOf(a.name) - ROUTINE_UI.order.indexOf(b.name));
+        ROUTINE_UI.order = sorted.map(r => r.name);
+
         html += `<div class="routine-grid">` + sorted.map(r => {
             const pct = r.approved ? 100 : (r.total > 0 ? Math.round(r.done / r.total * 100) : 0);
             const prog = r.approved ? "✓ geschafft" : (r.total > 0 ? `${r.done}/${r.needed}` : "offen");
             const dots = r.dots.map(c => `<span class="yesterday-dot ${c || ""}"></span>`).join("");
-            return `<a class="r-tile ${r.approved ? "done" : ""} ${r.critical ? "crit" : ""}" href="${esc(URL_OF.habits)}" data-track="habits">
-                <div class="r-top"><span class="r-icon">${r.icon}</span><span class="r-name">${esc(r.short)}</span></div>
-                <div class="r-bar"><i style="width:${pct}%"></i></div>
-                <div class="r-bottom"><span class="r-prog">${prog}</span><span class="dots">${dots}</span></div>
-            </a>`;
+            const open = ROUTINE_UI.open === r.name;
+            let list = "";
+            if (open) {
+                // Offene zuerst, 5 sichtbar, Rest über "Alle …"
+                const items = [...r.items].sort((x, y) => x.done - y.done);
+                const shown = ROUTINE_UI.all ? items : items.slice(0, 5);
+                list = `<div class="r-list">` + (items.length ? shown.map(i =>
+                    `<button type="button" class="r-check ${i.done ? "on" : ""}" aria-pressed="${i.done}" data-habit="${i.hi}" data-routine="${r.name}">
+                        <span class="r-box">${i.done ? "✓" : ""}</span><span>${esc(i.text)}</span>
+                    </button>`).join("") : `<div class="muted">${hv.hasConfig ? "Keine Habits in diesem Modus" : "Lädt …"}</div>`)
+                    + (items.length > 5 ? `<button type="button" class="r-more" data-routine-all>${ROUTINE_UI.all ? "Weniger anzeigen" : `Alle ${items.length} anzeigen`}</button>` : "")
+                    + `</div>`;
+            }
+            return `<div class="r-tile ${r.approved ? "done" : ""} ${r.critical ? "crit" : ""} ${open ? "open" : ""}">
+                <button type="button" class="r-head" aria-expanded="${open}" data-routine-open="${r.name}">
+                    <span class="r-top"><span class="r-icon">${r.icon}</span><span class="r-name">${esc(r.short)}</span></span>
+                    <span class="r-bar" style="display:block"><i style="width:${pct}%"></i></span>
+                    <span class="r-bottom"><span class="r-prog">${prog}</span><span class="dots">${dots}</span></span>
+                </button>${list}
+            </div>`;
         }).join("") + `</div>`;
 
-        html += `<div class="flag-row"><span class="tag">Modus: ${esc(MODE_LABEL[hv.mode] || hv.mode)}</span></div>`;
+        html += `<div class="r-modes" role="group" aria-label="Modus">` + Object.keys(MODE_LABEL).map(m =>
+            `<button type="button" class="r-mode ${hv.mode === m ? "active" : ""}" aria-pressed="${hv.mode === m}" data-mode="${m}">${MODE_LABEL[m]}</button>`
+        ).join("") + `</div>`;
 
         return sectionShell("habits", "📊", "Routinen", meta, metaCls, html, "Habits öffnen");
     }
@@ -2418,6 +2526,8 @@
             { key: "sport",  html: () => renderSportSection(sv),  idx: 1 },
             { key: "ziele",  html: () => renderGoalsSection(gv),  idx: 2 }
         ].sort((a, b) => ((att[b.key] || 0) - (att[a.key] || 0)) || (a.idx - b.idx));
+        if (ROUTINE_UI.open && ROUTINE_UI.sections) sections.sort((a, b) => ROUTINE_UI.sections.indexOf(a.key) - ROUTINE_UI.sections.indexOf(b.key));
+        ROUTINE_UI.sections = sections.map(s => s.key);
         document.getElementById("section-cards").innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;">${sections.map(s => s.html()).join("")}</div>`;
         document.getElementById("finanzen-card").innerHTML = renderFinanzenSection(finView());
 
@@ -2483,6 +2593,31 @@
             const key = tog.getAttribute("data-toggle");
             S.open[key] = !(S.open[key] !== false);
             tog.parentElement.classList.toggle("open", S.open[key]);
+            return;
+        }
+
+        const rOpen = e.target.closest("[data-routine-open]");
+        if (rOpen) {
+            const name = rOpen.getAttribute("data-routine-open");
+            ROUTINE_UI.open = ROUTINE_UI.open === name ? null : name;
+            ROUTINE_UI.all = false;
+            renderAll();
+            return;
+        }
+        const sub = e.target.closest("[data-habit]");
+        if (sub) {
+            toggleSubHabit(sub.getAttribute("data-routine"), Number(sub.getAttribute("data-habit")));
+            return;
+        }
+        if (e.target.closest("[data-routine-all]")) {
+            ROUTINE_UI.all = !ROUTINE_UI.all;
+            renderAll();
+            return;
+        }
+        const modeBtn = e.target.closest("[data-mode]");
+        if (modeBtn) {
+            localStorage.setItem("routine_global_mode", modeBtn.getAttribute("data-mode"));
+            renderAll();
             return;
         }
 
