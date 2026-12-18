@@ -350,6 +350,8 @@
         .rec-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--rec-soft); display: flex; align-items: center; justify-content: center; font-size: 1.55rem; flex-shrink: 0; }
         .rec-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
         .rec-sub { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-top: 3px; }
+        .rec-body.done { opacity: 0.55; }
+        .rec-body.done .rec-title::after { content: " ✓"; color: var(--success); }
         .rec-btn {
             width: 100%; height: 46px; border: none; border-radius: 14px;
             background: var(--rec); color: #fff; font-family: inherit;
@@ -674,7 +676,7 @@
        - Ziele:  über ziele/api.js (fetchGoals, toggleGoalStatus)
        - Habits-Konfiguration: habits/habits_input.js (ROUTINE_CONFIG)
        ========================================================== */
-    const SPORT_API_URL = "https://script.google.com/macros/s/AKfycbzVwFL_Hautxy7ajFw9qwvldiYLXjiVPRLkNzY0sapE0lgamT6YvydAaBUppysapVQRGQ/exec";
+    const SPORT_API_URL = "https://script.google.com/macros/s/AKfycbxDh9jIsCtTPcQ5FRTrL7a-HsMrpU6fSwQqlOBSpjJokvweerYry40isQkGXDWoR0g03w/exec";
     const HABITS_API_URLS = [
         "https://script.google.com/macros/s/AKfycbzw1NpWIed4aIsSvvcvAqdulpkZTSnWxFAcbssW_R_CcMNsa6hohTwMkNyfhL66GsNBdg/exec",
         "https://script.google.com/macros/s/AKfycbwbhl1k_pgXinca2FA2hxqzMJzW--7Hfo54XHtVm_vfrxndA-GFF57UsQ2ILn6drZnu2w/exec"
@@ -871,7 +873,11 @@
         try {
             const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
             if (!c) return;
-            if (c.sport && typeof c.sport === "object") { S.sport.hist = c.sport; S.sport.loaded = true; }
+            if (c.sport && typeof c.sport === "object") {
+                const h = {};
+                Object.keys(c.sport).forEach(k => { h[k] = (Array.isArray(c.sport[k]) ? c.sport[k] : []).map(x => SPORT_OLD[x] || x); });
+                S.sport.hist = h; S.sport.loaded = true;
+            }
             if (Array.isArray(c.habits)) { S.habits.history = c.habits; S.habits.loaded = true; }
             if (Array.isArray(c.goals)) { S.goals.list = c.goals; S.goals.loaded = true; }
             if (Array.isArray(c.alkohol)) { S.alkohol.history = c.alkohol; S.alkohol.loaded = true; }
@@ -904,23 +910,30 @@
     /* ==========================================================
        SPORT – Logik 1:1 aus sport/index.html
        ========================================================== */
-    const WEAKNESS_WORKOUTS = ["Gesäß-Workout", "Shin Splits-Workout", "Griffkraft-Workout", "Yoga-Workout"];
-    const BIG_RUNS = ["Ausdauerlauf", "Intervalllauf"];
-    const BIG_STRENGTH = ["Ganzkörper Calisthenics", "Ganzkörper Homeworkout"];
-
-    const SPORT_ICONS = {
-        "Wettkampf": "🏆",
-        "Ausdauerlauf": "🏃",
-        "Intervalllauf": "⚡",
-        "Ganzkörper Calisthenics": "🤸",
-        "Ganzkörper Homeworkout": "🏋️",
-        "Gesäß-Workout": "🍑",
-        "Shin Splits-Workout": "🦵",
-        "Griffkraft-Workout": "✊",
-        "Yoga-Workout": "🧘",
-        "Spaziergang": "🚶",
-        "Krank-Mittagsschlaf": "😴"
+    const LONG = "Lauf Long Run (20+)", Z2 = "Lauf Zone 2", Z4 = "Lauf Zone 4",
+          GKO = "Kraft Ganzkörper Outdoor", GKI = "Kraft Ganzkörper Indoor",
+          MOB = "Mobilität", WALK = "Spaziergang", NAP = "Mittagsschlaf";
+    const SPORT_GROUPS = {
+        "Lauf": [LONG, Z2, Z4],
+        "Kraft": [GKO, GKI, "Kraft Oberkörper Outdoor", "Kraft Oberkörper Indoor", "Kraft Unterkörper Outdoor", "Kraft Unterkörper Indoor"],
+        "Kleine Einheiten": [MOB, "Shin Splits", "Griffkraft", "Hüfte", WALK],
+        "Krank": [NAP]
     };
+    const RUNS = SPORT_GROUPS.Lauf, STRENGTH = SPORT_GROUPS.Kraft, SMALL = SPORT_GROUPS["Kleine Einheiten"], BIG = [...RUNS, ...STRENGTH];
+    const FOCUS = SMALL.filter(w => w !== WALK);
+    // alte Namen aus der Tabelle
+    const SPORT_OLD = {
+        "Wettkampf": LONG, "Ausdauerlauf": Z2, "Intervalllauf": Z4,
+        "Ganzkörper Calisthenics": GKO, "Ganzkörper Homeworkout": GKI,
+        "Gesäß-Workout": "Hüfte", "Shin Splits-Workout": "Shin Splits", "Griffkraft-Workout": "Griffkraft",
+        "Yoga-Workout": MOB, "Krank-Mittagsschlaf": NAP
+    };
+    const SPORT_LOOKBACK = 42;
+
+    function sportIcon(w) {
+        return w === LONG ? "🏅" : RUNS.includes(w) ? "🏃" : STRENGTH.includes(w) ? "💪" : w === MOB ? "🧘"
+            : w === WALK ? "🚶" : w === NAP ? "😴" : w === "Griffkraft" ? "✊" : w === "Hüfte" ? "🍑" : "🦵";
+    }
 
     function normDate(v) {
         if (v == null) return null;
@@ -944,96 +957,55 @@
     function getSportFlags() {
         try {
             const f = JSON.parse(localStorage.getItem("sport_flags") || "null");
-            if (f && f.date === todayStr()) return { red: !!f.red, travel: !!f.travel };
+            if (f && f.date === todayStr()) return { red: !!f.red && !f.travel, travel: !!f.travel };
         } catch (e) {}
         return { red: false, travel: false };
     }
 
-    function last7Of(hist, dateStr) {
-        const last7 = [];
-        for (let i = 1; i <= 7; i++) {
-            last7.push({ daysAgo: i, workouts: hist[addDays(dateStr, -i)] || [] });
+    // Tage seit der letzten Einheit (vor ds)
+    function sportSince(h, ds, w) {
+        for (let i = 1; i <= SPORT_LOOKBACK; i++) if ((h[addDays(ds, -i)] || []).includes(w)) return i;
+        return Infinity;
+    }
+    // Belastung: jede Einheit zählt, nach 14 Tagen nur noch halb
+    function sportLoad(h, ds, w) {
+        let s = 0;
+        for (let i = 1; i <= SPORT_LOOKBACK; i++) if ((h[addDays(ds, -i)] || []).includes(w)) s += Math.pow(.5, i / 14);
+        return s;
+    }
+    function sportNeglected(h, ds, list, target = {}) {
+        const score = w => sportLoad(h, ds, w) / (target[w] || 1);
+        return [...list].sort((a, b) => score(a) - score(b) || (sportSince(h, ds, b) > sportSince(h, ds, a) ? 1 : sportSince(h, ds, b) < sportSince(h, ds, a) ? -1 : 0))[0];
+    }
+    function sportLastType(h, ds) {
+        for (let i = 1; i <= SPORT_LOOKBACK; i++) for (const w of [...(h[addDays(ds, -i)] || [])].reverse()) {
+            if (RUNS.includes(w)) return "run";
+            if (STRENGTH.includes(w)) return "kraft";
         }
-        return last7;
+    }
+    function sportLastRun(h, ds) {
+        for (let i = 1; i <= SPORT_LOOKBACK; i++) for (const w of [...(h[addDays(ds, -i)] || [])].reverse()) {
+            if (RUNS.includes(w)) return w;
+        }
     }
 
-    function pickLeastRecentWeakness(last7) {
-        const counts = {};
-        WEAKNESS_WORKOUTS.forEach(w => counts[w] = 0);
-        last7.forEach(d => d.workouts.forEach(w => { if (counts[w] !== undefined) counts[w]++; }));
-        return [...WEAKNESS_WORKOUTS].sort((a, b) => counts[a] - counts[b])[0];
-    }
-
-    function shortName(w) { return w.replace(/^Ganzkörper /, ""); }
-    function weakShort(w) { return w.replace(/-Workout$/, ""); }
-
-    function recNotes(rec) {
-        const n = [];
-        if (rec.alt && rec.alt.length) n.push("oder " + rec.alt.map(shortName).join(" / "));
-        if (rec.note) n.push(rec.note);
-        if (rec.weak) n.push("+ 1 Schwäche");
-        return n;
-    }
-
-    function recommend(hist, dateStr, flags) {
-        const last7 = last7Of(hist, dateStr);
-
-        // 1. Krank
-        if (flags.red) {
-            return { mode: "red", items: ["Krank-Mittagsschlaf"], note: "oder höherwertige Einheit" };
+    function recommend(hist, dateStr, f) {
+        const fin = r => ({ ...r, items: [r.big, r.small, r.extra].filter(Boolean) });
+        if (f.red) return fin({ mode: "red", small: NAP, why: "Krank: ausruhen" });
+        const ago = sportSince(hist, dateStr, LONG);
+        if (ago === 1) return fin({ mode: "deload", small: WALK, why: "Ruhe nach Long Run" });
+        if (ago <= 3) return fin({ mode: "deload", small: MOB, extra: WALK, why: "Ruhe nach Long Run" });
+        const small = sportNeglected(hist, dateStr, FOCUS);
+        if (ago <= 5) return fin({ mode: "deload", small, why: "Ruhe nach Long Run" });
+        if (f.travel) return fin({ mode: "travel", big: null, small, extra: WALK, why: "Reise" });
+        let big;
+        if (sportLastType(hist, dateStr) === "run") big = sportNeglected(hist, dateStr, [GKO, GKI]);
+        else {
+            const lr = sportLastRun(hist, dateStr);
+            // Zone 4 ist jeder zweite Lauf. Nach Long Run startet die vernachlässigte Laufart.
+            big = lr === Z2 ? Z4 : lr === Z4 ? Z2 : sportNeglected(hist, dateStr, [Z2, Z4]);
         }
-
-        // 2. Wettkampf in den letzten Tagen
-        let compDaysAgo = null;
-        for (const entry of last7) {
-            if (entry.workouts.includes("Wettkampf")) { compDaysAgo = entry.daysAgo; break; }
-        }
-        if (compDaysAgo !== null && compDaysAgo <= 5) {
-            if (compDaysAgo === 1) {
-                return { mode: "deload", items: ["Spaziergang"] };
-            }
-            if (compDaysAgo === 2 || compDaysAgo === 3) {
-                return { mode: "deload", items: ["Yoga-Workout", "Spaziergang"] };
-            }
-            const pick = pickLeastRecentWeakness(last7);
-            return {
-                mode: "deload", items: [pick], anyOf: WEAKNESS_WORKOUTS,
-                note: "oder andere Schwäche", weakPick: true
-            };
-        }
-
-        // 3. Reise
-        if (flags.travel) {
-            return { mode: "travel", items: ["Spaziergang"], note: "oder Homeworkout / Schwäche" };
-        }
-
-        // 4. Große Einheiten
-        let lastBigCategory = null;
-        let lastStrengthType = null;
-        let intervalCount7d = 0;
-        let enduranceCount7d = 0;
-
-        for (const day of last7) {
-            for (const w of day.workouts) {
-                if (w === "Intervalllauf") intervalCount7d++;
-                if (w === "Ausdauerlauf") enduranceCount7d++;
-                if (lastBigCategory === null) {
-                    if (BIG_RUNS.includes(w) || w === "Wettkampf") lastBigCategory = "RUN";
-                    else if (BIG_STRENGTH.includes(w)) lastBigCategory = "STRENGTH";
-                }
-                if (lastStrengthType === null && BIG_STRENGTH.includes(w)) lastStrengthType = w;
-            }
-        }
-
-        if (lastBigCategory === "RUN") {
-            const next = lastStrengthType === "Ganzkörper Calisthenics" ? "Ganzkörper Homeworkout" : "Ganzkörper Calisthenics";
-            const other = BIG_STRENGTH.find(w => w !== next);
-            return { mode: "normal", items: [next], alt: [other], anyOf: [next, other], weak: true };
-        }
-
-        const pickRun = (intervalCount7d === 0 && enduranceCount7d >= 1) ? "Intervalllauf" : "Ausdauerlauf";
-        const otherRun = BIG_RUNS.find(w => w !== pickRun);
-        return { mode: "normal", items: [pickRun], alt: [otherRun], anyOf: [pickRun, otherRun], weak: true };
+        return fin({ mode: "normal", big, small });
     }
 
     function computeSportPlan() {
@@ -1057,13 +1029,26 @@
         return { today: todayRec, next, flags };
     }
 
+    // Slots der heutigen Empfehlung (Große/Kleine Einheit) inkl. Erledigt-Status
+    function sportSlots(rec, logged) {
+        const slots = [];
+        if (rec.big) slots.push({ kind: "Große Einheit", w: rec.big, done: logged.find(w => BIG.includes(w)), why: rec.why });
+        if (rec.small === NAP) slots.push({ kind: "Krank", w: NAP, done: logged.find(w => w === NAP) });
+        else slots.push({
+            kind: "Kleine Einheit", w: rec.small,
+            done: rec.extra ? logged.find(w => w === rec.small) : logged.find(w => SMALL.includes(w)), why: rec.why
+        });
+        if (rec.extra) slots.push({ kind: "Kleine Einheit", w: rec.extra, done: logged.find(w => w === rec.extra) });
+        return slots;
+    }
+
     function sportView() {
         if (!S.sport.loaded) return null;
         const plan = computeSportPlan();
         const rec = plan.today;
         const logged = S.sport.hist[todayStr()] || [];
-        const allDone = rec.anyOf ? rec.anyOf.some(w => logged.includes(w)) : rec.items.every(w => logged.includes(w));
-        const weakDone = WEAKNESS_WORKOUTS.some(w => logged.includes(w));
+        const slots = sportSlots(rec, logged);
+        const allDone = slots.every(s => s.done);
 
         // Tage seit dem letzten Training (inkl. heute), max. 14 Tage zurück
         let daysSince = 14;
@@ -1071,7 +1056,7 @@
             const w = S.sport.hist[addDays(todayStr(), -i)] || [];
             if (w.length) { daysSince = i; break; }
         }
-        return { plan, rec, logged, allDone, weakDone, daysSince };
+        return { plan, rec, logged, slots, allDone, daysSince };
     }
 
     async function logWorkout(name) {
@@ -1107,7 +1092,7 @@
     async function logRecommended() {
         const v = sportView();
         if (!v) return;
-        const missing = v.rec.items.filter(w => !v.logged.includes(w));
+        const missing = v.slots.filter(s => !s.done).map(s => s.w);
         for (const w of missing) {
             await logWorkout(w);
         }
@@ -1127,7 +1112,7 @@
                 const key = normDate(r.date ?? r.datum ?? r.Datum ?? r.Date);
                 if (!key) return;
                 const w = normWorkouts(r.workouts ?? r.workout ?? r.Workouts ?? r.Workout ?? r.einheiten);
-                hist[key] = (hist[key] || []).concat(w);
+                hist[key] = (hist[key] || []).concat(w.map(x => SPORT_OLD[x] || x));
             });
             S.sport.hist = hist;
             S.sport.loaded = true;
@@ -1797,6 +1782,7 @@
         /* ---- Sport ---- */
         if (sv && !sv.allDone) {
             const rec = sv.rec;
+            const open = sv.slots.filter(s => !s.done);
             let score = 52;
             if (h >= 17) score += 14;
             if (h >= 20) score += 8;
@@ -1808,16 +1794,8 @@
             const since = sv.daysSince >= 14 ? "seit über 2 Wochen kein Training"
                 : sv.daysSince >= 2 ? `letztes Training vor ${sv.daysSince} Tagen` : "Heute noch offen";
             sig.push({
-                id: "sport-main", app: "sport", icon: SPORT_ICONS[rec.items[0]] || "🏃",
-                title: rec.items.join(" + "), sub: since, score: clamp(score, 0, 100)
-            });
-        } else if (sv && sv.allDone && sv.rec.weak && !sv.weakDone) {
-            const pick = pickLeastRecentWeakness(last7Of(S.sport.hist, todayStr()));
-            let score = 36;
-            if (h >= 17) score += 10;
-            sig.push({
-                id: "sport-weak", app: "sport", icon: SPORT_ICONS[pick] || "💪",
-                title: "Schwäche: " + weakShort(pick), sub: "Heute noch eine Schwäche-Einheit", score
+                id: "sport-main", app: "sport", icon: sportIcon(open[0].w),
+                title: open.map(s => s.w).join(" + "), sub: since, score: clamp(score, 0, 100)
             });
         }
 
@@ -2012,26 +1990,20 @@
             const msg = S.sport.status === "error" ? "Keine Verbindung" : "Lädt …";
             return sectionShell("sport", "🏃", "Sport", "", "", `<div class="muted">${msg}</div>`, "Sport öffnen");
         }
-        const { plan, rec, logged, allDone, weakDone } = sv;
+        const { plan, rec, logged, slots, allDone } = sv;
 
-        let meta, metaCls;
-        if (rec.weak) {
-            const n = (allDone ? 1 : 0) + (weakDone ? 1 : 0);
-            meta = n === 2 ? "✓" : `${n}/2`;
-            metaCls = n === 2 ? "ok" : "";
-        } else {
-            meta = allDone ? "✓" : "";
-            metaCls = "ok";
-        }
+        const nDone = slots.filter(s => s.done).length;
+        const meta = allDone ? "✓" : `${nDone}/${slots.length}`;
+        const metaCls = allDone ? "ok" : "";
 
         let html = `<div class="rec-inner m-${rec.mode}">
-            <div class="rec-body">
-                <div class="rec-icon">${SPORT_ICONS[rec.items[0]] || "🏃"}</div>
+            ${slots.map(s => `<div class="rec-body ${s.done ? "done" : ""}">
+                <div class="rec-icon">${sportIcon(s.done || s.w)}</div>
                 <div>
-                    <div class="rec-title">${esc(rec.items.join(" + "))}</div>
-                    ${recNotes(rec).map(t => `<div class="rec-sub">${esc(t)}</div>`).join("")}
+                    <div class="rec-title">${esc(s.done || s.w)}</div>
+                    <div class="rec-sub">${esc(s.kind + (s.why ? ", " + s.why : ""))}</div>
                 </div>
-            </div>
+            </div>`).join("")}
             <button class="rec-btn ${allDone ? "done" : ""}" data-action="log-sport" ${allDone || S.sport.busy ? "disabled" : ""}>${allDone ? "✓ Geloggt" : "Loggen"}</button>
         </div>`;
 
@@ -2055,13 +2027,13 @@
 
         if (logged.length) {
             html += `<div class="sub-label"><span>Heute getan</span></div>
-                <div class="flag-row">${logged.map(w => `<span class="tag">${SPORT_ICONS[w] || ""} ${esc(w)}</span>`).join("")}</div>`;
+                <div class="flag-row">${logged.map(w => `<span class="tag">${sportIcon(w)} ${esc(w)}</span>`).join("")}</div>`;
         }
 
         const n = plan.next[0];
         if (n) {
             html += `<div class="next-row"><span class="nr-day">Morgen</span>
-                <span class="nr-text">${SPORT_ICONS[n.rec.items[0]] || ""} ${esc(n.rec.items.join(" + "))}</span></div>`;
+                <span class="nr-text">${sportIcon(n.rec.items[0])} ${esc(n.rec.items.join(" + "))}</span></div>`;
         }
 
         return sectionShell("sport", "🏃", "Sport", meta, metaCls, html, "Sport öffnen");
