@@ -676,7 +676,7 @@
        - Ziele:  über ziele/api.js (fetchGoals, toggleGoalStatus)
        - Habits-Konfiguration: habits/habits_input.js (ROUTINE_CONFIG)
        ========================================================== */
-    const SPORT_API_URL = "https://script.google.com/macros/s/AKfycbzVwFL_Hautxy7ajFw9qwvldiYLXjiVPRLkNzY0sapE0lgamT6YvydAaBUppysapVQRGQ/exec";
+    const SPORT_API_URL = "https://script.google.com/macros/s/AKfycbxDh9jIsCtTPcQ5FRTrL7a-HsMrpU6fSwQqlOBSpjJokvweerYry40isQkGXDWoR0g03w/exec";
     const HABITS_API_URLS = [
         "https://script.google.com/macros/s/AKfycbzw1NpWIed4aIsSvvcvAqdulpkZTSnWxFAcbssW_R_CcMNsa6hohTwMkNyfhL66GsNBdg/exec",
         "https://script.google.com/macros/s/AKfycbwbhl1k_pgXinca2FA2hxqzMJzW--7Hfo54XHtVm_vfrxndA-GFF57UsQ2ILn6drZnu2w/exec"
@@ -1222,7 +1222,8 @@
         const oldOk = isOk(before.routines.find(r => r.name === name));
         const newOk = isOk(habitsView().routines.find(r => r.name === name));
 
-        if (oldOk !== newOk) {
+        const inExcel = !!before.routines.find(r => r.name === name).approved;
+        if (oldOk !== newOk || (newOk && !inExcel)) {
             const todayS = formatDMY(new Date());
             let today = S.habits.history.find(i => i && i.datum === todayS);
             if (!today) { today = { datum: todayS, routinen: {} }; S.habits.history.push(today); }
@@ -1311,7 +1312,7 @@
         const routines = ROUTINES.map((name, idx) => {
             const s = local[name] || { total: 0, done: 0 };
             const needed = Math.ceil(s.total * TARGET_RATIO);
-            const approved = isDone(todayS, name);
+            const approved = S.habits.loaded ? cloudJa(todayS, name) : approvedLocal(name);   // Excel ist maßgeblich
             const a0 = ampel(todayS, name);
             const critical = !approved && a0 === "orange";   // gestern + heute offen → 2-Day-Rule in Gefahr
             return {
@@ -1380,6 +1381,24 @@
         };
     }
 
+    // Excel-Zeilen vereinheitlichen: Datum als TT.MM.JJJJ, mehrere Zeilen je Tag zusammenführen ("ja" gewinnt)
+    function normalizeHistory(rows) {
+        const days = new Map();
+        rows.forEach(item => {
+            if (!item || !item.datum) return;
+            const p = parseDatum(item.datum);
+            const datum = p ? `${pad2(p.d)}.${pad2(p.m)}.${p.y}` : String(item.datum).trim();
+            if (!days.has(datum)) days.set(datum, { datum, routinen: {} });
+            const target = days.get(datum).routinen;
+            Object.entries(item.routinen || {}).forEach(([name, value]) => {
+                const v = String(value || "").trim().toLowerCase();
+                const key = name.trim();
+                if (target[key] !== "ja") target[key] = v;
+            });
+        });
+        return [...days.values()];
+    }
+
     async function loadHabits() {
         S.habits.status = "loading"; setCloud();
         let lastErr = null;
@@ -1388,7 +1407,7 @@
                 const res = await fetch(url, { method: "GET" });
                 const data = await res.json();
                 if (!Array.isArray(data)) throw new Error("Unerwartetes Format");
-                S.habits.history = data;
+                S.habits.history = normalizeHistory(data);
                 S.habits.loaded = true;
                 S.habits.status = "ok";
                 lastErr = null;
@@ -1960,10 +1979,16 @@
             }).join("") + `</div>`;
         }
 
+        // Laptop: immer offen. Handy: Toggle, nach Alkohol standardmäßig zu
+        const desktop = window.matchMedia("(min-width: 900px)").matches;
+        const av = alkoholView();
+        const open = desktop || (S.open.focus !== undefined ? S.open.focus : !(av && !av.empty));
+
         el.innerHTML = `
-            <div class="category-group open">
-                <div class="category-header static">
+            <div class="category-group ${open ? "open" : ""}">
+                <div class="category-header ${desktop ? "static" : ""}" ${desktop ? "" : 'data-toggle="focus"'}>
                     <div class="category-title"><div class="category-icon">🎯</div><span>Jetzt wichtig</span></div>
+                    ${desktop ? "" : '<div class="arrow">▼</div>'}
                 </div>
                 <div class="category-content">${body}</div>
             </div>`;
@@ -2476,7 +2501,7 @@
         const tog = e.target.closest("[data-toggle]");
         if (tog) {
             const key = tog.getAttribute("data-toggle");
-            S.open[key] = !(S.open[key] !== false);
+            S.open[key] = !tog.parentElement.classList.contains("open");
             tog.parentElement.classList.toggle("open", S.open[key]);
             return;
         }
