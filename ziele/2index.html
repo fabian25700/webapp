@@ -255,8 +255,7 @@ main.dashboard>.category-group{align-self:start}
     const categoryIcons = { "KARRIERE": "💼", "GESUNDHEIT": "❤️", "LIFESTYLE": "🌟" };
     
     const timeframes = [["MONAT","Monat","📅"],["JAHR","Jahr","🗓️"],["DEKADE","Dekade","⏳"],["LEBEN","Leben","♾️"]];
-    const wide = window.matchMedia('(min-width: 900px)').matches;
-    const openSections = new Set(wide ? timeframes.map(t => t[0]) : ["MONAT"]);
+    const openSections = new Set(["MONAT"]);
     const fullLists = new Set();
     let autoPeriod = "";
     let globalGoalsData = [];
