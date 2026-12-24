@@ -11,308 +11,181 @@
     <link rel="manifest" href="manifest.json">
     <title>Ziele</title>
     <style>
-        :root {
-            --accent: #e67e22;
-            --accent-soft: rgba(230, 126, 34, 0.1);
-            --success: #27ae60;
-            --success-soft: rgba(39, 174, 96, 0.1);
-            --danger: #e74c3c;
-            --danger-soft: rgba(231, 76, 60, 0.3);
-            --bg: #f0f2f5;
-            --surface: #ffffff;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --border: #e2e8f0;
-            --border-light: #f1f5f9;
-            --shadow: 0 2px 8px rgba(0,0,0,0.06);
-            --apple-switch-bg: #e3e3e6;
-        }
+:root{
+  --accent:#e67e22;--accent-soft:rgba(230,126,34,.1);
+  --success:#27ae60;--success-soft:rgba(39,174,96,.1);
+  --warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);
+  --danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);
+  --blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);
+  --bg:#f0f2f5;--surface:#fff;
+  --text-primary:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--border-light:#f1f5f9;
+  --shadow:0 2px 8px rgba(0,0,0,.06);
+  --apple-switch-bg:#e3e3e6;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);--spring-soft:cubic-bezier(.22,1.36,.36,1);
+  --radius-card:18px;--radius-inner:12px;--radius-pill:999px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;
+  --border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-variant-numeric:tabular-nums;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s var(--ease)}
+body.loaded{opacity:1}
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #0f172a;
-                --surface: #1e293b;
-                --text-primary: #f1f5f9;
-                --text-secondary: #94a3b8;
-                --border: #2d3f55;
-                --border-light: #253347;
-                --apple-switch-bg: #1c1c1e;
-            }
-        }
+/* Header: Zurück | zentrierter Titel + Cloud-Punkt | Aktion */
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 14px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.header-top{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.header-left,.header-right{display:flex;align-items:center;z-index:2;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);text-decoration:none;font-family:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.back-container{width:32px;min-width:32px;padding:0}
+.back-btn{display:flex;align-items:center;justify-content:center;font-size:.95rem;color:inherit}
+.stats-header-btn{min-width:76px;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:background .25s var(--ease),transform .35s var(--spring),box-shadow .25s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.1)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.cloud-error-banner{display:none;background:var(--danger-soft);border:1px solid var(--danger);color:var(--text-primary);padding:8px 12px;border-radius:10px;font-size:.75rem;font-weight:700;text-align:center;margin:12px 16px 0}
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Apple-Switch (Segmented Control unter dem Header) */
+.outside-switch-area{display:flex;justify-content:center;margin:12px auto 4px;width:100%;max-width:600px;padding:0 16px}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;width:200px;height:32px;flex-shrink:0}
+.apple-switch-container.full{width:100%;height:36px}
+.apple-switch-btn{transition:color .2s var(--ease),background .35s var(--spring-soft),box-shadow .35s var(--spring-soft);flex:1;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:.85rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;height:100%;line-height:1}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-            background: var(--bg);
-            color: var(--text-primary);
-            min-height: 100vh;
-            padding-bottom: 80px;
-            opacity: 0;
-            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+/* Layout */
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
 
-        body.loaded { opacity: 1; }
+/* Karten-Gruppe (aufklappbar) */
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.category-header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s var(--ease)}
+.category-header:active{background:var(--border-light)}
+.category-title{font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.category-icon{width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.category-meta{margin-left:auto;margin-right:12px;font-size:.8rem;font-weight:800;color:var(--success);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content>*{animation:stagger-in .45s var(--spring-soft) both}
+.category-group.open .category-content>*:nth-child(2){animation-delay:.04s}
+.category-group.open .category-content>*:nth-child(3){animation-delay:.08s}
+.category-group.open .category-content>*:nth-child(4){animation-delay:.12s}
+@keyframes stagger-in{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+.category-group.open .category-content{display:flex}
 
-        header {
-            position: sticky; top: 0; z-index: 100;
-            background: var(--bg);
-            padding: calc(env(safe-area-inset-top) + 16px) 20px 14px;
-            border-bottom: 1px solid var(--border-light);
-            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-        }
+/* Listenkarte mit Checkbox */
+.bucket-card{background:var(--bg);border-radius:var(--radius-inner);border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;transition:transform .35s var(--spring),opacity .25s var(--ease),background .25s var(--ease),border-color .25s var(--ease)}
+.bucket-card:active{transform:scale(.99)}
+.bucket-card.done{opacity:.5;border-style:dashed;background:var(--border-light)}
+.status-circle{transition:background .25s var(--ease),border-color .25s var(--ease),transform .4s var(--spring);order:-1;width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.done .status-circle{transform:scale(1.08);background:var(--success);border-color:var(--success)}
+.status-circle::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;display:none}
+.done .status-circle::after{display:block;animation:check-pop .4s var(--spring) both}
+@keyframes check-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.location-name{font-weight:600;font-size:.95rem;flex:1;word-break:break-word}
+.row-sub{font-size:.75rem;color:var(--text-secondary)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-grid .bucket-card{padding:12px 14px;gap:10px}
 
-        .header-top { 
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            width: 100%;
-            position: relative;
-        }
-        
-        .header-left { 
-            display: flex; 
-            align-items: center; 
-            position: absolute;
-            left: 0;
-            z-index: 10;
-        }
+/* Tags, Badges, Punkte, Balken */
+.tag{background:var(--bg);border:1px solid var(--border);padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800}
+.badge.up{background:var(--success-soft);color:var(--success)}
+.badge.down{background:var(--danger-soft);color:var(--danger)}
+.badge.neutral{background:var(--border-light);color:var(--text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;background:var(--border)}
+.dot.green{background:var(--success);box-shadow:0 0 6px var(--success)}
+.dot.yellow{background:var(--warning);box-shadow:0 0 6px var(--warning)}
+.dot.orange{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot.red{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.bar-bg{flex:1;height:8px;background:var(--border-light);border-radius:var(--radius-pill);overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:var(--radius-pill);transition:width .7s var(--spring-soft)}
+.bar-fill.success{background:var(--success)}
+.metric-label{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.metric-value{font-size:1.25rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-light)}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row span:first-child{font-size:.95rem;font-weight:600;color:var(--text-secondary)}
+.dashboard-row span:last-child{font-size:1.05rem;font-weight:700}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.82rem;font-weight:700}
+.insight-desc{font-size:.72rem;color:var(--text-secondary);line-height:1.3}
 
-        .back-container { 
-            display: flex; 
-            align-items: center; 
-            gap: 8px; 
-            text-decoration: none; 
-            color: var(--text-primary); 
-        }
-        
-        .back-container span { 
-            font-size: 0.95rem; 
-            font-weight: 700; 
-            line-height: 1;
-        }
+/* Buttons */
+.rec-btn,.submit-btn,.delete-btn{width:100%;border-radius:14px;font-family:inherit;cursor:pointer;transition:transform .35s var(--spring),opacity .2s var(--ease),background .3s var(--ease)}
+.rec-btn{height:50px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:800}
+.rec-btn.done{background:var(--success)}
+.rec-btn:active,.submit-btn:active{transform:scale(.99)}
+.submit-btn{padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.delete-btn{padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;background:var(--border-light);border:1px dashed var(--border);border-radius:12px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary)}
+.fab{transition:transform .4s var(--spring);position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(230,126,34,.4);cursor:pointer;z-index:90;border:none;color:#fff}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px;fill:currentColor}
 
-        .back-btn {
-            display: flex; 
-            align-items: center; 
-            justify-content: center;
-            width: 32px; 
-            height: 32px; 
-            border-radius: 9px;
-            background: var(--surface); 
-            border: 1px solid var(--border);
-            color: var(--text-primary); 
-            box-shadow: var(--shadow);
-            flex-shrink: 0; 
-            font-size: 0.9rem;
-            line-height: 1;
-        }
+/* Formulare */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus,.filter-select:focus{border-color:var(--accent)}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.category-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 6px;color:var(--text-primary);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:600}
+.category-btn.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.apple-switch{position:relative;display:inline-block;width:51px;height:31px}
+.apple-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--apple-switch-bg);transition:background .3s var(--ease);border-radius:34px}
+.slider:before{content:"";position:absolute;height:27px;width:27px;left:2px;bottom:2px;background:#fff;transition:transform .45s var(--spring);border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.apple-switch input:checked+.slider{background:var(--accent)}
+.apple-switch input:checked+.slider:before{transform:translateX(20px)}
 
-        .header-right {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: absolute;
-            right: 0;
-            z-index: 10;
-            width: 32px;
-            height: 32px;
-        }
+/* Sheet (unten auf Mobil, zentriert ab 601px) */
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .45s var(--spring-soft)}
+@keyframes sheet-up{from{transform:translateY(48px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(520px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.sheet-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.sheet-hint{font-size:.72rem;font-weight:600;color:var(--text-secondary);line-height:1.35}
 
-        .cloud-status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: var(--text-secondary);
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .cloud-status-dot.synced { background-color: var(--success); box-shadow: 0 0 6px var(--success); }
-        .cloud-status-dot.loading { background-color: var(--accent); transform: scale(1.1); }
-        .cloud-status-dot.error { background-color: var(--danger); box-shadow: 0 0 8px var(--danger); }
+/* Toast */
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:opacity .3s var(--ease),transform .45s var(--spring);pointer-events:none}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-        .outside-switch-area {
-            display: flex;
-            justify-content: center;
-            margin: 12px auto 4px auto;
-            width: 100%;
-            max-width: 600px;
-            padding: 0 16px;
-        }
+/* Dashboard: Handy untereinander, ab 900px nebeneinander */
+main.dashboard>*{min-width:0}
+@media (min-width:900px){main.dashboard{max-width:1280px;padding:24px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}main.dashboard>*{grid-column:span 6}main.dashboard>.w4{grid-column:span 4}main.dashboard>.w8{grid-column:span 8}main.dashboard>.w12{grid-column:span 12}}
 
-        .apple-switch-container {
-            display: flex; 
-            background: var(--apple-switch-bg); 
-            border-radius: 9px;
-            padding: 2px; 
-            width: 100%; 
-            height: 36px; 
-            flex-shrink: 0;
-        }
-        
-        .apple-switch-btn {
-            flex: 1; 
-            text-align: center; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center;
-            font-size: 0.75rem; 
-            font-weight: 700;
-            border-radius: 7px; 
-            border: none; 
-            background: transparent;
-            color: var(--text-secondary);
-            cursor: pointer; 
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); 
-            height: 100%;
-            line-height: 1;
-        }
-        
-        .apple-switch-btn.active {
-            background: var(--surface);
-            color: var(--text-primary);
-            box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.12), 0px 3px 1px rgba(0, 0, 0, 0.04);
-        }
+/* Gekürzte Liste, Kennzahlen, Leerzustand */
+.more-btn{width:100%;padding:12px;text-transform:uppercase;letter-spacing:.05em}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat-grid>div{background:var(--bg);border-radius:12px;padding:10px;font-weight:800}
+@media (min-width:900px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.empty-state{text-align:center;color:var(--text-secondary);font-size:.85rem;font-weight:600;padding:20px 0}
 
-        .toast-notification {
-            position: fixed;
-            top: calc(env(safe-area-inset-top) + 20px);
-            left: 50%;
-            transform: translateX(-50%) translateY(-20px);
-            background: var(--success);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            opacity: 0;
-            z-index: 1000;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            pointer-events: none;
-        }
-        .toast-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (max-width:420px){.finance-header-title{font-size:.95rem}.finance-header{padding-left:14px;padding-right:14px}}
 
-        main { padding: 16px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-
-        .category-group { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); position: relative; }
-        
-        .category-header {
-            padding: 16px; display: flex; align-items: center; justify-content: space-between;
-            cursor: pointer; user-select: none; transition: background 0.2s;
-        }
-        .category-header:active { background: var(--border-light); }
-
-        .category-title { font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-        .category-icon { width: 28px; height: 28px; background: var(--accent-soft); color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-        
-        .arrow { font-size: 0.8rem; color: var(--text-secondary); transition: transform 0.3s; flex-shrink: 0; }
-        .category-group.open .arrow { transform: rotate(180deg); }
-
-        .category-content { display: none; padding: 0 16px 16px; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-light); padding-top: 16px; }
-        .category-group.open .category-content { display: flex; }
-
-        .bucket-card {
-            background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
-            padding: 14px 16px; display: flex; align-items: center; gap: 14px;
-            cursor: pointer; user-select: none; transition: all 0.2s;
-        }
-        .bucket-card:active { transform: scale(0.99); }
-        .bucket-card.done { opacity: 0.5; background: var(--border-light); }
-
-        .status-circle {
-            width: 22px; height: 22px; border-radius: 6px;
-            border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-            transition: all 0.2s; order: -1;
-        }
-        .done .status-circle { background: var(--success); border-color: var(--success); }
-        .status-circle::after { content: '✓'; color: white; font-size: 13px; font-weight: bold; display: none; }
-        .done .status-circle::after { display: block; }
-
-        .location-name { font-weight: 600; font-size: 0.95rem; flex: 1; word-break: break-word; }
-        .goal-meta-sub { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
-
-        /* Historie Sektion mit Akkordeon pro Zeitstempel */
-        .history-master-container { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
-        .history-master-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 4px; }
-        
-        .history-period-group { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
-        .history-period-header {
-            padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
-            cursor: pointer; user-select: none; font-weight: 700; font-size: 0.85rem; background: var(--surface);
-        }
-        .history-period-header:active { background: var(--border-light); }
-        .history-period-content { display: none; padding: 12px 16px; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-light); background: var(--bg); }
-        .history-period-group.open .history-period-content { display: flex; }
-        .history-period-group.open .history-period-header .arrow { transform: rotate(180deg); }
-
-        /* Floating Action Button (FAB) */
-        .fab {
-            position: fixed; bottom: 24px; right: 24px; width: 60px; height: 60px;
-            background: var(--accent); border-radius: 50%; display: flex; align-items: center;
-            justify-content: center; box-shadow: 0 4px 16px rgba(230, 126, 34, 0.4);
-            cursor: pointer; z-index: 90; border: none; color: white; transition: transform 0.2s;
-        }
-        .fab:active { transform: scale(0.92); }
-        .fab svg { width: 28px; height: 28px; fill: currentColor; }
-
-        /* Modal */
-        .modal {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.4); z-index: 200;
-            display: none; align-items: flex-end; justify-content: center;
-            backdrop-filter: blur(4px);
-        }
-        .modal.active { display: flex; }
-        .modal-content {
-            background: var(--bg); width: 100%; max-height: 88vh;
-            border-top-left-radius: 24px; border-top-right-radius: 24px;
-            padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
-        }
-        @media (min-width: 601px) {
-            .modal { align-items: center; }
-            .modal-content { width: 500px; border-radius: 24px; max-height: 85vh; }
-        }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .modal-title { font-size: 1.1rem; font-weight: 700; }
-        .close-modal {
-            background: var(--border); border: none; width: 30px; height: 30px;
-            border-radius: 50%; cursor: pointer; color: var(--text-primary); font-weight: 700;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
-            display: flex; flex-direction: column; gap: 10px;
-        }
-        .card-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
-        .text-input, .filter-select {
-            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
-            background: var(--bg); color: var(--text-primary); font-size: 16px; font-weight: 600; outline: none;
-        }
-        .text-input:focus, .filter-select:focus { border-color: var(--accent); }
-        
-        .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .category-btn {
-            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-            padding: 10px 6px; color: var(--text-primary); display: flex; flex-direction: column;
-            align-items: center; gap: 4px; cursor: pointer; font-size: 0.78rem; font-weight: 600;
-        }
-        .category-btn.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-
-        .submit-btn {
-            width: 100%; padding: 14px; border-radius: 12px; border: none;
-            background: var(--accent); color: white; font-size: 0.9rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
-        }
-        .delete-btn {
-            width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--danger);
-            background: transparent; color: var(--danger); font-size: 0.9rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; margin-top: 4px;
-        }
+/* Ziele: Zeiträume nebeneinander (Mac) bzw. untereinander (Handy) */
+body{padding-bottom:100px}
+main.dashboard>.category-group{align-self:start}
+@media (min-width:900px){main.dashboard{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}main.dashboard>*{grid-column:auto}main.dashboard>.w12{grid-column:1/-1}}
+.category-content:empty{display:none!important}
+.goal-meta-sub{font-size:.72rem;color:var(--text-secondary);margin-top:2px}
+.cat-label{margin-top:6px}.cat-label:first-child{margin-top:0}
+.timeline{display:flex;flex-direction:column;gap:8px}
+.timeline>.ghost-trigger{font-family:inherit;width:100%}
+.rules{font-size:.9rem;line-height:1.5}.rules ul{margin-left:20px}
+.field-error{font-size:.75rem;font-weight:700;color:var(--danger)}
+.field-error:empty{display:none}
+.text-input.invalid,.text-input.invalid:focus{border-color:var(--danger)}
     </style>
     <script src="api.js"></script>
 </head>
@@ -320,44 +193,26 @@
 
 <div class="toast-notification" id="toast-notice">Erfolgreich gespeichert!</div>
 
-<header>
+<header class="finance-header">
     <div class="header-top">
-        <div class="header-left">
-            <a href="index.html" class="back-container">
-                <div class="back-btn">&larr;</div>
-                <span>Ziele</span>
-            </a>
-        </div>
-        <div class="header-right">
-            <div class="cloud-status-dot" id="cloud-status-dot" title="Cloud-Status"></div>
-        </div>
+        <div class="header-left"><a href="../index.html" class="header-action-btn back-container" aria-label="Zurück"><span class="back-btn">&larr;</span></a></div>
+        <div class="finance-header-title"><span>Ziele</span><div class="cloud-status-dot" id="cloud-status-dot" title="Cloud-Status"></div></div>
+        <div class="header-right"></div>
     </div>
 </header>
 
-<div class="outside-switch-area">
-    <div class="apple-switch-container">
-        <button class="apple-switch-btn active" id="tab-REGELN" onclick="switchTimeframe('REGELN')">Regeln</button>
-        <button class="apple-switch-btn" id="tab-MONAT" onclick="switchTimeframe('MONAT')">Monat</button>
-        <button class="apple-switch-btn" id="tab-JAHR" onclick="switchTimeframe('JAHR')">Jahr</button>
-        <button class="apple-switch-btn" id="tab-DEKADE" onclick="switchTimeframe('DEKADE')">Dekade</button>
-        <button class="apple-switch-btn" id="tab-LEBEN" onclick="switchTimeframe('LEBEN')">Leben</button>
-    </div>
-</div>
+<main id="main-container" class="dashboard"></main>
 
-<main id="main-container">
-    <!-- Inhalte -->
-</main>
-
-<button class="fab" id="main-fab" onclick="openModalForCreate()" aria-label="Ziel erstellen" style="display:none;">
+<button class="fab" id="main-fab" onclick="openModalForCreate()" aria-label="Ziel erstellen">
     <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
 </button>
 
 <!-- Modal -->
-<div id="goal-modal" class="modal" onclick="closeModalOnOutside(event)">
-    <div class="modal-content">
-        <div class="modal-header">
-            <span class="modal-title" id="modal-title-text">Ziel bearbeiten</span>
-            <button class="close-modal" onclick="closeModal()">×</button>
+<div id="goal-modal" class="sheet-overlay" onclick="closeModalOnOutside(event)">
+    <div class="sheet">
+        <div class="sheet-header">
+            <span class="sheet-title" id="modal-title-text">Ziel bearbeiten</span>
+            <button class="sheet-close" onclick="closeModal()">×</button>
         </div>
 
         <div class="card">
@@ -367,7 +222,7 @@
 
         <div class="card">
             <span class="card-title">Zeithorizont</span>
-            <select id="modal-timeframe-select" class="filter-select">
+            <select id="modal-timeframe-select" class="filter-select" onchange="onTimeframeChange()">
                 <option value="MONAT">Monat</option>
                 <option value="JAHR">Jahr</option>
                 <option value="DEKADE">Dekade</option>
@@ -376,8 +231,9 @@
         </div>
 
         <div class="card">
-            <span class="card-title">Zeitstempel / Periode (z.B. 2026, 2026-10, 2020-2030)</span>
-            <input type="text" class="text-input" id="modal-period-text" placeholder="z.B. 2026 oder 2026-10">
+            <span class="card-title">Periode</span>
+            <input type="text" class="text-input" id="modal-period-text" oninput="validatePeriod()">
+            <span class="field-error" id="period-error" role="alert"></span>
         </div>
 
         <div class="card">
@@ -389,7 +245,7 @@
             </div>
         </div>
 
-        <button class="submit-btn" onclick="saveModalGoal()">Speichern</button>
+        <button class="submit-btn" id="modal-save-btn" onclick="saveModalGoal()">Speichern</button>
         <button class="delete-btn" id="modal-delete-btn" style="display:none;" onclick="deleteCurrentModalGoal()">Löschen</button>
     </div>
 </div>
@@ -398,7 +254,11 @@
     const categories = ["KARRIERE", "GESUNDHEIT", "LIFESTYLE"];
     const categoryIcons = { "KARRIERE": "💼", "GESUNDHEIT": "❤️", "LIFESTYLE": "🌟" };
     
-    let activeTimeframe = "REGELN";
+    const timeframes = [["MONAT","Monat","📅"],["JAHR","Jahr","🗓️"],["DEKADE","Dekade","⏳"],["LEBEN","Leben","♾️"]];
+    const wide = window.matchMedia('(min-width: 900px)').matches;
+    const openSections = new Set(wide ? timeframes.map(t => t[0]) : ["MONAT"]);
+    const fullLists = new Set();
+    let autoPeriod = "";
     let globalGoalsData = [];
     let editingGoalId = null;
     let selectedModalCategory = "KARRIERE";
@@ -417,29 +277,36 @@
         dot.className = "cloud-status-dot " + status;
     }
 
-    function switchTimeframe(tf) {
-        activeTimeframe = tf;
-        ['REGELN', 'MONAT', 'JAHR', 'DEKADE', 'LEBEN'].forEach(t => {
-            const btn = document.getElementById(`tab-${t}`);
-            if (btn) btn.classList.toggle('active', t === tf);
-        });
-        
-        const fab = document.getElementById('main-fab');
-        if (fab) {
-            fab.style.display = (tf === 'REGELN') ? 'none' : 'flex';
+    // Periode immer als reiner Text: JJJJ, JJJJ-MM oder JJJJ-JJJJ
+    function normalizePeriod(raw, timeframe) {
+        if (raw === null || raw === undefined) return '';
+        let s = String(raw).trim();
+        if (s.charAt(0) === "'") s = s.slice(1).trim();
+        s = s.replace(/[\u2013\u2014]/g, '-');
+        if (!s) return '';
+        let m = s.match(/^(\d{4})-(\d{1,2})$/);
+        if (m && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + m[2].padStart(2, '0');
+        if (/^\d{4}$/.test(s) || /^\d{4}-\d{4}$/.test(s)) return s;
+        // Falls Google Sheets den Wert als Datum geliefert hat, zurück in Textform bringen
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+            const y = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            if (timeframe === 'MONAT') return `${y}-${mo}`;
+            return `${y}`;
         }
-
-        renderGoals(globalGoalsData);
+        return s;
     }
 
     function normalizeGoal(g, index) {
         if (!g) return null;
+        const tfNorm = (g.timeframe || g.Timeframe || 'MONAT').toUpperCase();
         return {
             id: g.id || g.ID || g._id || `gen_id_${index}_${Math.random().toString(36).substr(2, 6)}`,
             goal_text: g.goal_text || g.Goal_Text || g.GoalText || g.goal || g.Goal || g.text || g.Text || '',
             category: (g.category || g.Category || 'KARRIERE').toUpperCase(),
-            timeframe: (g.timeframe || g.Timeframe || 'MONAT').toUpperCase(),
-            period: g.period || g.Period || g.target_date || g.Target_Date || g.targetDate || g.TargetDate || '',
+            timeframe: tfNorm,
+            period: normalizePeriod(g.period || g.Period || g.target_date || g.Target_Date || g.targetDate || g.TargetDate || '', tfNorm),
             status: g.status === true || g.status === 'true' || g.status === 1 || g.Status === true || g.Status === 'TRUE' || g.Status === 1
         };
     }
@@ -467,195 +334,183 @@
         return '';
     }
 
+    // Liefert den Start einer Periode als Monatsindex (Jahr*12 + Monat 0-11) oder null
+    function getPeriodStartIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.min(+m[1], +m[2]) * 12;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12;
+        return null;
+    }
+
+    // Liefert das Ende einer Periode als Monatsindex (Jahr*12 + Monat 0-11) oder null
+    function getPeriodEndIndex(period) {
+        const p = String(period).trim();
+        let m = p.match(/^(\d{4})-(\d{2})$/);
+        if (m) return (+m[1]) * 12 + (+m[2] - 1);
+        m = p.match(/^(\d{4})-(\d{4})$/);
+        if (m) return Math.max(+m[1], +m[2]) * 12 + 11;
+        m = p.match(/^(\d{4})$/);
+        if (m) return (+m[1]) * 12 + 11;
+        return null;
+    }
+
+    // Periode beginnt erst in der Zukunft
+    function isFuturePeriod(goal) {
+        if (goal.timeframe === 'LEBEN' || !goal.period) return false;
+        const startIdx = getPeriodStartIndex(goal.period);
+        if (startIdx === null) return false;
+        const now = new Date();
+        return startIdx > now.getFullYear() * 12 + now.getMonth();
+    }
+
+    // Aktuell = Periode läuft gerade; Zukunft und Vergangenheit sind getrennt
     function isCurrentPeriod(goal) {
         if (goal.timeframe === 'LEBEN') return true;
-        const currentPeriod = getCurrentPeriodKey(goal.timeframe);
         if (!goal.period) return true;
-        return goal.period.trim() === currentPeriod;
+        const endIdx = getPeriodEndIndex(goal.period);
+        if (endIdx === null) return goal.period.trim() === getCurrentPeriodKey(goal.timeframe);
+        const now = new Date();
+        const nowIdx = now.getFullYear() * 12 + now.getMonth();
+        return endIdx >= nowIdx && !isFuturePeriod(goal);
     }
 
-    function renderGoals(goals) {
-        const container = document.getElementById('main-container');
-        container.innerHTML = "";
+    function goalCard(goal, meta) {
+        return `
+            <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
+                <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
+                <div class="location-name">${escapeHtml(goal.goal_text)}${meta ? `<div class="goal-meta-sub">${escapeHtml(meta)}</div>` : ''}</div>
+            </div>`;
+    }
 
-        if (activeTimeframe === 'REGELN') {
-            container.innerHTML = `
-                <div class="category-group open">
-                    <div class="category-header" style="cursor: default;">
-                        <div class="category-title">
-                            <div class="category-icon">📜</div>
-                            <span>Ziel-Regeln & Prinzipien</span>
-                        </div>
-                    </div>
-                    <div class="category-content" style="display: flex; gap: 12px; font-size: 0.9rem; line-height: 1.5;">
-                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
-                            <strong>Formulierung:</strong><br>
-                            Formuliere dein Ziel so, dass es <strong>spezifisch, messbar, attraktiv, realistisch und terminiert</strong> ist!
-                        </div>
-                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
-                            <strong>Wichtige Ausschlüsse:</strong>
-                            <ul style="margin-left: 20px; margin-top: 6px;">
-                                <li>Keine Wochenziele!</li>
-                                <li>Keine Routinen-Themen in Ziele!</li>
-                                <li>Keine Aufgaben in Zielen!</li>
-                            </ul>
-                        </div>
-                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
-                            <strong>Fokus & Steuerung:</strong>
-                            <ul style="margin-left: 20px; margin-top: 6px;">
-                                <li>Jeden Monat ein Ziel, welches gerade schlecht läuft.</li>
-                                <li>Nur Ziele, die ich 100% steuern kann, messbar und realistisch sind.</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="category-group open">
-                    <div class="category-header" style="cursor: default;">
-                        <div class="category-title">
-                            <div class="category-icon">🗂️</div>
-                            <span>Kategorien & Quoten</span>
-                        </div>
-                    </div>
-                    <div class="category-content" style="display: flex; gap: 12px; font-size: 0.9rem; line-height: 1.5;">
-                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
-                            <strong>Bereiche:</strong>
-                            <ul style="margin-left: 20px; margin-top: 6px;">
-                                <li><strong>Karriere:</strong> (Beruf, Bildung, Finanzen)</li>
-                                <li><strong>Gesundheit:</strong> (Sport, Schlaf, Ernährung)</li>
-                                <li><strong>Lifestyle:</strong> (Reisen, Beziehungen, Spaß)</li>
-                            </ul>
-                        </div>
-                        <div style="background: var(--bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border);">
-                            <strong>Ziel-Quoten (je Kategorie):</strong>
-                            <ul style="margin-left: 20px; margin-top: 6px;">
-                                <li><strong>3 Ziele</strong> je Kat. pro Leben</li>
-                                <li><strong>3 Ziele</strong> je Kat. pro Dekade</li>
-                                <li><strong>2 Ziele</strong> je Kat. pro Jahr</li>
-                                <li><strong>1 Ziel</strong> je Kat. pro Monat</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        // Aktive Ziele rendern
-        categories.forEach(cat => {
-            const catGoals = goals.filter(g => g.timeframe === activeTimeframe && g.category === cat && isCurrentPeriod(g));
-            
-            // Nur bei MONAT: Wenn Kategorie leer ist, komplett ausblenden
-            if (activeTimeframe === 'MONAT' && catGoals.length === 0) {
-                return; 
-            }
-
-            let habitsHtml = '';
-            if (catGoals.length === 0) {
-                habitsHtml = `<div style="font-size: 0.85rem; color: var(--text-secondary); padding: 6px 0;">Keine aktuellen Ziele in dieser Kategorie.</div>`;
-            } else {
-                catGoals.forEach(goal => {
-                    habitsHtml += `
-                        <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
-                            <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
-                            <div class="location-name">
-                                ${escapeHtml(goal.goal_text)}
-                                ${goal.period ? `<div class="goal-meta-sub">Periode: ${goal.period}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-
-            const groupDiv = document.createElement('div');
-            groupDiv.className = "category-group open";
-            groupDiv.innerHTML = `
-                <div class="category-header" onclick="toggleGroup(this)">
-                    <div class="category-title">
-                        <div class="category-icon">${categoryIcons[cat] || '📌'}</div>
-                        <span>${cat}</span>
-                    </div>
+    function section(key, title, icon, content) {
+        return `
+            <div class="category-group ${openSections.has(key) ? 'open' : ''} ${key === 'REGELN' ? 'w12' : ''}">
+                <div class="category-header" onclick="toggleSection('${key}', this)">
+                    <div class="category-title"><div class="category-icon">${icon}</div><span>${title}</span></div>
                     <div class="arrow">▼</div>
                 </div>
-                <div class="category-content">${habitsHtml}</div>
-            `;
-            container.appendChild(groupDiv);
-        });
-
-        // Historie Sektion für den aktiven Zeithorizont einfügen
-        renderHistorySection(goals);
+                <div class="category-content">${content}</div>
+            </div>`;
     }
 
-    function renderHistorySection(goals) {
-        // Nur alte Ziele filtern, die exakt zum aktiven Zeithorizont passen
-        const oldGoals = goals.filter(g => g.timeframe === activeTimeframe && !isCurrentPeriod(g));
-        
-        if (oldGoals.length === 0) return;
-
-        const historyContainer = document.createElement('div');
-        historyContainer.className = 'history-master-container';
-        historyContainer.innerHTML = `<div class="history-master-title">Historie (${activeTimeframe})</div>`;
-
-        // Nach Perioden (Zeitstempeln) gruppieren
-        const periodMap = {};
-        oldGoals.forEach(goal => {
-            const p = goal.period || 'Ohne Periode';
-            if (!periodMap[p]) periodMap[p] = [];
-            periodMap[p].push(goal);
-        });
-
-        // Sortierte Perioden (absteigend)
-        const sortedPeriods = Object.keys(periodMap).sort().reverse();
-
-        sortedPeriods.forEach(period => {
-            const periodGoals = periodMap[period];
-            const periodGroup = document.createElement('div');
-            periodGroup.className = 'history-period-group';
-            
-            let periodGoalsHtml = '';
-            periodGoals.forEach(goal => {
-                periodGoalsHtml += `
-                    <div class="bucket-card ${goal.status ? 'done' : ''}" onclick="openModalForEdit('${goal.id}')">
-                        <div class="status-circle" onclick="event.stopPropagation(); toggleGoalStatusDirect('${goal.id}', ${!goal.status})"></div>
-                        <div class="location-name">
-                            ${escapeHtml(goal.goal_text)}
-                            <div class="goal-meta-sub">${goal.category} &bull; Periode: ${goal.period || 'Unbekannt'}</div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            periodGroup.innerHTML = `
-                <div class="history-period-header" onclick="toggleHistoryPeriod(this)">
-                    <span>${period} (${periodGoals.length} Ziele)</span>
-                    <span class="arrow">▼</span>
-                </div>
-                <div class="history-period-content">${periodGoalsHtml}</div>
-            `;
-            historyContainer.appendChild(periodGroup);
-        });
-
-        document.getElementById('main-container').appendChild(historyContainer);
+    // Alle Ziele der laufenden Periode, ohne Begrenzung
+    function currentHtml(list) {
+        const known = categories.filter(c => list.some(g => g.category === c));
+        const other = [...new Set(list.map(g => g.category))].filter(c => !categories.includes(c));
+        return known.concat(other).map(cat =>
+            `<div class="sub-label cat-label">${categoryIcons[cat] || '📌'} ${escapeHtml(cat)}</div>` +
+            list.filter(g => g.category === cat).map(g => goalCard(g)).join('')
+        ).join('');
     }
 
-    function toggleHistoryPeriod(header) {
-        header.parentElement.classList.toggle('open');
+    // Zukunft und Vergangenheit in einer Liste: neueste oben, älteste unten
+    function timelineHtml(tf, list) {
+        if (!list.length) return '';
+        const key = 'TIME_' + tf;
+        const start = g => getPeriodStartIndex(g.period) ?? -1;
+        list.sort((a, b) => start(b) - start(a));
+        const full = fullLists.has(key);
+        const cards = (full ? list : list.slice(0, 5))
+            .map(g => goalCard(g, `${g.period} · ${g.category}`)).join('');
+        const more = list.length > 5
+            ? `<button class="rec-btn more-btn" onclick="toggleFullList('${key}')">${full ? 'Weniger anzeigen' : `Alle ${list.length} anzeigen`}</button>`
+            : '';
+        const open = openSections.has(key);
+        return `
+            <div class="timeline">
+                <button class="ghost-trigger" onclick="toggleSection('${key}'); renderGoals(globalGoalsData)">Zeitachse ${open ? '▲' : '▼'}</button>
+                ${open ? cards + more : ''}
+            </div>`;
     }
 
-    function toggleGroup(header) {
-        header.parentElement.classList.toggle('open');
+    const rulesHtml = `
+        <div class="rules insight-card">
+            <div class="sub-label">Bereiche</div>
+            <ul>
+                <li><strong>Karriere:</strong> Beruf, Bildung, Finanzen</li>
+                <li><strong>Gesundheit:</strong> Sport, Schlaf, Ernährung</li>
+                <li><strong>Lifestyle:</strong> Reisen, Beziehungen, Spaß</li>
+            </ul>
+            <div class="sub-label cat-label">Formulierung</div>
+            <p>Formuliere dein Ziel so, dass es <strong>spezifisch, messbar, attraktiv, realistisch und terminiert</strong> ist!</p>
+            <div class="sub-label cat-label">Ausschlüsse</div>
+            <ul>
+                <li>Keine Wochenziele!</li>
+                <li>Keine Routinen-Themen in Ziele!</li>
+                <li>Keine Aufgaben in Zielen!</li>
+            </ul>
+            <div class="sub-label cat-label">Fokus &amp; Steuerung</div>
+            <ul>
+                <li>Jeden Monat ein Ziel, welches gerade schlecht läuft.</li>
+                <li>Nur Ziele, die ich 100% steuern kann, messbar und realistisch sind.</li>
+            </ul>
+        </div>`;
+
+    function renderGoals(goals) {
+        const html = timeframes.map(([tf, title, icon]) => {
+            const all = goals.filter(g => g.timeframe === tf);
+            return section(tf, title, icon,
+                currentHtml(all.filter(g => isCurrentPeriod(g))) +
+                timelineHtml(tf, all.filter(g => !isCurrentPeriod(g))));
+        }).join('');
+        document.getElementById('main-container').innerHTML = html + section('REGELN', 'Regeln', '📜', rulesHtml);
+    }
+
+    function toggleSection(key, header) {
+        openSections.has(key) ? openSections.delete(key) : openSections.add(key);
+        if (header) header.parentElement.classList.toggle('open');
+    }
+
+    function toggleFullList(key) {
+        fullLists.has(key) ? fullLists.delete(key) : fullLists.add(key);
+        renderGoals(globalGoalsData);
+    }
+
+    // Prüft die Periode passend zum Zeithorizont, leerer Rückgabewert = ok
+    function periodError(raw, tf) {
+        const p = raw.trim().replace(/[\u2013\u2014]/g, '-');
+        if (!p) return '';
+        const month = /^\d{4}-(0?[1-9]|1[0-2])$/.test(p);
+        const year = /^\d{4}$/.test(p);
+        const range = /^\d{4}-\d{4}$/.test(p) && +p.slice(0, 4) < +p.slice(5);
+        if (tf === 'MONAT') return month ? '' : 'Falsches Format. Bitte JJJJ-MM, z.B. 2026-12.';
+        if (tf === 'JAHR') return year ? '' : 'Falsches Format. Bitte JJJJ, z.B. 2027.';
+        if (tf === 'DEKADE') return range ? '' : 'Falsches Format. Bitte JJJJ-JJJJ, z.B. 2020-2030.';
+        return (year || range) ? '' : 'Falsches Format. Bitte JJJJ, JJJJ-JJJJ oder leer lassen.';
+    }
+
+    function validatePeriod() {
+        const input = document.getElementById('modal-period-text');
+        const error = periodError(input.value, document.getElementById('modal-timeframe-select').value);
+        document.getElementById('period-error').textContent = error;
+        input.classList.toggle('invalid', !!error);
+        document.getElementById('modal-save-btn').disabled = !!error;
+        return !error;
+    }
+
+    function onTimeframeChange() {
+        const tf = document.getElementById('modal-timeframe-select').value;
+        const input = document.getElementById('modal-period-text');
+        if (!input.value.trim() || input.value === autoPeriod) input.value = autoPeriod = getCurrentPeriodKey(tf);
+        input.placeholder = { MONAT: 'JJJJ-MM', JAHR: 'JJJJ', DEKADE: 'JJJJ-JJJJ', LEBEN: 'optional' }[tf];
+        validatePeriod();
     }
 
     function openModalForCreate() {
         editingGoalId = null;
         document.getElementById('modal-title-text').innerText = "Neues Ziel erstellen";
         document.getElementById('modal-goal-text').value = "";
-        const defaultTf = (activeTimeframe === 'REGELN') ? 'MONAT' : activeTimeframe;
-        document.getElementById('modal-timeframe-select').value = defaultTf;
-        document.getElementById('modal-period-text').value = getCurrentPeriodKey(defaultTf);
+        document.getElementById('modal-timeframe-select').value = 'MONAT';
+        document.getElementById('modal-period-text').value = "";
+        autoPeriod = "";
+        onTimeframeChange();
         document.getElementById('modal-delete-btn').style.display = 'none';
         selectModalCategory('KARRIERE', document.querySelector('.category-btn'));
-        document.getElementById('goal-modal').classList.add('active');
+        document.getElementById('goal-modal').classList.add('open');
     }
 
     function openModalForEdit(id) {
@@ -668,6 +523,8 @@
         document.getElementById('modal-timeframe-select').value = goal.timeframe;
         document.getElementById('modal-period-text').value = goal.period || getCurrentPeriodKey(goal.timeframe);
         document.getElementById('modal-delete-btn').style.display = 'block';
+        autoPeriod = "";
+        onTimeframeChange();
 
         const catBtns = document.querySelectorAll('.category-btn');
         catBtns.forEach(btn => {
@@ -676,11 +533,11 @@
             }
         });
 
-        document.getElementById('goal-modal').classList.add('active');
+        document.getElementById('goal-modal').classList.add('open');
     }
 
     function closeModal() {
-        document.getElementById('goal-modal').classList.remove('active');
+        document.getElementById('goal-modal').classList.remove('open');
         editingGoalId = null;
     }
 
@@ -708,17 +565,20 @@
     function saveModalGoal() {
         const text = document.getElementById('modal-goal-text').value.trim();
         const tf = document.getElementById('modal-timeframe-select').value;
-        const period = document.getElementById('modal-period-text').value.trim() || getCurrentPeriodKey(tf);
+        const period = normalizePeriod(document.getElementById('modal-period-text').value, tf) || getCurrentPeriodKey(tf);
         if (!text) {
             alert('Bitte gib einen Text ein.');
             return;
         }
 
+        if (!validatePeriod()) return;
+
         setCloudStatus("loading");
         closeModal();
 
         const saveData = () => {
-            return addGoal(tf, selectedModalCategory, text, period);
+            // Führendes ' zwingt Google Sheets, den Wert als Text zu speichern (nicht als Datum)
+            return addGoal(tf, selectedModalCategory, text, "'" + period);
         };
 
         if (editingGoalId) {
@@ -755,7 +615,10 @@
         return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    window.onload = loadData;
+    // Sofort rendern (Regeln brauchen keine Daten) und Daten ohne Warten auf onload laden
+    renderGoals(globalGoalsData);
+    document.body.classList.add('loaded');
+    loadData();
 </script>
 </body>
 </html>
