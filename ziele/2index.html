@@ -183,6 +183,13 @@ main.dashboard>.category-group{align-self:start}
 .timeline{display:flex;flex-direction:column;gap:8px}
 .timeline>.ghost-trigger{font-family:inherit;width:100%}
 .rules{font-size:.9rem;line-height:1.5}.rules ul{margin-left:20px}
+.stat-row{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:10px;font-size:.85rem;font-weight:700}
+.stat-row>span:last-child{text-align:right}
+.month-chart{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.month-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.68rem;font-weight:700;color:var(--text-secondary)}
+.month-bar{width:100%;height:56px;display:flex;align-items:flex-end;background:var(--border-light);border-radius:6px;overflow:hidden}
+.month-bar i{width:100%;background:var(--accent)}
+.month-bar.none{background:transparent;border:1px dashed var(--border)}
 .field-error{font-size:.75rem;font-weight:700;color:var(--danger)}
 .field-error:empty{display:none}
 .text-input.invalid,.text-input.invalid:focus{border-color:var(--danger)}
@@ -387,7 +394,7 @@ main.dashboard>.category-group{align-self:start}
 
     function section(key, title, icon, content) {
         return `
-            <div class="category-group ${openSections.has(key) ? 'open' : ''} ${key === 'REGELN' ? 'w12' : ''}">
+            <div class="category-group ${openSections.has(key) ? 'open' : ''} ${key === 'REGELN' || key === 'STATS' ? 'w12' : ''}">
                 <div class="category-header" onclick="toggleSection('${key}', this)">
                     <div class="category-title"><div class="category-icon">${icon}</div><span>${title}</span></div>
                     <div class="arrow">▼</div>
@@ -426,6 +433,47 @@ main.dashboard>.category-group{align-self:start}
             </div>`;
     }
 
+    // Stats: nur Monatsziele aus abgeschlossenen Monaten
+    function statsHtml(goals) {
+        const now = new Date();
+        const nowIdx = now.getFullYear() * 12 + now.getMonth();
+        const past = goals.filter(g => {
+            const end = getPeriodEndIndex(g.period);
+            return g.timeframe === 'MONAT' && end !== null && end < nowIdx;
+        });
+        if (!past.length) return '';
+        const done = list => list.filter(g => g.status).length;
+        const share = list => list.length ? Math.round(done(list) / list.length * 100) : 0;
+
+        const bars = categories.map(cat => {
+            const list = past.filter(g => g.category === cat);
+            return `
+                <div class="stat-row">
+                    <span>${categoryIcons[cat]} ${cat.charAt(0) + cat.slice(1).toLowerCase()}</span>
+                    <div class="bar-bg"><div class="bar-fill" style="width:${share(list)}%"></div></div>
+                    <span>${done(list)}/${list.length}</span>
+                </div>`;
+        }).join('');
+
+        const months = Array.from({ length: 12 }, (_, i) => {
+            const idx = nowIdx - 12 + i;
+            const list = past.filter(g => getPeriodStartIndex(g.period) === idx);
+            const label = `${idx % 12 + 1}/${Math.floor(idx / 12)}: ${list.length ? `${done(list)} von ${list.length}` : 'keine Ziele'}`;
+            return `
+                <div class="month-col" title="${label}" aria-label="${label}">
+                    <div class="month-bar ${list.length ? '' : 'none'}"><i style="height:${share(list)}%"></i></div>
+                    <span>${idx % 12 + 1}</span>
+                </div>`;
+        }).join('');
+
+        return `
+            <div class="metric-label">Monatsziele erreicht</div>
+            <div class="metric-value">${done(past)} von ${past.length} (${share(past)} %)</div>
+            ${bars}
+            <div class="metric-label cat-label">Letzte 12 Monate</div>
+            <div class="month-chart">${months}</div>`;
+    }
+
     const rulesHtml = `
         <div class="rules insight-card">
             <div class="sub-label">Bereiche</div>
@@ -456,7 +504,9 @@ main.dashboard>.category-group{align-self:start}
                 currentHtml(all.filter(g => isCurrentPeriod(g))) +
                 timelineHtml(tf, all.filter(g => !isCurrentPeriod(g))));
         }).join('');
-        document.getElementById('main-container').innerHTML = html + section('REGELN', 'Regeln', '📜', rulesHtml);
+        document.getElementById('main-container').innerHTML = html +
+            section('STATS', 'Stats', '📊', statsHtml(goals) || '<div class="empty-state">Stats erscheinen nach dem ersten abgeschlossenen Monat.</div>') +
+            section('REGELN', 'Regeln', '📜', rulesHtml);
     }
 
     function toggleSection(key, header) {
