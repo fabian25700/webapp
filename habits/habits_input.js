@@ -25,11 +25,11 @@ const ROUTINE_CONFIG = {
             "6:30 ohne Snooze Bett verlassen"
         ],
         krank: [
-            "nichts essen nach 19:30",
-            "21:00 im Bett",
+            "nichts essen nach 20:00",
+            "21:30 im Bett",
             "Magnesium nehmen",
             "Handy Schlafmodus + anderer Raum",
-            "6:30 ohne Snooze Bett verlassen"
+            "7:00 ohne Snooze Bett verlassen"
         ]
     },
     "Morgenroutine": {
@@ -68,7 +68,6 @@ const ROUTINE_CONFIG = {
         ],
         krank: [
             "Wasser trinken",
-            "Medizin nehmen",
             "Zähne putzen",
             "duschen / Gesicht waschen",
             "Stoisches Kapitel",
@@ -89,7 +88,7 @@ const ROUTINE_CONFIG = {
             "Sporteinheit, siehe Hub"
         ],
         krank: [
-            "recovery, siehe Hub"
+            "Recovery, siehe Hub"
         ]
     },
     "Gesundheitsroutine": {
@@ -97,11 +96,13 @@ const ROUTINE_CONFIG = {
         home: [
             "nichts essen vor 8:00",
             "Tabletten genommen",
+            "an Gesundheit arbeiten",
             "Creatin genommen"
         ],
         sally: [
             "nichts essen vor 8 Uhr",
             "Creatin genommen",
+            "an Gesundheit arbeiten",
             "Tabletten genommen"
         ],
         reise: [
@@ -111,7 +112,7 @@ const ROUTINE_CONFIG = {
         krank: [
             "nichts essen vor 8 Uhr",
             "Medizin nehmen",
-            "Nasen dusche (wenn Nase zu)"
+            "Nasen dusche (wenn verschleimt)"
         ]
     },
     "Fokusroutine": {
@@ -120,15 +121,15 @@ const ROUTINE_CONFIG = {
             "To-Do’s heute leer",
             "bis 14:00 Uhr nicht stören an",
             "an Wohnung arbeiten (putzen / einrichten)",
-            "an Freizeit To-Do’s arbeiten",
-            "an Gesundheit arbeiten"
+            "an Gastspiel arbeiten",
+            "2x Pomodoro"
         ],
         sally: [
             "To-Do’s heute leer",
-            "bis 13:00 Uhr nicht stören an",
+            "bis 14:00 Uhr nicht stören an",
             "an Gastspiel arbeiten",
             "an Hub/App arbeiten",
-            "15 Minuten lesen"
+            "2x Pomodoro"
         ],
         reise: [
             "Reise-Excel aktualisieren",
@@ -179,7 +180,6 @@ const ROUTINE_CONFIG = {
             "Finanzen und Habits anschauen",
             "Wecker stellen",
             "Wasser parat",
-            "Medizin nehmen",
             "Lüften und Rollladen",
             "Zähne putzen",
             "warm duschen / Gesicht waschen"
