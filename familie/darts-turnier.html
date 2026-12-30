@@ -116,14 +116,15 @@ function stats(){
 
 function draw(){
   const p=[...S.players].sort(()=>Math.random()-.5);
-  const n=p.length+(p.length%2?0:1),rounds=[];
+  const even=p.length%2===0,n=p.length-(even?1:0),rounds=[];
   for(let r=0;r<n;r++){
     const games=[];
     for(let k=1;k<=(n-1)/2;k++){
       let i=(r+k)%n,j=(r-k+n)%n;
       if((j-i+n)%n>(n-1)/2)[i,j]=[j,i];
-      if(p[i]&&p[j])games.push({a:p[i],b:p[j],round:0,visits:[]});
+      games.push({a:p[i],b:p[j],round:0,visits:[]});
     }
+    if(even){const[a,b]=r%2?[n,r]:[r,n];games.push({a:p[a],b:p[b],round:0,visits:[]})}
     rounds.push(games);
   }
   rounds.sort(()=>Math.random()-.5);
