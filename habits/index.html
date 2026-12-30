@@ -372,6 +372,16 @@
         }
         .close-routine-trigger:active { background: var(--border); }
 
+        /* Handy: Spalten aufgelöst, alles untereinander in Originalreihenfolge */
+        .routine-column { display: contents; }
+
+        /* Laptop: zwei unabhängige Spalten */
+        @media (min-width: 769px) {
+            main { max-width: 960px; }
+            #active-routines-container { flex-direction: row; align-items: flex-start; }
+            .routine-column { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
+        }
+
         @media (max-width: 420px) {
             .finance-header-title { font-size: 0.95rem; }
             .finance-header { padding-left: 14px; padding-right: 14px; }
@@ -443,7 +453,7 @@
 <div id="routine-templates" style="display: none;"></div>
 
 <script>
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzw1NpWIed4aIsSvvcvAqdulpkZTSnWxFAcbssW_R_CcMNsa6hohTwMkNyfhL66GsNBdg/exec";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5467EwOUD0i8-SCXF8Wp6Ha1ZdMtsVMwI8iVy_JYDFVY3uu3X7MzAUa-j3gG0G67AzQ/exec";
     
     const TARGET_RATIO = 0.8;
     const habitState = {};
@@ -481,16 +491,19 @@
         }
     }
 
-    // Schlafroutine-Tag wechselt um 12:00 Uhr Ortszeit statt um Mitternacht
-    function getSleepDayKey() {
+    // Schlafroutine: 0-18 Uhr zählt zum selben Tag, ab 18 Uhr zum Folgetag.
+    // Alle anderen Routinen: 0-24 Uhr selber Tag.
+    function getRoutineDate(routineName) {
         const d = new Date();
-        d.setHours(d.getHours() - 12);
-        return d.toDateString();
+        if (routineName === "Schlafroutine" && d.getHours() >= 18) {
+            d.setDate(d.getDate() + 1);
+        }
+        return d;
     }
 
     function checkMidnightReset() {
         const todayStr = new Date().toDateString();
-        const sleepDayStr = getSleepDayKey();
+        const sleepDayStr = getRoutineDate("Schlafroutine").toDateString();
         const sleepPrefix = `${routineNamesOrdered.indexOf("Schlafroutine")}-`;
         const savedDate = localStorage.getItem('routine_date');
         const savedSleepDate = localStorage.getItem('routine_sleep_date');
@@ -557,7 +570,9 @@
 
     function buildDOMFromTemplates() {
         const activeContainer = document.getElementById('active-routines-container');
-        activeContainer.innerHTML = '';
+        activeContainer.innerHTML = '<div class="routine-column"></div><div class="routine-column"></div>';
+        const columns = activeContainer.querySelectorAll('.routine-column');
+        let visibleIdx = 0;
         
         const savedStates = getSavedStates();
         const isMobile = window.innerWidth <= 768;
@@ -612,8 +627,9 @@
 
             const displayName = (routineName === "Gesundheitsroutine" && isMobile) ? "Gesundheitsr." : routineName;
 
-            activeContainer.innerHTML += `
-                <div class="category-group" data-routine="${routineName}" id="routine-block-${routineName}">
+            const position = visibleIdx++;
+            columns[position % 2].insertAdjacentHTML('beforeend', `
+                <div class="category-group" data-routine="${routineName}" id="routine-block-${routineName}" style="order: ${position};">
                     <div class="category-header" onclick="toggleGroup(this)">
                         <div class="category-title">
                             <div class="category-icon">${config.icon}</div>
@@ -629,7 +645,7 @@
                     </div>
                     <div class="category-content">${habitsHtml}</div>
                 </div>
-            `;
+            `);
         });
     }
 
@@ -729,7 +745,11 @@
         const targetGroup = header.parentElement;
         const isOpen = targetGroup.classList.contains('open');
         
-        document.querySelectorAll('.category-group').forEach(group => {
+        const isDesktop = window.matchMedia('(min-width: 769px)').matches;
+        const column = targetGroup.closest('.routine-column');
+        const scope = (isDesktop && column) ? column : document;
+
+        scope.querySelectorAll('.category-group').forEach(group => {
             if(group.getAttribute('data-routine') !== 'TwoDayRule') {
                 group.classList.remove('open');
             }
@@ -765,6 +785,13 @@
     }
 
     function toggleHabit(routineName, habitId, card) {
+        // Seite war beim Tageswechsel (0 bzw. 18 Uhr) noch offen: erst zurücksetzen
+        if (localStorage.getItem('routine_date') !== new Date().toDateString() ||
+            localStorage.getItem('routine_sleep_date') !== getRoutineDate("Schlafroutine").toDateString()) {
+            checkMidnightReset();
+            applyGlobalModeToDOM();
+            updateTrackerDots();
+        }
         const isDone = card.classList.toggle('done');
         const currentData = getSavedStates();
         currentData[habitId] = isDone;
@@ -799,7 +826,7 @@
         const dateObj = new Date(y, m - 1, d);
 
         const isDone = (dateStr) => {
-            if (dateStr === formatDateToString(new Date()) && routineName !== "TwoDayRule") {
+            if (dateStr === formatDateToString(getRoutineDate(routineName)) && routineName !== "TwoDayRule") {
                 if (isRoutineApproved(routineName)) return true;
             }
             const item = historyArray.find(h => h.datum === dateStr);
@@ -821,7 +848,7 @@
             return 'gelb';
         }
 
-        const isToday = (targetDateStr === formatDateToString(new Date()));
+        const isToday = (targetDateStr === formatDateToString(getRoutineDate(routineName)));
         if (isToday) {
             return 'orange';
         }
@@ -830,10 +857,9 @@
     }
 
     function updateGlobalProgress() {
-        const todayStr = formatDateToString(new Date());
-        const todayData = Array.isArray(globalHistoryArray) ? globalHistoryArray.find(item => item.datum === todayStr) : null;
-
         routineNamesOrdered.forEach(routineName => {
+            const dayStr = formatDateToString(getRoutineDate(routineName));
+            const todayData = Array.isArray(globalHistoryArray) ? globalHistoryArray.find(item => item.datum === dayStr) : null;
             const group = document.getElementById(`routine-block-${routineName}`);
             if (!group) return;
 
@@ -894,7 +920,8 @@
         routineNamesOrdered.forEach(r => {
             if (todayData && todayData.routinen) {
                 const cloudState = (todayData.routinen[r] || "").toLowerCase();
-                todayData.routinen[r] = (cloudState === "ja" || isRoutineApproved(r)) ? "ja" : "nein";
+                const countsToday = formatDateToString(getRoutineDate(r)) === todayStr;
+                todayData.routinen[r] = (cloudState === "ja" || (countsToday && isRoutineApproved(r))) ? "ja" : "nein";
             }
         });
 
@@ -934,17 +961,17 @@
     }
 
     function updateTrackerDots() {
-        const today = new Date();
-        const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-        const ereyesterday = new Date(); ereyesterday.setDate(today.getDate() - 2);
-
-        const todayStr = formatDateToString(today);
-        const yesterdayStr = formatDateToString(yesterday);
-        const ereyesterdayStr = formatDateToString(ereyesterday);
-
         const allKeysWithTdr = [...routineNamesOrdered, "TwoDayRule"];
 
         allKeysWithTdr.forEach(routineName => {
+            const today = getRoutineDate(routineName);
+            const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+            const ereyesterday = new Date(today); ereyesterday.setDate(today.getDate() - 2);
+
+            const todayStr = formatDateToString(today);
+            const yesterdayStr = formatDateToString(yesterday);
+            const ereyesterdayStr = formatDateToString(ereyesterday);
+
             const heuteDot = document.getElementById(`dot-${routineName}-heute`);
             if (heuteDot) {
                 const color = calculateAmpelColor(todayStr, globalHistoryArray, routineName);
@@ -1068,6 +1095,7 @@
         const formBody = new URLSearchParams();
         formBody.append('routine', routineName);
         formBody.append('status', statusString);
+        formBody.append('datum', formatDateToString(getRoutineDate(routineName)));
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
