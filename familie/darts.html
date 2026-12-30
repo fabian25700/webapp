@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Darts</title>
+<style>
+:root{--accent:#e67e22;--soft:rgba(230,126,34,.1);--ok:#27ae60;--bad:#e74c3c;--bg:#f0f2f5;--surface:#fff;--text:#1e293b;--sub:#64748b;--border:#e2e8f0;--switch:#e3e3e6;--spring:cubic-bezier(.22,1.36,.36,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text:#f1f5f9;--sub:#94a3b8;--border:#2d3f55;--switch:#1c1c1e}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text);touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button,.back{cursor:pointer;border:1px solid var(--border);background:var(--bg);border-radius:12px;font-weight:700;padding:8px 10px;transition:transform .2s var(--spring)}
+button:active{transform:scale(.96)}button:disabled{opacity:.35}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+header{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--border)}
+h1{font-size:1rem;font-weight:800}
+header>*:not(h1){background:var(--surface);min-width:56px;height:32px;padding:0 10px;border-radius:9px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:.82rem}
+h2{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}
+main{max-width:980px;margin:0 auto;padding:12px 12px 100px;display:grid;gap:12px;align-items:start}
+@media(min-width:740px){main.two{grid-template-columns:1fr 1fr}}
+main.one{max-width:600px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px;min-width:0}
+.switch{display:flex;background:var(--switch);border-radius:9px;padding:2px}
+.switch button{flex:1;border:0;background:none;border-radius:7px;padding:7px}
+.switch button.on{background:var(--surface);color:var(--text);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=text]{flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--bg);font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.sub{font-size:.75rem;color:var(--sub)}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.p{border:2px solid var(--border);border-radius:14px;padding:6px;text-align:center;font-weight:700;font-size:.85rem}
+.p.act{border-color:var(--accent);background:var(--soft)}
+.p b{display:block;font-size:2rem;line-height:1.1;color:var(--accent)}
+.darts{display:grid;grid-template-columns:repeat(3,1fr) 1.2fr;gap:6px;text-align:center}
+.darts span{border:1px dashed var(--border);border-radius:10px;padding:7px 0;font-weight:800}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pad.cr{grid-template-columns:repeat(3,1fr)}
+.pad button{height:44px;padding:0;font-size:1.05rem}
+.msg{text-align:center;font-weight:800}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}
+.win{text-align:center;animation:pop .9s var(--spring) both}
+.win b{font-size:2.4rem;color:var(--accent)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--bg);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}
+#next{display:block;width:100%;max-width:600px;margin:auto;height:52px;border:0;background:var(--accent);color:#fff;font-weight:800}
+i.c{position:fixed;top:-12px;width:8px;height:14px;z-index:20;pointer-events:none;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header><a class="back" href="../familie.html" aria-label="Zurück">‹</a><h1>Darts</h1><button id="new">Neu</button></header>
+<main id="app"></main>
+<footer><button id="next">Weiter</button></footer>
+<script>
+const KEY='familieDarts',$=s=>document.querySelector(s),T=[20,19,18,17,16,15,25];
+let S={view:'setup',mode:'cricket',score:301,dout:false,shuffle:false,names:['Beate','Michael','Niclas','Fabian','Sally','Zingsi','Yvonne'],sel:['Beate','Michael','Niclas','Fabian','Sally'],players:[],visits:[],draft:[],edit:null};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+let mult=1,all=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const label=d=>!d[0]?'0':d[0]==50?'Bull':['','','D','T'][d[1]]+d[0];
+
+/* Alles wird aus den Darts neu berechnet, Korrekturen zählen nie doppelt */
+function replay(visits){
+  const x01=S.mode==='x01';
+  const P=S.players.map(n=>({n,rest:S.score,marks:{},score:0,darts:0,pts:0,hw:0,hf:0,tries:0,co:0,turns:0}));
+  const log=[];let win=null;
+  for(let i=0;i<visits.length&&win===null;i++){
+    const p=i%P.length,x=P[p],start=x.rest,v={p,darts:visits[i],pts:0,bust:false};
+    let used=0;
+    for(const [n,m] of visits[i]){
+      const val=n*m;used++;
+      if(x01){
+        if(S.dout?(x.rest===50||(x.rest<=40&&x.rest%2===0)):(x.rest===25||x.rest===50||(x.rest<=60&&(x.rest<=20||(x.rest<=40&&x.rest%2===0)||x.rest%3===0))))x.tries++;
+        x.rest-=val;
+        if(x.rest<0||(S.dout&&(x.rest===1||(x.rest===0&&m!==2&&n!==50)))){v.bust=true;break}
+        if(x.rest===0){win=p;break}
+      }else if(n){
+        const t=n===50?25:n,hits=n===50?2:m,have=x.marks[t]||0;
+        x.marks[t]=Math.min(3,have+hits);
+        const open=P.some(o=>o!==x&&(o.marks[t]||0)<3);
+        const extra=open?Math.max(0,have+hits-3):0;
+        x.score+=extra*t;
+        v.pts+=Math.min(3,have+hits)-have+extra;
+        if(T.every(k=>x.marks[k]===3)&&P.every(o=>x.score>=o.score)){win=p;break}
+      }
+    }
+    if(x01){
+      if(v.bust)x.rest=start;
+      v.pts=start-x.rest;x.hw=Math.max(x.hw,v.pts);
+      if(win===p){x.co++;x.hf=v.pts}
+    }else x.hw=Math.max(x.hw,v.pts);
+    x.pts+=v.pts;x.turns++;x.darts+=v.bust?3:used;
+    v.fin=win===p;v.done=v.bust||v.fin||visits[i].length>=3;v.rest=x01?x.rest:x.score;
+    log.push(v);
+  }
+  return{P,log,win};
+}
+function current(){
+  const i=S.edit??S.visits.length,before=replay(S.visits.slice(0,i));
+  const locked=S.edit===null&&before.win!==null;
+  const now=locked?before:replay([...S.visits.slice(0,i),S.draft]);
+  return{i,p:i%S.players.length,locked,now,v:locked?{pts:0}:now.log.at(-1)};
+}
+
+function statTable(P){
+  const rows=S.mode==='x01'?[
+    ['Rest',x=>x.rest],['Ø 3 Darts',x=>x.darts?(x.pts/x.darts*3).toFixed(1):'–'],['Höchster Wurf',x=>x.hw],['Höchstes Finish',x=>x.hf||'–'],['Darts',x=>x.darts],['Checkout',x=>x.tries?Math.round(x.co/x.tries*100)+' %':'–']
+  ]:[
+    ['Punkte',x=>x.score],['Marks je Runde',x=>x.turns?(x.pts/x.turns).toFixed(2):'–'],['Beste Aufnahme',x=>x.hw],['Darts',x=>x.darts]
+  ];
+  return`<div class="scroll"><table><tr><th></th>${P.map(x=>`<th>${esc(x.n)}</th>`).join('')}</tr>${rows.map(([t,f])=>`<tr><td class="sub">${t}</td>${P.map(x=>`<td>${f(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+
+function render(){
+  const app=$('#app'),btn=$('#next');let h='',text='Weiter',off=false,two=false;
+  $('#new').style.visibility=S.view==='setup'?'hidden':'visible';
+  if(S.view==='setup'){
+    const sw=(a,list,cur)=>`<div class="switch">${list.map(([v,t])=>`<button data-a="${a}" data-v="${v}" class="${cur==v?'on':''}">${t}</button>`).join('')}</div>`;
+    const flag=(a,t)=>`<button data-a="${a}" class="${S[a]?'on':''}">${t}: ${S[a]?'an':'aus'}</button>`;
+    h=`<div class="card"><h2>Spielmodus</h2>${sw('mode',[['cricket','Cricket'],['x01','X01']],S.mode)}${S.mode==='x01'?sw('score',[[301,'301'],[501,'501']],S.score)+flag('dout','Double Out'):''}</div>
+    <div class="card"><h2>Spieler</h2><div class="two-col">${S.names.map((n,k)=>`<button data-a="pl" data-v="${k}" class="${S.sel.includes(n)?'on':''}">${esc(n)}</button>`).join('')}</div><div class="row"><input type="text" id="name" placeholder="Neuer Name"><button data-a="add">Hinzufügen</button></div>${flag('shuffle','Reihenfolge auslosen')}</div>`;
+    text='Spiel starten';off=!S.sel.length;
+  }else if(S.view==='game'){
+    two=true;
+    const{i,p,locked,now,v}=current(),x01=S.mode==='x01';
+    const active=locked?-1:p;
+    const board=x01?`<div class="scores">${now.P.map((x,k)=>`<div class="p ${k===active?'act':''}">${esc(x.n)}<b>${x.rest}</b><span class="sub">Ø ${x.darts?(x.pts/x.darts*3).toFixed(1):'–'}</span></div>`).join('')}</div>`
+      :`<div class="scroll"><table><tr><th></th>${now.P.map((x,k)=>`<th style="${k===active?'background:var(--soft)':''}">${esc(x.n)}<br><b style="color:var(--accent);font-size:1.2rem">${x.score}</b></th>`).join('')}</tr>${T.map(t=>`<tr><th>${t===25?'Bull':t}</th>${now.P.map((x,k)=>`<td style="font-size:1.1rem;font-weight:800;${k===active?'background:var(--soft)':''}">${['','/','X','⦻'][x.marks[t]||0]}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    const msg=locked?`${esc(now.P[now.win].n)} hat gewonnen`:v.bust?'<span style="color:var(--bad)">Überworfen</span>':v.fin?'<span style="color:var(--ok)">Gewonnen!</span>':S.edit!==null?`Korrektur ${i+1}: ${esc(S.players[p])}`:`${esc(S.players[p])} wirft`;
+    const dis=locked||v.done?'disabled':'';
+    const key=(n,t)=>`<button data-a="dart" data-v="${n}" ${dis}>${t}</button>`;
+    const nums=x01?Array.from({length:20},(_,k)=>k+1):[20,19,18,17,16,15];
+    const log=now.log.slice(0,S.visits.length).map((x,k)=>[x,k]).reverse();
+    h=`<div class="card">${board}<div class="msg">${msg}</div><div class="darts">${[0,1,2].map(k=>`<span>${S.draft[k]?label(S.draft[k]):'–'}</span>`).join('')}<span>= ${v.pts}</span></div><div class="two-col"><button data-a="mult" data-v="2" class="${mult==2?'on':''}">Double</button><button data-a="mult" data-v="3" class="${mult==3?'on':''}">Triple</button></div><div class="pad ${x01?'':'cr'}">${nums.map(n=>key(n,n)).join('')}${key(25,25)}${key(50,'Bull')}${key(0,'Daneben')}<button data-a="back" aria-label="Letzten Dart löschen">⌫</button></div></div>
+    <div class="card"><h2>Aufnahmen (antippen zum Ändern)</h2>${(all?log:log.slice(0,5)).map(([x,k])=>`<button class="row" data-a="edit" data-v="${k}"><span>${k+1}. ${esc(S.players[x.p])}<br><span class="sub">${S.visits[k].map(label).join(' / ')}${x.done?'':' ⚠ unvollständig'}</span></span><span>${x.bust?'Überworfen':x.pts+(x01?' → '+x.rest:' Marks')}</span></button>`).join('')||'<div class="sub">Noch keine Würfe.</div>'}${log.length>5?`<button data-a="all">${all?'Weniger':'Alle '+log.length+' Aufnahmen'}</button>`:''}${S.edit!==null?'<button data-a="cancel">Korrektur abbrechen</button>':''}</div>`;
+    off=!locked&&!v.done;
+    if(S.edit!==null)text='Korrektur speichern';else if(locked)text='Zum Ergebnis';
+  }else{
+    const g=replay(S.visits);
+    h=`<div class="card win"><div style="font-size:3.5rem">🏆</div><b>${esc(g.P[g.win].n)}</b>hat gewonnen</div><div class="card"><h2>Statistik</h2>${statTable(g.P)}<button data-a="fix">Würfe korrigieren</button></div>`;
+    text='Revanche';
+  }
+  app.className=two?'two':'one';app.innerHTML=h;btn.textContent=text;btn.disabled=off;
+}
+function go(view){S.view=view;save();render();scrollTo(0,0)}
+function start(players){S.players=players;S.visits=[];S.draft=[];S.edit=null;mult=1;all=false;go('game')}
+function confetti(){for(let k=0;k<100;k++){const c=document.createElement('i');c.className='c';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 85% 55%);animation-delay:${Math.random()*1.5}s`;document.body.append(c);setTimeout(()=>c.remove(),5000)}}
+function next(){
+  if($('#next').disabled)return;
+  if(S.view==='setup'){const p=S.names.filter(n=>S.sel.includes(n));if(S.shuffle)p.sort(()=>Math.random()-.5);return start(p)}
+  if(S.view==='result')return start([...S.players.slice(1),S.players[0]]);
+  const{i,locked,v}=current();
+  if(locked)return go('result');
+  if(!v.done)return;
+  const visits=[...S.visits];visits[i]=S.draft;
+  const used=replay(visits).log.length,lost=visits.length-used;
+  if(lost&&!confirm(`Das Spiel endet dadurch früher. ${lost} spätere Aufnahme(n) löschen?`))return;
+  S.visits=visits.slice(0,used);S.draft=[];S.edit=null;mult=1;
+  const g=replay(S.visits);
+  if(g.win!==null){go('result');return confetti()}
+  if(!g.log.at(-1).done)S.draft=S.visits.pop();
+  go('game');
+}
+const act={
+  mode:v=>S.mode=v,score:v=>S.score=+v,dout:()=>S.dout=!S.dout,shuffle:()=>S.shuffle=!S.shuffle,
+  pl:v=>{const n=S.names[v];S.sel=S.sel.includes(n)?S.sel.filter(x=>x!==n):[...S.sel,n]},
+  add:()=>{const n=$('#name').value.trim();if(n&&!S.names.includes(n)){S.names.push(n);S.sel.push(n)}},
+  mult:v=>mult=mult===+v?1:+v,
+  dart:v=>{const n=+v,m=!n||n===25||n===50?1:mult;if(!current().v.done)S.draft=[...S.draft,[n,m]];mult=1},
+  back:()=>{if(!S.draft.length&&S.edit===null&&S.visits.length)S.draft=[...S.visits.pop()];S.draft=S.draft.slice(0,-1);mult=1},
+  edit:v=>{S.edit=+v;S.draft=[];mult=1;scrollTo(0,0)},
+  cancel:()=>{S.edit=null;S.draft=[]},
+  all:()=>all=!all,
+  fix:()=>S.view='game'
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act[b.dataset.a](b.dataset.v);save();render()});
+$('#next').onclick=next;
+$('#new').onclick=()=>{if(S.view==='result'||!S.visits.length||confirm('Laufendes Spiel verwerfen?')){S.visits=[];S.draft=[];S.edit=null;go('setup')}};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!['INPUT','BUTTON','A'].includes(e.target.tagName)){e.preventDefault();next()}});
+render();
+</script>
+</body>
+</html>
