@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Silvester Darts</title>
+<style>
+:root{--accent:#e67e22;--soft:rgba(230,126,34,.12);--ok:#27ae60;--bad:#e74c3c;--bg:#f0f2f5;--surface:#fff;--text:#1e293b;--sub:#64748b;--border:#e2e8f0;--spring:cubic-bezier(.22,1.36,.36,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text:#f1f5f9;--sub:#94a3b8;--border:#2d3f55}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text);touch-action:manipulation}
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px}
+h1{font-size:1rem;font-weight:800}h2{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}
+main{max-width:1040px;margin:0 auto;padding:0 12px 90px;display:grid;gap:10px;align-items:start}
+@media(min-width:740px){main.two{grid-template-columns:1fr 1fr}}
+main.one{max-width:620px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--border);background:var(--bg);border-radius:12px;font-weight:700;padding:8px 10px;transition:transform .2s var(--spring)}
+button:active{transform:scale(.95)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.35;cursor:default}
+input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);font-size:16px}
+footer{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--bg)}
+#next{display:block;width:100%;max-width:600px;margin:auto;height:52px;background:var(--accent);border:0;color:#fff;font-size:1rem;font-weight:800}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%}
+.sub{font-size:.75rem;color:var(--sub)}
+.scores,.darts,.mult{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p{border:2px solid var(--border);border-radius:14px;padding:6px;text-align:center;font-weight:700}
+.p.act{border-color:var(--accent);background:var(--soft)}
+.p b{display:block;font-size:2.6rem;line-height:1.1;color:var(--accent)}
+.darts{grid-template-columns:repeat(3,1fr) 1.2fr;text-align:center}
+.darts span{border:1px dashed var(--border);border-radius:10px;padding:8px 0;font-weight:800}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pad button{height:46px;font-size:1.05rem;padding:0}
+.msg{text-align:center;font-weight:800;min-height:1.2em}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th,td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--sub);font-size:.68rem}
+td:nth-child(2),th:nth-child(2){text-align:left;font-weight:700}
+.scroll{overflow-x:auto}
+.win{text-align:center;padding:24px 12px;animation:pop 1s var(--spring) both}
+.win div{font-size:4rem}.win b{font-size:2.6rem;color:var(--accent);display:block}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.draw>*{animation:pop .5s var(--spring) both}
+i.c{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+#print{display:none}
+@media print{
+@page{size:A4;margin:10mm}
+:root{--text:#000;--sub:#444;--border:#ccc;--bg:#fff}
+header,main,footer,i.c{display:none!important}
+#print{display:block;font-size:9pt}
+#print h1{font-size:18pt}#print h2{margin:10px 0 4px}
+#print table{font-size:9pt}#print th,#print td{padding:3px 2px}
+#print .res{columns:2;font-size:8.5pt;line-height:1.6}
+}
+</style>
+</head>
+<body>
+<header><h1>🎯 Silvester Darts</h1><button id="menu">Menü</button></header>
+<main id="app"></main>
+<footer><button id="next">Weiter</button></footer>
+<div id="print"></div>
+<script>
+const KEY='silvesterDarts',$=s=>document.querySelector(s);
+const fresh=()=>({view:'start',date:'2026-12-31',players:['Zingsi','Beate','Michael','Sally','Yvonne','Niclas','Fabian'],matches:[],cur:0,draft:[],edit:null,tie:{}});
+let S=fresh(),mult=1,allGames=false,allVisits=false,animate=false;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speichern geht nicht. Bitte im Menü ein Backup laden.')}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const ONE=new Set([25,50]);for(let n=1;n<=20;n++)[1,2,3].forEach(m=>ONE.add(n*m));
+const val=d=>d[0]*d[1];
+const label=d=>!d[0]?'0':d[0]==50?'Bull':['','','D','T'][d[1]]+d[0];
+
+/* Alles wird aus den geworfenen Darts neu berechnet, dadurch zählen Korrekturen nie doppelt */
+function visit(start,darts){
+  let r=start,tries=0,used=0;
+  for(const d of darts){
+    if(ONE.has(r))tries++;
+    used++;r-=val(d);
+    if(r<=0)break;
+  }
+  const bust=r<0,fin=r===0;
+  return{start,tries,fin,bust,rest:bust?start:r,pts:bust?0:start-r,n:bust?3:used,done:bust||fin||darts.length>=3};
+}
+function replay(visits){
+  const rest=[301,301],log=[];let win=null;
+  for(let i=0;i<visits.length&&win===null;i++){
+    const p=i%2,v=visit(rest[p],visits[i]);
+    v.p=p;v.darts=visits[i];rest[p]=v.rest;log.push(v);
+    if(v.fin)win=p;
+  }
+  return{rest,log,win,turn:log.length%2};
+}
+const result=m=>replay(m.visits);
+const nextOpen=()=>S.matches.findIndex(m=>result(m).win===null);
+
+function stats(){
+  const T={};
+  S.players.forEach(n=>T[n]={n,sp:0,s:0,l:0,f:0,a:0,pkt:0,hw:0,hf:0,darts:0,pts:0,tries:0,co:0});
+  S.matches.forEach(m=>{
+    const g=result(m),who=[m.a,m.b];
+    g.log.forEach(v=>{const x=T[who[v.p]];x.darts+=v.n;x.pts+=v.pts;x.tries+=v.tries;x.hw=Math.max(x.hw,v.pts);if(v.fin){x.co++;x.hf=Math.max(x.hf,v.pts)}});
+    if(g.win===null)return;
+    who.forEach((n,p)=>{const x=T[n];x.sp++;x.f+=301-g.rest[p];x.a+=301-g.rest[1-p];if(g.win===p){x.s++;x.pkt+=3}else x.l++});
+  });
+  const list=Object.values(T),key=x=>[x.pkt,x.f-x.a,x.f].join();
+  list.forEach(x=>{
+    x.group=list.filter(y=>key(y)===key(x)).map(y=>y.n);
+    x.direct=S.matches.filter(m=>{const g=result(m);return g.win!==null&&x.group.includes(m.a)&&x.group.includes(m.b)&&[m.a,m.b][g.win]===x.n}).length;
+  });
+  return list.sort((x,y)=>y.pkt-x.pkt||(y.f-y.a)-(x.f-x.a)||y.f-x.f||y.direct-x.direct||(S.tie[y.n]||0)-(S.tie[x.n]||0));
+}
+
+function draw(){
+  const p=[...S.players].sort(()=>Math.random()-.5);
+  const n=p.length+(p.length%2?0:1),rounds=[];
+  for(let r=0;r<n;r++){
+    const games=[];
+    for(let k=1;k<=(n-1)/2;k++){
+      let i=(r+k)%n,j=(r-k+n)%n;
+      if((j-i+n)%n>(n-1)/2)[i,j]=[j,i];
+      if(p[i]&&p[j])games.push({a:p[i],b:p[j],round:0,visits:[]});
+    }
+    rounds.push(games);
+  }
+  rounds.sort(()=>Math.random()-.5);
+  S.matches=[];
+  rounds.filter(g=>g.length).forEach((games,r)=>{
+    while(games.length){
+      const last=S.matches.at(-1),over=g=>last?[g.a,g.b].filter(x=>x===last.a||x===last.b).length:0;
+      games.sort((x,y)=>over(x)-over(y));
+      const g=games.shift();g.round=r+1;S.matches.push(g);
+    }
+  });
+  S.tie={};animate=true;
+}
+
+const table=()=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Sp</th><th>S</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr>${stats().map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td>${x.s}</td><td>${x.l}</td><td>${x.f}:${x.a}</td><td>${x.f>x.a?'+':''}${x.f-x.a}</td><td><b>${x.pkt}</b></td></tr>`).join('')}</table></div>`;
+const statTable=()=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Ø 3 Darts</th><th>Höchster Wurf</th><th>Höchstes Finish</th><th>Darts</th><th>Checkout</th></tr>${stats().map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.darts?(x.pts/x.darts*3).toFixed(1):'–'}</td><td>${x.hw||'–'}</td><td>${x.hf||'–'}</td><td>${x.darts}</td><td>${x.tries?Math.round(x.co/x.tries*100)+' % ('+x.co+'/'+x.tries+')':'–'}</td></tr>`).join('')}</table></div>`;
+const gameRow=(m,i)=>{const g=result(m);return`<button class="row" data-a="open" data-v="${i}" ${!m.visits.length&&i!==nextOpen()?'disabled':''}><span><span class="sub">${i+1}. Spieltag ${m.round}</span><br>${g.win===0?'🏆 ':''}${esc(m.a)} – ${esc(m.b)}${g.win===1?' 🏆':''}</span><span>${g.win===null?(m.visits.length?'läuft':'offen'):(301-g.rest[0])+':'+(301-g.rest[1])}</span></button>`};
+
+function current(){
+  const m=S.matches[S.cur],i=S.edit??m.visits.length,before=replay(m.visits.slice(0,i));
+  const p=i%2;
+  return{m,i,p,before,v:visit(before.rest[p],S.draft),locked:S.edit===null&&before.win!==null};
+}
+
+function render(){
+  const app=$('#app'),btn=$('#next');let h='',text='Weiter',off=false,two=true;
+  if(S.view==='start'){
+    two=false;
+    h=`<div class="card"><h2>Datum</h2><input type="date" id="date" value="${esc(S.date)}"><h2>Teilnehmer (einer pro Zeile)</h2><textarea id="names" rows="8">${esc(S.players.join('\n'))}</textarea><div class="sub">301, ohne Double-Out. Jeder gegen jeden, Sieg 3 Punkte. Der Erstgenannte beginnt.</div></div>`;
+    text='Bestätigen und auslosen';
+  }else if(S.view==='plan'){
+    const nx=nextOpen(),from=Math.max(0,Math.min((nx<0?S.matches.length:nx)-1,S.matches.length-5));
+    const list=S.matches.map((m,i)=>[m,i]).slice(allGames?0:from,allGames?undefined:from+5);
+    h=`<div class="card ${animate?'draw':''}"><h2>Spielplan</h2>${list.map(([m,i])=>gameRow(m,i)).join('')}<button data-a="games">${allGames?'Weniger':'Alle '+S.matches.length+' Spiele'}</button>${S.matches.some(m=>m.visits.length)?'':'<button data-a="redraw">Neu auslosen</button>'}</div><div class="card"><h2>Tabelle</h2>${table()}</div>`;
+    animate=false;
+    text=nx<0?'Zur Siegerehrung':`Spiel ${nx+1}: ${S.matches[nx].a} – ${S.matches[nx].b}`;
+  }else if(S.view==='game'){
+    const{m,i,p,before,v,locked}=current(),g=result(m),who=[m.a,m.b];
+      const card=k=>`<div class="p ${k===p&&!locked?'act':''}">${esc(who[k])}${k===0?' •':''}<b>${k===p&&!locked?(v.bust?v.start:v.rest):before.rest[k]}</b></div>`;
+    const msg=locked?`${esc(who[g.win])} hat gewonnen`:v.bust?'<span style="color:var(--bad)">Überworfen</span>':v.fin?'<span style="color:var(--ok)">Checkout!</span>':S.edit!==null?`Korrektur Aufnahme ${i+1}: ${esc(who[p])}`:`${esc(who[p])} wirft`;
+    const key=(n,t,extra='')=>`<button data-a="dart" data-v="${n}" ${locked||v.done?'disabled':''} ${extra}>${t}</button>`;
+    const log=g.log.map((x,k)=>[x,k]).reverse();
+    h=`<div class="card"><div class="sub">Spiel ${S.cur+1} von ${S.matches.length}</div><div class="scores">${card(0)}${card(1)}</div><div class="msg">${msg}</div><div class="darts">${[0,1,2].map(k=>`<span>${S.draft[k]?label(S.draft[k]):'–'}</span>`).join('')}<span>= ${v.pts}</span></div><div class="mult"><button data-a="mult" data-v="2" class="${mult==2?'on':''}">Double</button><button data-a="mult" data-v="3" class="${mult==3?'on':''}">Triple</button></div><div class="pad">${Array.from({length:20},(_,k)=>key(k+1,k+1)).join('')}${key(25,25)}${key(50,'Bull')}${key(0,'Daneben','style="grid-column:span 2"')}<button data-a="back" aria-label="Zurück">⌫</button></div></div>
+    <div class="card"><h2>Aufnahmen (antippen zum Ändern)</h2>${(allVisits?log:log.slice(0,5)).map(([x,k])=>`<button class="row" data-a="edit" data-v="${k}"><span>${k+1}. ${esc(who[x.p])}<br><span class="sub">${x.darts.map(label).join(' · ')}${x.done?'':' ⚠ unvollständig'}</span></span><span>${x.bust?'Überworfen':x.pts} → ${x.rest}</span></button>`).join('')||'<div class="sub">Noch keine Würfe.</div>'}${log.length>5?`<button data-a="visits">${allVisits?'Weniger':'Alle '+log.length+' Aufnahmen'}</button>`:''}${S.edit!==null?'<button data-a="cancel">Korrektur abbrechen</button>':''}<button data-a="plan">Spielplan und Tabelle</button></div>`;
+    off=!locked&&!v.done;
+    if(S.edit!==null)text='Korrektur speichern';else if(locked)text='Zum Ergebnis';
+  }else if(S.view==='result'){
+    const m=S.matches[S.cur],g=result(m);
+    h=`<div class="card win"><div>🎯</div><b>${esc([m.a,m.b][g.win])}</b>${esc(m.a)} ${301-g.rest[0]} : ${301-g.rest[1]} ${esc(m.b)}<button data-a="open" data-v="${S.cur}">Würfe korrigieren</button></div><div class="card"><h2>Tabelle</h2>${table()}</div>`;
+    text=nextOpen()<0?'Zur Siegerehrung':'Nächstes Spiel';
+  }else{
+    const list=stats(),ties=list.filter(x=>x.group.length>1&&list.filter(y=>x.group.includes(y.n)&&y.direct===x.direct).length>1);
+    const open=ties.some(x=>x.group.some(n=>n!==x.n&&list.find(y=>y.n===n).direct===x.direct&&(S.tie[n]||0)===(S.tie[x.n]||0)));
+    two=false;
+    h=(ties.length?`<div class="card"><h2>Stechen: Summe aus 3 Darts</h2>${ties.map(x=>`<label class="row">${esc(x.n)}<input style="width:110px" type="number" inputmode="numeric" data-tie="${esc(x.n)}" value="${S.tie[x.n]??''}"></label>`).join('')}</div>`:'')+(open?'':`<div class="card win"><div>🏆</div><b>${esc(list[0].n)}</b>Turniersieger ${new Date(S.date).getFullYear()}</div>`)+`<div class="card"><h2>Endtabelle</h2>${table()}</div><div class="card"><h2>Statistiken</h2>${statTable()}</div><div class="card"><button data-a="pdf">Als PDF speichern (1 Seite)</button><button data-a="plan">Spiele ansehen und korrigieren</button></div>`;
+    text='Zum Spielplan';off=open;
+  }
+  if(S.view==='menu'){
+    two=false;text='Zurück zum Turnier';off=false;
+    h=`<div class="card"><h2>Menü</h2><button data-a="export">Backup herunterladen</button><label class="sub">Backup einlesen<input type="file" id="file" accept=".json"></label><button data-a="reset" style="color:var(--bad)">Turnier löschen und neu starten</button></div>`;
+  }
+  app.className=two?'two':'one';app.innerHTML=h;btn.textContent=text;btn.disabled=off;
+}
+
+function go(view){S.view=view;save();render();scrollTo(0,0);if(view==='end')confetti()}
+function openGame(i){if(i!==S.cur||S.edit!==null){S.draft=[];S.edit=null}S.cur=i;mult=1;allVisits=false;go('game')}
+function confetti(){for(let k=0;k<120;k++){const c=document.createElement('i');c.className='c';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 85% 55%);animation-delay:${Math.random()*2}s`;document.body.append(c);setTimeout(()=>c.remove(),5500)}}
+
+function next(){
+  if($('#next').disabled)return;
+  if(S.view==='menu')return go(S.back);
+  if(S.view==='start'){
+    const names=[...new Set($('#names').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+    if(names.length<3)return alert('Mindestens 3 Teilnehmer');
+    S.players=names;S.date=$('#date').value||S.date;draw();return go('plan');
+  }
+  if(S.view==='plan'){const n=nextOpen();return n<0?go('end'):openGame(n)}
+  if(S.view==='result'){const n=nextOpen();return n<0?go('end'):openGame(n)}
+  if(S.view==='end')return go('plan');
+  const{m,i,v,locked}=current();
+  if(locked)return go('result');
+  if(!v.done)return;
+  const visits=[...m.visits];visits[i]=S.draft;
+  const used=replay(visits).log.length,lost=visits.length-used;
+  if(lost&&!confirm(`Durch die Änderung endet das Spiel früher. ${lost} spätere Aufnahme(n) löschen?`))return;
+  m.visits=visits.slice(0,used);S.draft=[];S.edit=null;mult=1;S.tie={};
+  const g=result(m);if(g.win!==null)return go('result');
+  if(g.log.length&&!g.log.at(-1).done)S.draft=m.visits.pop();
+  go('game');
+}
+
+const act={
+  mult:v=>{mult=mult===+v?1:+v},
+  dart:v=>{
+    const n=+v;let m=mult;
+    if(n===0||n===50)m=1;
+    if(n===25&&m>1)m=1;
+    if(!current().v.done)S.draft=[...S.draft,[n,m]];
+    mult=1;
+  },
+  back:()=>{
+    const{m}=current();
+    if(!S.draft.length&&S.edit===null&&m.visits.length){S.draft=[...m.visits.pop()];S.tie={}}
+    S.draft=S.draft.slice(0,-1);mult=1;
+  },
+  edit:v=>{S.edit=+v;S.draft=[];mult=1;scrollTo(0,0)},
+  cancel:()=>{S.edit=null;S.draft=[]},
+  games:()=>{allGames=!allGames},
+  visits:()=>{allVisits=!allVisits}
+};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(a==='open')return openGame(+v);
+  if(a==='plan'){if(S.edit!==null){S.draft=[];S.edit=null}return go('plan')}
+  if(a==='redraw'){draw();return go('plan')}
+  if(a==='pdf'){$('#print').innerHTML=`<h1>Silvester Darts ${new Date(S.date).toLocaleDateString('de-DE')}</h1><h2>Sieger: ${esc(stats()[0].n)} 🏆</h2><h2>Endtabelle</h2>${table()}<h2>Statistiken</h2>${statTable()}<h2>Ergebnisse</h2><div class="res">${S.matches.map((m,i)=>{const g=result(m);return`<div>${i+1}. ${esc(m.a)} – ${esc(m.b)} <b>${301-g.rest[0]}:${301-g.rest[1]}</b></div>`}).join('')}</div>`;return print()}
+  if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='darts-backup.json';l.click();return}
+  if(a==='reset'){if(confirm('Wirklich alles löschen?')){S=fresh();go('start')}return}
+  act[a](v);save();render();
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.tie){S.tie[e.target.dataset.tie]=+e.target.value;save();render()}
+  if(e.target.id==='file'){e.target.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.matches))throw 0;S=d;go(S.back||'plan')}).catch(()=>alert('Das ist kein gültiges Backup.'))}
+});
+$('#next').onclick=next;
+$('#menu').onclick=()=>{if(S.view!=='menu'){if(S.view==='start')S.players=$('#names').value.split('\n').filter(Boolean);S.back=S.view;go('menu')}};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!['TEXTAREA','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();next()}});
+render();
+</script>
+</body>
+</html>
