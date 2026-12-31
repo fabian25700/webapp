@@ -64,8 +64,8 @@ header,main,footer,i.c{display:none!important}
 <footer><button id="next">Weiter</button></footer>
 <div id="print"></div>
 <script>
-const KEY='silvesterDarts',$=s=>document.querySelector(s);
-const fresh=()=>({view:'start',date:'2026-12-31',players:['Zingsi','Beate','Michael','Sally','Yvonne','Niclas','Fabian'],matches:[],cur:0,draft:[],edit:null,tie:{}});
+const KEY='silvesterDartsGruppen',$=s=>document.querySelector(s);
+const fresh=()=>({view:'start',date:'2026-12-31',players:['Zingsi','Beate','Michael','Sally','Yvonne','Niclas','Fabian'],groups:[],matches:[],cur:0,draft:[],edit:null,tie:{}});
 let S=fresh(),mult=1,allGames=false,allVisits=false,animate=false;
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speichern geht nicht. Bitte im Menü ein Backup laden.')}};
@@ -97,10 +97,10 @@ function replay(visits){
 const result=m=>replay(m.visits);
 const nextOpen=()=>S.matches.findIndex(m=>result(m).win===null);
 
-function stats(){
+function stats(names,matches){
   const T={};
-  S.players.forEach(n=>T[n]={n,sp:0,s:0,l:0,f:0,a:0,pkt:0,hw:0,hf:0,darts:0,pts:0,tries:0,co:0});
-  S.matches.forEach(m=>{
+  names.forEach(n=>T[n]={n,sp:0,s:0,l:0,f:0,a:0,pkt:0,hw:0,hf:0,darts:0,pts:0,tries:0,co:0});
+  matches.forEach(m=>{
     const g=result(m),who=[m.a,m.b];
     g.log.forEach(v=>{const x=T[who[v.p]];x.darts+=v.n;x.pts+=v.pts;x.tries+=v.tries;x.hw=Math.max(x.hw,v.pts);if(v.fin){x.co++;x.hf=Math.max(x.hf,v.pts)}});
     if(g.win===null)return;
@@ -109,39 +109,91 @@ function stats(){
   const list=Object.values(T),key=x=>[x.pkt,x.f-x.a,x.f].join();
   list.forEach(x=>{
     x.group=list.filter(y=>key(y)===key(x)).map(y=>y.n);
-    x.direct=S.matches.filter(m=>{const g=result(m);return g.win!==null&&x.group.includes(m.a)&&x.group.includes(m.b)&&[m.a,m.b][g.win]===x.n}).length;
+    x.direct=matches.filter(m=>{const g=result(m);return g.win!==null&&x.group.includes(m.a)&&x.group.includes(m.b)&&[m.a,m.b][g.win]===x.n}).length;
   });
   return list.sort((x,y)=>y.pkt-x.pkt||(y.f-y.a)-(x.f-x.a)||y.f-x.f||y.direct-x.direct||(S.tie[y.n]||0)-(S.tie[x.n]||0));
 }
 
-function draw(){
-  const p=[...S.players].sort(()=>Math.random()-.5);
+/* Gruppenphase und K.-o.-Runde */
+const KO={HF1:'Halbfinale 1',HF2:'Halbfinale 2',F:'Finale'},GR=['A','B'];
+const won=m=>{const w=result(m).win;return w===null?null:[m.a,m.b][w]};
+const koGet=k=>S.matches.find(m=>m.ko===k);
+const groupGames=i=>S.matches.filter(m=>m.g===i);
+const groupRank=i=>stats(S.groups[i],groupGames(i));
+/* Stechen nur, wenn Gleichstand die Plätze 1 oder 2 betrifft */
+function ties(i){
+  if(groupGames(i).some(m=>!won(m)))return{list:[],open:false};
+  const r=groupRank(i),same=(x,y)=>x.group.includes(y.n)&&x.direct===y.direct;
+  const list=r.filter(x=>r.some((y,k)=>k<2&&same(x,y))&&r.filter(y=>same(x,y)).length>1);
+  const open=list.some(x=>S.tie[x.n]===undefined||list.some(y=>y!==x&&same(x,y)&&S.tie[y.n]===S.tie[x.n]));
+  return{list,open};
+}
+function pair(k){
+  if(k==='F'){const a=koGet('HF1'),b=koGet('HF2');return a&&b&&won(a)&&won(b)?[won(a),won(b)]:null}
+  if([0,1].some(i=>groupGames(i).some(m=>!won(m))||ties(i).open))return null;
+  const A=groupRank(0),B=groupRank(1);
+  return k==='HF1'?[A[0].n,B[1].n]:[B[0].n,A[1].n];
+}
+/* legt Halbfinale und Finale an; Rückgabe: Anzahl verworfener, schon bespielter K.-o.-Spiele */
+function sync(){
+  let lost=0;
+  for(const k in KO){
+    const p=pair(k);if(!p)continue;
+    const i=S.matches.findIndex(m=>m.ko===k),game={a:p[0],b:p[1],ko:k,visits:[]};
+    if(i<0)S.matches.push(game);
+    else if(S.matches[i].a!==p[0]||S.matches[i].b!==p[1]){if(S.matches[i].visits.length)lost++;S.matches[i]=game}
+  }
+  return lost;
+}
+function syncOk(){
+  const old=[...S.matches],lost=sync();
+  if(lost&&!confirm(`Durch die Änderung gibt es neue Paarungen. ${lost} bereits bespielte(s) K.-o.-Spiel(e) löschen?`)){S.matches=old;return false}
+  return true;
+}
+const done=()=>{const f=koGet('F');return!!(f&&won(f)&&nextOpen()<0)};
+function ranking(){
+  const lvl={},place={};
+  S.matches.forEach(m=>{const w=won(m);if(!m.ko||!w)return;const l=w===m.a?m.b:m.a;if(m.ko==='F'){lvl[w]=3;lvl[l]=2}else if(!lvl[l])lvl[l]=1});
+  S.groups.forEach((g,i)=>groupRank(i).forEach((x,k)=>place[x.n]=k));
+  return stats(S.players,S.matches).sort((x,y)=>(lvl[y.n]||0)-(lvl[x.n]||0)||place[x.n]-place[y.n]);
+}
+
+function roundRobin(p){
   const even=p.length%2===0,n=p.length-(even?1:0),rounds=[];
   for(let r=0;r<n;r++){
     const games=[];
     for(let k=1;k<=(n-1)/2;k++){
       let i=(r+k)%n,j=(r-k+n)%n;
       if((j-i+n)%n>(n-1)/2)[i,j]=[j,i];
-      games.push({a:p[i],b:p[j],round:0,visits:[]});
+      games.push({a:p[i],b:p[j],visits:[]});
     }
-    if(even){const[a,b]=r%2?[n,r]:[r,n];games.push({a:p[a],b:p[b],round:0,visits:[]})}
-    rounds.push(games);
+    if(even){const[a,b]=r%2?[n,r]:[r,n];games.push({a:p[a],b:p[b],visits:[]})}
+    if(games.length)rounds.push(games);
   }
-  rounds.sort(()=>Math.random()-.5);
+  return rounds.sort(()=>Math.random()-.5);
+}
+function draw(){
+  const p=[...S.players].sort(()=>Math.random()-.5),half=Math.ceil(p.length/2);
+  S.groups=[p.slice(0,half),p.slice(half)];
+  const R=S.groups.map(roundRobin);
   S.matches=[];
-  rounds.filter(g=>g.length).forEach((games,r)=>{
+  for(let r=0;r<Math.max(R[0].length,R[1].length);r++){
+    const games=[0,1].flatMap(g=>(R[g][r]||[]).map(m=>({...m,g,round:r+1})));
     while(games.length){
       const last=S.matches.at(-1),over=g=>last?[g.a,g.b].filter(x=>x===last.a||x===last.b).length:0;
       games.sort((x,y)=>over(x)-over(y));
-      const g=games.shift();g.round=r+1;S.matches.push(g);
+      S.matches.push(games.shift());
     }
-  });
+  }
   S.tie={};animate=true;
 }
 
-const table=()=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Sp</th><th>S</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr>${stats().map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td>${x.s}</td><td>${x.l}</td><td>${x.f}:${x.a}</td><td>${x.f>x.a?'+':''}${x.f-x.a}</td><td><b>${x.pkt}</b></td></tr>`).join('')}</table></div>`;
-const statTable=()=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Ø 3 Darts</th><th>Höchster Wurf</th><th>Höchstes Finish</th><th>Darts</th><th>Checkout</th></tr>${stats().map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.darts?(x.pts/x.darts*3).toFixed(1):'–'}</td><td>${x.hw||'–'}</td><td>${x.hf||'–'}</td><td>${x.darts}</td><td>${x.tries?Math.round(x.co/x.tries*100)+' % ('+x.co+'/'+x.tries+')':'–'}</td></tr>`).join('')}</table></div>`;
-const gameRow=(m,i)=>{const g=result(m);return`<button class="row" data-a="open" data-v="${i}" ${!m.visits.length&&i!==nextOpen()?'disabled':''}><span><span class="sub">${i+1}. Spieltag ${m.round}</span><br>${g.win===0?'🏆 ':''}${esc(m.a)} – ${esc(m.b)}${g.win===1?' 🏆':''}</span><span>${g.win===null?(m.visits.length?'läuft':'offen'):(301-g.rest[0])+':'+(301-g.rest[1])}</span></button>`};
+const table=list=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Sp</th><th>S</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr>${list.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td>${x.s}</td><td>${x.l}</td><td>${x.f}:${x.a}</td><td>${x.f>x.a?'+':''}${x.f-x.a}</td><td><b>${x.pkt}</b></td></tr>`).join('')}</table></div>`;
+const groupTables=()=>S.groups.map((g,i)=>`<h2>Gruppe ${GR[i]}</h2>${table(groupRank(i))}`).join('');
+const tieInputs=()=>{const l=[0,1].flatMap(i=>ties(i).list);return l.length?`<h2>Stechen: Summe aus 3 Darts</h2>${l.map(x=>`<label class="row">${esc(x.n)}<input style="width:110px" type="number" inputmode="numeric" data-tie="${esc(x.n)}" value="${S.tie[x.n]??''}"></label>`).join('')}`:''};
+const statTable=()=>`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Ø 3 Darts</th><th>Höchster Wurf</th><th>Höchstes Finish</th><th>Darts</th><th>Checkout</th></tr>${ranking().map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.darts?(x.pts/x.darts*3).toFixed(1):'–'}</td><td>${x.hw||'–'}</td><td>${x.hf||'–'}</td><td>${x.darts}</td><td>${x.tries?Math.round(x.co/x.tries*100)+' % ('+x.co+'/'+x.tries+')':'–'}</td></tr>`).join('')}</table></div>`;
+const gameName=m=>m.ko?KO[m.ko]:`Gruppe ${GR[m.g]} · Spieltag ${m.round}`;
+const gameRow=(m,i)=>{const g=result(m);return`<button class="row" data-a="open" data-v="${i}" ${!m.visits.length&&i!==nextOpen()?'disabled':''}><span><span class="sub">${i+1}. ${gameName(m)}</span><br>${g.win===0?'🏆 ':''}${esc(m.a)} – ${esc(m.b)}${g.win===1?' 🏆':''}</span><span>${g.win===null?(m.visits.length?'läuft':'offen'):(301-g.rest[0])+':'+(301-g.rest[1])}</span></button>`};
 
 function current(){
   const m=S.matches[S.cur],i=S.edit??m.visits.length,before=replay(m.visits.slice(0,i));
@@ -153,34 +205,34 @@ function render(){
   const app=$('#app'),btn=$('#next');let h='',text='Weiter',off=false,two=true;
   if(S.view==='start'){
     two=false;
-    h=`<div class="card"><h2>Datum</h2><input type="date" id="date" value="${esc(S.date)}"><h2>Teilnehmer (einer pro Zeile)</h2><textarea id="names" rows="8">${esc(S.players.join('\n'))}</textarea><div class="sub">301, ohne Double-Out. Jeder gegen jeden, Sieg 3 Punkte. Der Erstgenannte beginnt.</div></div>`;
+    h=`<div class="card"><h2>Datum</h2><input type="date" id="date" value="${esc(S.date)}"><h2>Teilnehmer (einer pro Zeile)</h2><textarea id="names" rows="8">${esc(S.players.join('\n'))}</textarea><div class="sub">301, ohne Double-Out. 2 Gruppen, jeder gegen jeden, Sieg 3 Punkte. Dann Halbfinale (1. gegen 2. der anderen Gruppe) und Finale. Der Erstgenannte beginnt.</div></div>`;
     text='Bestätigen und auslosen';
   }else if(S.view==='plan'){
     const nx=nextOpen(),from=Math.max(0,Math.min((nx<0?S.matches.length:nx)-1,S.matches.length-5));
     const list=S.matches.map((m,i)=>[m,i]).slice(allGames?0:from,allGames?undefined:from+5);
-    h=`<div class="card ${animate?'draw':''}"><h2>Spielplan</h2>${list.map(([m,i])=>gameRow(m,i)).join('')}<button data-a="games">${allGames?'Weniger':'Alle '+S.matches.length+' Spiele'}</button>${S.matches.some(m=>m.visits.length)?'':'<button data-a="redraw">Neu auslosen</button>'}</div><div class="card"><h2>Tabelle</h2>${table()}</div>`;
+    h=`<div class="card ${animate?'draw':''}"><h2>Spielplan</h2>${list.map(([m,i])=>gameRow(m,i)).join('')}<button data-a="games">${allGames?'Weniger':'Alle '+S.matches.length+' Spiele'}</button>${S.matches.some(m=>m.visits.length)?'':'<button data-a="redraw">Neu auslosen</button>'}</div><div class="card">${tieInputs()}${groupTables()}</div>`;
     animate=false;
-    text=nx<0?'Zur Siegerehrung':`Spiel ${nx+1}: ${S.matches[nx].a} – ${S.matches[nx].b}`;
+    off=nx<0&&!done();
+    text=nx<0?(done()?'Zur Siegerehrung':'Erst Stechen eintragen'):`Spiel ${nx+1}: ${S.matches[nx].a} – ${S.matches[nx].b}`;
   }else if(S.view==='game'){
     const{m,i,p,before,v,locked}=current(),g=result(m),who=[m.a,m.b];
       const card=k=>`<div class="p ${k===p&&!locked?'act':''}">${esc(who[k])}${k===0?' •':''}<b>${k===p&&!locked?(v.bust?v.start:v.rest):before.rest[k]}</b></div>`;
     const msg=locked?`${esc(who[g.win])} hat gewonnen`:v.bust?'<span style="color:var(--bad)">Überworfen</span>':v.fin?'<span style="color:var(--ok)">Checkout!</span>':S.edit!==null?`Korrektur Aufnahme ${i+1}: ${esc(who[p])}`:`${esc(who[p])} wirft`;
     const key=(n,t,extra='')=>`<button data-a="dart" data-v="${n}" ${locked||v.done?'disabled':''} ${extra}>${t}</button>`;
     const log=g.log.map((x,k)=>[x,k]).reverse();
-    h=`<div class="card"><div class="sub">Spiel ${S.cur+1} von ${S.matches.length}</div><div class="scores">${card(0)}${card(1)}</div><div class="msg">${msg}</div><div class="darts">${[0,1,2].map(k=>`<span>${S.draft[k]?label(S.draft[k]):'–'}</span>`).join('')}<span>= ${v.pts}</span></div><div class="mult"><button data-a="mult" data-v="2" class="${mult==2?'on':''}">Double</button><button data-a="mult" data-v="3" class="${mult==3?'on':''}">Triple</button></div><div class="pad">${Array.from({length:20},(_,k)=>key(k+1,k+1)).join('')}${key(25,25)}${key(50,'Bull')}${key(0,'Daneben','style="grid-column:span 2"')}<button data-a="back" aria-label="Zurück">⌫</button></div></div>
+    h=`<div class="card"><div class="sub">Spiel ${S.cur+1} · ${gameName(m)}</div><div class="scores">${card(0)}${card(1)}</div><div class="msg">${msg}</div><div class="darts">${[0,1,2].map(k=>`<span>${S.draft[k]?label(S.draft[k]):'–'}</span>`).join('')}<span>= ${v.pts}</span></div><div class="mult"><button data-a="mult" data-v="2" class="${mult==2?'on':''}">Double</button><button data-a="mult" data-v="3" class="${mult==3?'on':''}">Triple</button></div><div class="pad">${Array.from({length:20},(_,k)=>key(k+1,k+1)).join('')}${key(25,25)}${key(50,'Bull')}${key(0,'Daneben','style="grid-column:span 2"')}<button data-a="back" aria-label="Zurück">⌫</button></div></div>
     <div class="card"><h2>Aufnahmen (antippen zum Ändern)</h2>${(allVisits?log:log.slice(0,5)).map(([x,k])=>`<button class="row" data-a="edit" data-v="${k}"><span>${k+1}. ${esc(who[x.p])}<br><span class="sub">${x.darts.map(label).join(' · ')}${x.done?'':' ⚠ unvollständig'}</span></span><span>${x.bust?'Überworfen':x.pts} → ${x.rest}</span></button>`).join('')||'<div class="sub">Noch keine Würfe.</div>'}${log.length>5?`<button data-a="visits">${allVisits?'Weniger':'Alle '+log.length+' Aufnahmen'}</button>`:''}${S.edit!==null?'<button data-a="cancel">Korrektur abbrechen</button>':''}<button data-a="plan">Spielplan und Tabelle</button></div>`;
     off=!locked&&!v.done;
     if(S.edit!==null)text='Korrektur speichern';else if(locked)text='Zum Ergebnis';
   }else if(S.view==='result'){
     const m=S.matches[S.cur],g=result(m);
-    h=`<div class="card win"><div>🎯</div><b>${esc([m.a,m.b][g.win])}</b>${esc(m.a)} ${301-g.rest[0]} : ${301-g.rest[1]} ${esc(m.b)}<button data-a="open" data-v="${S.cur}">Würfe korrigieren</button></div><div class="card"><h2>Tabelle</h2>${table()}</div>`;
-    text=nextOpen()<0?'Zur Siegerehrung':'Nächstes Spiel';
+    h=`<div class="card win"><div>🎯</div><b>${esc([m.a,m.b][g.win])}</b>${esc(m.a)} ${301-g.rest[0]} : ${301-g.rest[1]} ${esc(m.b)}<button data-a="open" data-v="${S.cur}">Würfe korrigieren</button></div><div class="card">${groupTables()}</div>`;
+    text=nextOpen()>=0?'Nächstes Spiel':done()?'Zur Siegerehrung':'Zum Spielplan (Stechen)';
   }else{
-    const list=stats(),ties=list.filter(x=>x.group.length>1&&list.filter(y=>x.group.includes(y.n)&&y.direct===x.direct).length>1);
-    const open=ties.some(x=>x.group.some(n=>n!==x.n&&list.find(y=>y.n===n).direct===x.direct&&(S.tie[n]||0)===(S.tie[x.n]||0)));
+    const list=ranking();
     two=false;
-    h=(ties.length?`<div class="card"><h2>Stechen: Summe aus 3 Darts</h2>${ties.map(x=>`<label class="row">${esc(x.n)}<input style="width:110px" type="number" inputmode="numeric" data-tie="${esc(x.n)}" value="${S.tie[x.n]??''}"></label>`).join('')}</div>`:'')+(open?'':`<div class="card win"><div>🏆</div><b>${esc(list[0].n)}</b>Turniersieger ${new Date(S.date).getFullYear()}</div>`)+`<div class="card"><h2>Endtabelle</h2>${table()}</div><div class="card"><h2>Statistiken</h2>${statTable()}</div><div class="card"><button data-a="pdf">Als PDF speichern (1 Seite)</button><button data-a="plan">Spiele ansehen und korrigieren</button></div>`;
-    text='Zum Spielplan';off=open;
+    h=`<div class="card win"><div>🏆</div><b>${esc(list[0].n)}</b>Turniersieger ${new Date(S.date).getFullYear()}</div><div class="card"><h2>Endtabelle</h2>${table(list)}</div><div class="card">${groupTables()}</div><div class="card"><h2>Statistiken</h2>${statTable()}</div><div class="card"><button data-a="pdf">Als PDF speichern (1 Seite)</button><button data-a="plan">Spiele ansehen und korrigieren</button></div>`;
+    text='Zum Spielplan';
   }
   if(S.view==='menu'){
     two=false;text='Zurück zum Turnier';off=false;
@@ -198,11 +250,11 @@ function next(){
   if(S.view==='menu')return go(S.back);
   if(S.view==='start'){
     const names=[...new Set($('#names').value.split('\n').map(x=>x.trim()).filter(Boolean))];
-    if(names.length<3)return alert('Mindestens 3 Teilnehmer');
+    if(names.length<4)return alert('Mindestens 4 Teilnehmer');
     S.players=names;S.date=$('#date').value||S.date;draw();return go('plan');
   }
-  if(S.view==='plan'){const n=nextOpen();return n<0?go('end'):openGame(n)}
-  if(S.view==='result'){const n=nextOpen();return n<0?go('end'):openGame(n)}
+  if(S.view==='plan'){const n=nextOpen();return n<0?go(done()?'end':'plan'):openGame(n)}
+  if(S.view==='result'){const n=nextOpen();return n<0?go(done()?'end':'plan'):openGame(n)}
   if(S.view==='end')return go('plan');
   const{m,i,v,locked}=current();
   if(locked)return go('result');
@@ -210,7 +262,11 @@ function next(){
   const visits=[...m.visits];visits[i]=S.draft;
   const used=replay(visits).log.length,lost=visits.length-used;
   if(lost&&!confirm(`Durch die Änderung endet das Spiel früher. ${lost} spätere Aufnahme(n) löschen?`))return;
-  m.visits=visits.slice(0,used);S.draft=[];S.edit=null;mult=1;S.tie={};
+  const old=m.visits,tie={...S.tie};
+  m.visits=visits.slice(0,used);
+  if(!m.ko)S.groups[m.g].forEach(n=>delete S.tie[n]);
+  if(!syncOk()){m.visits=old;S.tie=tie;return}
+  S.draft=[];S.edit=null;mult=1;
   const g=result(m);if(g.win!==null)return go('result');
   if(g.log.length&&!g.log.at(-1).done)S.draft=m.visits.pop();
   go('game');
@@ -227,7 +283,7 @@ const act={
   },
   back:()=>{
     const{m}=current();
-    if(!S.draft.length&&S.edit===null&&m.visits.length){S.draft=[...m.visits.pop()];S.tie={}}
+    if(!S.draft.length&&S.edit===null&&m.visits.length){S.draft=[...m.visits.pop()];if(!m.ko)S.groups[m.g].forEach(n=>delete S.tie[n])}
     S.draft=S.draft.slice(0,-1);mult=1;
   },
   edit:v=>{S.edit=+v;S.draft=[];mult=1;scrollTo(0,0)},
@@ -242,14 +298,14 @@ document.addEventListener('click',e=>{
   if(a==='open')return openGame(+v);
   if(a==='plan'){if(S.edit!==null){S.draft=[];S.edit=null}return go('plan')}
   if(a==='redraw'){draw();return go('plan')}
-  if(a==='pdf'){$('#print').innerHTML=`<h1>Silvester Darts ${new Date(S.date).toLocaleDateString('de-DE')}</h1><h2>Sieger: ${esc(stats()[0].n)} 🏆</h2><h2>Endtabelle</h2>${table()}<h2>Statistiken</h2>${statTable()}<h2>Ergebnisse</h2><div class="res">${S.matches.map((m,i)=>{const g=result(m);return`<div>${i+1}. ${esc(m.a)} – ${esc(m.b)} <b>${301-g.rest[0]}:${301-g.rest[1]}</b></div>`}).join('')}</div>`;return print()}
+  if(a==='pdf'){$('#print').innerHTML=`<h1>Silvester Darts ${new Date(S.date).toLocaleDateString('de-DE')}</h1><h2>Sieger: ${esc(ranking()[0].n)} 🏆</h2><h2>Endtabelle</h2>${table(ranking())}${groupTables()}<h2>Statistiken</h2>${statTable()}<h2>Ergebnisse</h2><div class="res">${S.matches.map((m,i)=>{const g=result(m);return`<div>${i+1}. ${m.ko?KO[m.ko]+': ':''}${esc(m.a)} – ${esc(m.b)} <b>${301-g.rest[0]}:${301-g.rest[1]}</b></div>`}).join('')}</div>`;return print()}
   if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='darts-backup.json';l.click();return}
   if(a==='reset'){if(confirm('Wirklich alles löschen?')){S=fresh();go('start')}return}
   act[a](v);save();render();
 });
 document.addEventListener('change',e=>{
-  if(e.target.dataset.tie){S.tie[e.target.dataset.tie]=+e.target.value;save();render()}
-  if(e.target.id==='file'){e.target.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.matches))throw 0;S=d;go(S.back||'plan')}).catch(()=>alert('Das ist kein gültiges Backup.'))}
+  if(e.target.dataset.tie){const tie={...S.tie};S.tie[e.target.dataset.tie]=+e.target.value;if(!syncOk())S.tie=tie;save();render()}
+  if(e.target.id==='file'){e.target.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.matches)||!Array.isArray(d.groups))throw 0;S=d;go(S.back||'plan')}).catch(()=>alert('Das ist kein gültiges Backup.'))}
 });
 $('#next').onclick=next;
 $('#menu').onclick=()=>{if(S.view!=='menu'){if(S.view==='start')S.players=$('#names').value.split('\n').filter(Boolean);S.back=S.view;go('menu')}};
