@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f0f2f5">
+<title>Groundhopping</title>
+<style>
+:root{--accent:#e67e22;--accent-soft:rgba(230,126,34,.1);--success:#27ae60;--success-soft:rgba(39,174,96,.1);--danger:#e74c3c;--danger-soft:rgba(231,76,60,.12);--bg:#f0f2f5;--surface:#fff;--text-primary:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--border-light:#f1f5f9;--shadow:0 2px 8px rgba(0,0,0,.06);--ease:cubic-bezier(.16,1,.3,1);--radius-card:18px;--radius-inner:12px;--radius-pill:999px}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;--border:#2d3f55;--border-light:#253347}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-variant-numeric:tabular-nums;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding-bottom:40px}
+a{color:inherit;text-decoration:none}
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 20px 12px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px)}
+.header-top{max-width:1280px;margin:0 auto;min-height:32px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.finance-header-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.cloud-status-dot{width:10px;height:10px;border-radius:50%;background:var(--text-secondary)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.header-action-btn{min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);font-size:.78rem;font-weight:800;cursor:pointer;color:var(--text-primary);font-family:inherit}
+nav{max-width:1280px;margin:12px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:0 0 auto;padding:8px 12px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--border);font-size:.8rem;font-weight:800;color:var(--text-secondary)}
+nav a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:16px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+@media(min-width:900px){main.dashboard{max-width:1280px;padding:24px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}main.dashboard>*{grid-column:span 6;min-width:0}main.dashboard>.w4{grid-column:span 4}main.dashboard>.w8{grid-column:span 8}main.dashboard>.w12{grid-column:span 12}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.card-title,.sub-label{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.hero-number{font-size:3rem;font-weight:800;letter-spacing:-.04em;line-height:1}.hero-number span{color:var(--accent)}
+.muted{color:var(--text-secondary);font-size:.85rem;font-weight:600;line-height:1.45}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:900px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-grid>div{background:var(--bg);border-radius:var(--radius-inner);padding:12px;font-weight:800;font-size:1.25rem}
+.stat-grid .sub-label{display:block;margin-bottom:5px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border-light)}
+.row:last-child{border-bottom:none}.row-main{font-weight:700;font-size:.95rem}
+.row-sub{font-size:.75rem;color:var(--text-secondary);font-weight:600;margin-top:2px;line-height:1.35}
+.row-value{font-weight:800;white-space:nowrap}
+.badge{display:inline-flex;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800;background:var(--accent-soft);color:var(--accent)}
+.bar-bg{height:8px;background:var(--border-light);border-radius:var(--radius-pill);overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:var(--radius-pill)}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-inner);padding:14px;display:flex;flex-direction:column;gap:4px}
+.menu-item b{font-size:.95rem}.menu-item span{font-size:.75rem;color:var(--text-secondary);font-weight:600}
+.text-input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.text-input:focus{border-color:var(--accent)}
+.submit-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-family:inherit;font-size:.9rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
+.ghost-btn{width:100%;padding:12px;border-radius:12px;border:1px dashed var(--border);background:var(--border-light);color:var(--text-secondary);font-family:inherit;font-weight:800;cursor:pointer}
+.error{background:var(--danger-soft);border:1px solid var(--danger);border-radius:12px;padding:12px;font-weight:700;font-size:.85rem}
+.empty{text-align:center;color:var(--text-secondary);font-weight:600;padding:20px 0}
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:.85rem;font-weight:800;opacity:0;z-index:1000;transition:.3s var(--ease);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">Gespeichert</div>
+<header class="finance-header">
+  <div class="header-top">
+    <a class="header-action-btn" href="#/">Start</a>
+    <div class="finance-header-title"><span>Groundhopping</span><div class="cloud-status-dot loading" id="statusDot"></div></div>
+    <button class="header-action-btn" id="refreshBtn" type="button">Aktualisieren</button>
+  </div>
+  <nav id="mainNav"></nav>
+</header>
+<main class="dashboard" id="app"></main>
+<script src="api.js"></script>
+<script>
+const ROUTES=[
+ ['/','Start','Dashboards'],['/spiele','Spiele','Spiele'],['/visits','Visits','Visits'],
+ ['/grounds','Grounds','Stadien'],['/teams','Teams','Teams'],
+ ['/wettbewerbe','Wettbewerbe','Ligen + Pokale'],['/statistik','Statistik','Statistik'],
+ ['/badges','Badges','Badges'],['/fc','FC','FC-Leben'],
+ ['/fc-pflichtspiele','FC-Pflichtspiele','FC-Pflichtspiele'],['/listen','Listen','Listen'],
+ ['/daten','Daten','Sonstiges + Export-App']
+];
+let state={payload:null,data:null}, currentList=null;
+const app=document.getElementById('app'), dot=document.getElementById('statusDot');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(String(v??'').replace(/\./g,'').replace(',','.'))||0;
+const fmt=v=>new Intl.NumberFormat('de-DE').format(v||0);
+const fmtDate=v=>v?new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(v+'T12:00:00')):'';
+const yearOf=r=>Number(String(r.Datum||'').slice(0,4))||null;
+const seasonOf=r=>{const d=new Date(String(r.Datum||'')+'T12:00:00');if(isNaN(d))return'';const s=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;return s+'/'+String(s+1).slice(2)};
+const teamsOf=r=>String(r.Begegnung||'').split(' : ').map(s=>s.trim()).filter(Boolean);
+const goalsOf=r=>{const m=String(r.Ergebnis||'').match(/(\d+)\s*:\s*(\d+)/);return m?[+m[1],+m[2]]:[0,0]};
+function countBy(rows,fn){const m=new Map();rows.forEach(r=>{const v=fn(r);(Array.isArray(v)?v:[v]).forEach(x=>{if(x)m.set(x,(m.get(x)||0)+1)})});return[...m.entries()].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'de'))}
+function topRows(entries,limit=10){const max=entries[0]?.[1]||1;return entries.slice(0,limit).map(([n,c])=>`<div><div class="row" style="border:none;padding:7px 0"><div class="row-main">${esc(n)}</div><div class="row-value">${fmt(c)}</div></div><div class="bar-bg"><div class="bar-fill" style="width:${Math.max(3,c/max*100)}%"></div></div></div>`).join('')||'<div class="empty">Keine Daten</div>'}
+function gameRow(r,extra=''){return`<div class="row"><div><div class="row-main">${esc(r.Begegnung)}</div><div class="row-sub">${fmtDate(r.Datum)} · ${esc(r.Stadion)} · ${esc(r.Wettbewerb)}${extra?' · '+esc(extra):''}</div></div><div class="row-value">${esc(r.Ergebnis)}</div></div>`}
+function simpleRows(entries){return entries.map(([l,v])=>`<div class="row"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}
+function derived(){
+ const d=state.data;
+ const spiele=[...d.spiele].sort((a,b)=>String(a.Datum).localeCompare(String(b.Datum)));
+ const visits=[...d.visits].sort((a,b)=>String(a.Datum).localeCompare(String(b.Datum)));
+ const stadiumByName=new Map(d.stadien.map(s=>[s.Stadionname,s]));
+ const seenG=new Set(),seenC=new Set();
+ spiele.forEach(r=>{r._newGround=!seenG.has(r.Stadion);seenG.add(r.Stadion);r._country=stadiumByName.get(r.Stadion)?.Land||'';r._countryPoint=!!(r._country&&!seenC.has(r._country));if(r._country)seenC.add(r._country)});
+ return{spiele,visits,stadiumByName};
+}
+function renderNav(route){document.getElementById('mainNav').innerHTML=ROUTES.map(([p,l])=>`<a href="#${p}" class="${route===p?'active':''}">${l}</a>`).join('')}
+function tokenView(message=''){
+ dot.className='cloud-status-dot error';
+ app.innerHTML=`<section class="card w12"><div class="card-title">Token eingeben</div>
+ <p class="muted">Das Token wird nur auf diesem Gerät gespeichert. Es steht nicht im GitHub-Code.</p>
+ ${message?`<div class="error">${esc(message)}</div>`:''}
+ <input class="text-input" id="tokenInput" type="password" autocomplete="off" placeholder="API-Token">
+ <button class="submit-btn" id="saveTokenBtn" type="button">Speichern und laden</button></section>`;
+ document.getElementById('saveTokenBtn').onclick=()=>{const t=document.getElementById('tokenInput').value.trim();if(t){GroundhoppingAPI.setToken(t);load(true)}};
+}
+function startView(){
+ const{spiele,visits}=derived(),now=new Date(),y=now.getFullYear();
+ const thisYear=spiele.filter(r=>yearOf(r)===y);
+ const goals=spiele.reduce((s,r)=>s+goalsOf(r)[0]+goalsOf(r)[1],0);
+ const spectators=spiele.reduce((s,r)=>s+num(r.Zuschauer),0);
+ const key=String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ const todayGames=spiele.filter(r=>String(r.Datum).slice(5)===key).reverse();
+ const todayVisits=visits.filter(r=>String(r.Datum).slice(5)===key).reverse();
+ const last=spiele[spiele.length-1];
+ return`<section class="card w8"><div class="card-title">Spiele gesamt</div>
+ <div class="hero-number">${fmt(spiele.length)}<span>.</span></div>
+ <p class="muted">${fmt(goals)} Tore · ${fmt(new Set(spiele.map(r=>r.Stadion)).size)} Grounds mit Spiel · ${fmt(new Set(spiele.map(r=>r._country).filter(Boolean)).size)} Länderpunkte</p>
+ <div class="stat-grid">
+  <div><span class="sub-label">${y}</span>${fmt(thisYear.length)}</div>
+  <div><span class="sub-label">Neue Grounds ${y}</span>${fmt(thisYear.filter(r=>r._newGround).length)}</div>
+  <div><span class="sub-label">Tore / Spiel</span>${(goals/Math.max(1,spiele.length)).toFixed(2).replace('.',',')}</div>
+  <div><span class="sub-label">Zuschauer gesamt</span>${fmt(spectators)}</div>
+ </div></section>
+ <section class="card w4"><div class="card-title">Letztes Spiel</div>${last?gameRow(last):'<div class="empty">Kein Spiel</div>'}<a class="badge" href="#/spiele">Alle Spiele ansehen</a></section>
+ <section class="card w8"><div class="card-title">Heute vor x Jahren</div>
+ ${todayGames.length?todayGames.map(r=>gameRow(r,(y-yearOf(r))+' Jahre her')).join(''):'<div class="empty">An diesem Tag noch kein Spiel gesehen.</div>'}
+ ${todayVisits.length?`<div class="card-title">Besichtigungen an diesem Tag</div>`+todayVisits.map(r=>`<div class="row"><div><div class="row-main">${esc(r.Stadion)}</div><div class="row-sub">${fmtDate(r.Datum)} · ${esc(r.Art)} · ${y-yearOf(r)} Jahre her</div></div></div>`).join(''):''}
+ </section>
+ <section class="card w4"><div class="card-title">Meistgesehenes Team</div>${topRows(countBy(spiele,teamsOf),5)}</section>
+ <section class="card w4"><div class="card-title">Meistgesehener Ground</div>${topRows(countBy(spiele,r=>r.Stadion),5)}</section>
+ <section class="card w4"><div class="card-title">Meistgesehener Wettbewerb</div>${topRows(countBy(spiele,r=>r.Wettbewerb),5)}</section>
+ <section class="card w4"><div class="card-title">Rekorde</div>${simpleRows([
+  ['Meiste Zuschauer',fmt(Math.max(...spiele.map(r=>num(r.Zuschauer))))],
+  ['Derbys',fmt(spiele.filter(r=>String(r['Derby?']).toLowerCase()==='ja').length)],
+  ['0:0-Spiele',fmt(spiele.filter(r=>String(r.Ergebnis).trim()==='0:0').length)],
+  ['Visits',fmt(visits.length)]])}
+ </section>
+ <section class="card w12"><div class="card-title">Alle Bereiche</div><div class="menu-grid">
+ ${ROUTES.slice(1).map(([p,l,e])=>`<a class="menu-item" href="#${p}"><b>${l}</b><span>Excel: ${e}</span></a>`).join('')}
+ </div></section>`;
+}
+function listView(title,rows,renderRow,searchText){
+ currentList={rows,renderRow,searchText};
+ return`<section class="card w12"><div class="card-title">${esc(title)} · ${fmt(rows.length)}</div>
+ <input class="text-input" id="searchInput" placeholder="Suchen"><div id="listResults"></div></section>`;
+}
+function bindList(){
+ if(!currentList||!document.getElementById('searchInput'))return;
+ const{rows,renderRow,searchText}=currentList,box=document.getElementById('listResults'),input=document.getElementById('searchInput');
+ const draw=()=>{const q=input.value.trim().toLowerCase();const f=rows.filter(r=>!q||searchText(r).toLowerCase().includes(q));
+  box.innerHTML=f.slice(0,200).map(renderRow).join('')||'<div class="empty">Nichts gefunden</div>';
+  if(f.length>200)box.innerHTML+=`<div class="empty">Erste 200 von ${fmt(f.length)} Treffern. Suche verfeinern.</div>`};
+ input.addEventListener('input',draw);draw();
+}
+function routeView(route){
+ const d=state.data,{spiele,visits}=derived();currentList=null;
+ if(route==='/')return startView();
+ if(route==='/spiele')return listView('Spiele',[...spiele].reverse(),
+  r=>`<div class="row"><div><div class="row-main">${esc(r.Begegnung)}</div><div class="row-sub">${fmtDate(r.Datum)} · ${esc(r.Stadion)} · ${esc(r.Wettbewerb)}</div></div><div class="row-value">${esc(r.Ergebnis)}</div></div>`,
+  r=>[r.Datum,r.Begegnung,r.Stadion,r.Wettbewerb,r.Teilnehmer,r.Notiz].join(' '));
+ if(route==='/visits')return listView('Visits',[...visits].reverse(),
+  r=>`<div class="row"><div><div class="row-main">${esc(r.Stadion)}</div><div class="row-sub">${fmtDate(r.Datum)} · ${esc(r.Art)} · ${esc(r.Teilnehmer||'')}</div></div></div>`,
+  r=>[r.Datum,r.Stadion,r.Art,r.Teilnehmer,r.Notiz].join(' '));
+ if(route==='/grounds'){
+  const vc=new Map(countBy(visits,r=>r.Stadion)),gc=new Map(countBy(spiele,r=>r.Stadion));
+  const rows=d.stadien.map(s=>({...s,Spiele:gc.get(s.Stadionname)||0,Visits:vc.get(s.Stadionname)||0})).sort((a,b)=>b.Spiele-a.Spiele||b.Visits-a.Visits);
+  return`<section class="card w4"><div class="card-title">Grounds</div>${simpleRows([['Stadien in Liste',fmt(rows.length)],['Mit Spiel',fmt(rows.filter(r=>r.Spiele>0).length)],['Länder',fmt(new Set(rows.map(r=>r.Land).filter(Boolean)).size)],['Europlan ja',fmt(rows.filter(r=>String(r.Europlan).toLowerCase()==='ja').length)]])}</section>
+  <section class="card w8"><div class="card-title">Meistbesuchte Grounds</div>${topRows(countBy(spiele,r=>r.Stadion),10)}</section>`+
+  listView('Alle Grounds',rows,
+   r=>`<div class="row"><div><div class="row-main">${esc(r.Stadionname)}</div><div class="row-sub">${esc(r.Ort)} · ${esc(r.Land)} · ${esc(r.Kategorie)}</div></div><div class="row-value">${r.Spiele} Spiele</div></div>`,
+   r=>[r.Stadionname,r.Ort,r.Land,r.Kategorie,r['Mannschaft 1']].join(' '));
+ }
+ if(route==='/teams'){
+  const stats=new Map();
+  spiele.forEach(r=>{const[h,a]=teamsOf(r),[hg,ag]=goalsOf(r);
+   [[h,hg,ag],[a,ag,hg]].forEach(([team,gf,ga])=>{if(!team)return;
+    const s=stats.get(team)||{team,spiele:0,siege:0,remis:0,niederlagen:0,tore:0,gegentore:0,grounds:new Set()};
+    s.spiele++;s.tore+=gf;s.gegentore+=ga;s.grounds.add(r.Stadion);
+    if(gf>ga)s.siege++;else if(gf===ga)s.remis++;else s.niederlagen++;stats.set(team,s)})});
+  const rows=[...stats.values()].map(s=>({...s,grounds:s.grounds.size})).sort((a,b)=>b.spiele-a.spiele);
+  return`<section class="card w12"><div class="card-title">Teams nach gesehenen Spielen</div><p class="muted">Mit Siegen, Remis, Niederlagen, Toren und verschiedenen Grounds.</p></section>`+
+  listView('Teams',rows,
+   r=>`<div class="row"><div><div class="row-main">${esc(r.team)}</div><div class="row-sub">${r.siege}S · ${r.remis}U · ${r.niederlagen}N · ${r.tore}:${r.gegentore} Tore · ${r.grounds} Grounds</div></div><div class="row-value">${r.spiele}</div></div>`,
+   r=>r.team);
+ }
+ if(route==='/wettbewerbe'){
+  const c=countBy(spiele,r=>r.Wettbewerb);
+  return`<section class="card w6"><div class="card-title">Ligen und Pokale nach Spielen</div>${topRows(c,25)}</section>
+  <section class="card w6"><div class="card-title">Komplettierung</div><p class="muted">Struktur steht: je Wettbewerb gesehene Teams und Grounds gegen die Soll-Liste aus Ligen und Pokale. Die Soll-Listen müssen als nächstes aus der Excel ins Sheet, dann rechnet diese Seite x von y und Prozent.</p>${simpleRows([['Wettbewerbe gesehen',fmt(c.length)]])}</section>`;
+ }
+ if(route==='/statistik'){
+  const byYear=countBy(spiele,r=>String(yearOf(r))),bySeason=countBy(spiele,seasonOf);
+  return`<section class="card w6"><div class="card-title">Spiele pro Jahr</div>${topRows(byYear,15)}</section>
+  <section class="card w6"><div class="card-title">Spiele pro Saison</div>${topRows(bySeason,15)}</section>
+  <section class="card w4"><div class="card-title">Länder</div>${topRows(countBy(spiele,r=>r._country),15)}</section>
+  <section class="card w4"><div class="card-title">Teilnehmer</div>${topRows(countBy(spiele,r=>String(r.Teilnehmer||'').split('/').map(s=>s.trim()).filter(s=>s&&s!=='-')),15)}</section>
+  <section class="card w4"><div class="card-title">Wochentage</div>${topRows(countBy(spiele,r=>new Intl.DateTimeFormat('de-DE',{weekday:'long'}).format(new Date(r.Datum+'T12:00:00'))),7)}</section>
+  <section class="card w6"><div class="card-title">Monate</div>${topRows(countBy(spiele,r=>String(r.Datum).slice(5,7)),12)}</section>
+  <section class="card w6"><div class="card-title">Weitere Excel-Statistik</div><p class="muted">Als Struktur abgedeckt: Groundstatistik, Spielstatistik, Spielklassen, Tage ohne Spiel, Länderpunkte, Komplettierungen, Europlan Deutschland, Besichtigungen, Plätze ++ / + / -.</p></section>`;
+ }
+ if(route==='/badges'){
+  const goals=spiele.reduce((s,r)=>s+goalsOf(r)[0]+goalsOf(r)[1],0);
+  const badges=[['Spiele gesehen',spiele.length],['Tore gesehen',goals],['Grounds mit Spiel',new Set(spiele.map(r=>r.Stadion)).size],['Länderpunkte',new Set(spiele.map(r=>r._country).filter(Boolean)).size],['Teams gesehen',countBy(spiele,teamsOf).length],['Wettbewerbe gesehen',countBy(spiele,r=>r.Wettbewerb).length],['Visits',visits.length],['Derbys',spiele.filter(r=>String(r['Derby?']).toLowerCase()==='ja').length]];
+  return`<section class="card w12"><div class="card-title">Badges und Meilensteine</div><div class="stat-grid">${badges.map(([l,v])=>`<div><span class="sub-label">${esc(l)}</span>${fmt(v)}</div>`).join('')}</div><p class="muted">Nächster Ausbau: alle Badge-Regeln aus dem Reiter Badges hinterlegen, inklusive Schwellen sowie Team-, Land-, Stadion-, Wettbewerbs- und Teilnehmer-Badges.</p></section>`;
+ }
+ if(route==='/fc'){
+  const fc=spiele.filter(r=>teamsOf(r).includes('1. FC Köln'));
+  let w=0,dr=0,l=0,gf=0,ga=0;
+  fc.forEach(r=>{const[h]=teamsOf(r),[hg,ag]=goalsOf(r),own=h==='1. FC Köln'?hg:ag,opp=h==='1. FC Köln'?ag:hg;gf+=own;ga+=opp;if(own>opp)w++;else if(own===opp)dr++;else l++});
+  return`<section class="card w4"><div class="card-title">1. FC Köln gesehen</div><div class="hero-number">${fmt(fc.length)}</div>${simpleRows([['Siege',w],['Remis',dr],['Niederlagen',l],['Tore',gf+':'+ga]])}</section>
+  <section class="card w4"><div class="card-title">Meistgesehener Gegner</div>${topRows(countBy(fc,r=>teamsOf(r).find(t=>t!=='1. FC Köln')),10)}</section>
+  <section class="card w4"><div class="card-title">Meistgesehener Ground</div>${topRows(countBy(fc,r=>r.Stadion),10)}</section>
+  <section class="card w12"><div class="card-title">FC-Leben Struktur</div><p class="muted">Liga- und Pokal-Komplettierung je Saison sowie Gegner- und Stadion-Matrix. Dafür werden als nächstes die Soll-Gegner und Soll-Stadien je Saison aus FC-Leben übernommen.</p></section>`;
+ }
+ if(route==='/fc-pflichtspiele'){
+  const rows=[...d.fcPflichtspiele].sort((a,b)=>String(b.Datum).localeCompare(String(a.Datum)));
+  return`<section class="card w4"><div class="card-title">FC-Pflichtspiele</div>${simpleRows([['Einträge',fmt(rows.length)],['Mit Ergebnis',fmt(rows.filter(r=>r.Ergebnis).length)],['Ohne Ergebnis',fmt(rows.filter(r=>!r.Ergebnis).length)],['Wettbewerbe',fmt(countBy(rows,r=>r.Wettbewerb).length)]])}</section>
+  <section class="card w8"><div class="card-title">Meistgesehener Gegner</div>${topRows(countBy(rows,r=>r.Gegner),10)}</section>`+
+  listView('Alle FC-Pflichtspiele',rows,
+   r=>`<div class="row"><div><div class="row-main">${esc(r.Gegner)}</div><div class="row-sub">${fmtDate(r.Datum)} · ${esc(r.Saison)} · Spieltag ${esc(r.Spieltag)} · ${esc(r.Stadion)}</div></div><div class="row-value">${esc(r.Ergebnis||'')}</div></div>`,
+   r=>[r.Datum,r.Saison,r.Gegner,r.Stadion,r.Wettbewerb].join(' '));
+ }
+ if(route==='/listen'){
+  const crowds=[...spiele].sort((a,b)=>num(b.Zuschauer)-num(a.Zuschauer)).slice(0,25);
+  return`<section class="card w6"><div class="card-title">Größte Zuschauerkulissen</div>${crowds.map(r=>gameRow(r,fmt(num(r.Zuschauer))+' Zuschauer')).join('')}</section>
+  <section class="card w6"><div class="card-title">Derbys</div>${topRows(countBy(spiele.filter(r=>String(r['Derby?']).toLowerCase()==='ja'),r=>r.Begegnung),25)}</section>
+  <section class="card w6"><div class="card-title">Länderpunkte</div>${spiele.filter(r=>r._countryPoint).map(r=>gameRow(r,r._country)).join('')}</section>
+  <section class="card w6"><div class="card-title">Zuletzt neue Grounds</div>${spiele.filter(r=>r._newGround).reverse().slice(0,25).map(r=>gameRow(r)).join('')}</section>`;
+ }
+ if(route==='/daten'){
+  return`<section class="card w6"><div class="card-title">Datenstand</div>${simpleRows(Object.entries(state.payload.counts||{}).map(([k,v])=>[k,fmt(v)]))}
+  <p class="muted">Stand: ${esc(state.payload.generatedAt||'')}${state.payload.fromCache?' · aus Browser-Cache':''}</p></section>
+  <section class="card w6"><div class="card-title">Datenqualität und Export</div>
+  <p class="muted">Struktur für Sonstiges und Export-App: Fehlerkontrolle, fehlende Europlan-Einträge, Unsicherheiten, Regeln und CSV-Export.</p>
+  <button class="submit-btn" id="exportBtn" type="button">Spiele als CSV exportieren</button>
+  <button class="ghost-btn" id="logoutBtn" type="button">Token auf diesem Gerät löschen</button></section>`;
+ }
+ return startView();
+}
+function bindData(){
+ const logout=document.getElementById('logoutBtn'),exp=document.getElementById('exportBtn');
+ if(logout)logout.onclick=()=>{GroundhoppingAPI.clearToken();location.hash='#/';location.reload()};
+ if(exp)exp.onclick=()=>{
+  const{spiele}=derived(),fields=['Datum','Stadion','Begegnung','Ergebnis','Wettbewerb','Zuschauer'];
+  const csv=[fields.join(';')].concat(spiele.map(r=>fields.map(f=>'"'+String(r[f]??'').replace(/"/g,'""')+'"').join(';'))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='groundhopping-spiele.csv';a.click();URL.revokeObjectURL(a.href)};
+}
+function render(){
+ const route=location.hash.replace(/^#/,'')||'/';renderNav(route);
+ if(!state.data)return;
+ app.innerHTML=routeView(route);bindList();bindData();window.scrollTo({top:0});
+}
+async function load(force=false){
+ dot.className='cloud-status-dot loading';
+ if(!GroundhoppingAPI.getToken()){tokenView();return}
+ try{
+  state.payload=await GroundhoppingAPI.loadData({force});state.data=state.payload.data;
+  dot.className='cloud-status-dot synced';render();
+  if(force){const t=document.getElementById('toast');t.textContent='Daten aktualisiert';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+ }catch(e){
+  if(e.message==='TOKEN_MISSING'||e.message==='TOKEN_INVALID'){GroundhoppingAPI.clearToken();tokenView('Token fehlt oder ist falsch. Bitte erneut eingeben.');return}
+  dot.className='cloud-status-dot error';
+  app.innerHTML=`<section class="card w12"><div class="card-title">Fehler</div><div class="error">Daten konnten nicht geladen werden. Internet, API-URL und Bereitstellung prüfen.</div><button class="submit-btn" id="retryBtn">Erneut versuchen</button></section>`;
+  document.getElementById('retryBtn').onclick=()=>load(true);
+ }
+}
+document.getElementById('refreshBtn').onclick=()=>load(true);
+window.addEventListener('hashchange',render);
+load(false);
+</script>
+</body>
+</html>
