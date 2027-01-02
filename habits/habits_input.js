@@ -14,7 +14,7 @@ const ROUTINE_CONFIG = {
             "nichts essen nach 20:00",
             "Magnesium nehmen",
             "22:30 im Bett",
-            "Handy Schlafmodus + zu Kleidung",
+            "Handy Schlafmodus + anderer Raum",
             "6:30 ohne Snooze Bett verlassen"
         ],
         reise: [
@@ -29,7 +29,7 @@ const ROUTINE_CONFIG = {
             "21:30 im Bett",
             "Magnesium nehmen",
             "Handy Schlafmodus + anderer Raum",
-            "7:00 ohne Snooze Bett verlassen"
+            "6:30 ohne Snooze Bett verlassen"
         ]
     },
     "Morgenroutine": {
@@ -96,18 +96,20 @@ const ROUTINE_CONFIG = {
         home: [
             "nichts essen vor 8:00",
             "Tabletten genommen",
-            "an Gesundheit arbeiten",
-            "Creatin genommen"
-        ],
-        sally: [
-            "nichts essen vor 8 Uhr",
             "Creatin genommen",
             "an Gesundheit arbeiten",
-            "Tabletten genommen"
+            "Essen getrackt"
+        ],
+        sally: [
+            "nichts essen vor 8:00",
+            "Tabletten genommen",
+            "Creatin genommen",
+            "an Gesundheit arbeiten",
+            "Essen getrackt"
         ],
         reise: [
             "nichts essen vor 8 Uhr",
-            "Wasser tracken"
+            "Essen getrackt"
         ],
         krank: [
             "nichts essen vor 8 Uhr",
@@ -121,13 +123,13 @@ const ROUTINE_CONFIG = {
             "To-Do’s heute leer",
             "bis 14:00 Uhr nicht stören an",
             "an Wohnung arbeiten (putzen / einrichten)",
-            "an Gastspiel arbeiten",
+            "an Monatsziel arbeiten",
             "2x Pomodoro"
         ],
         sally: [
             "To-Do’s heute leer",
             "bis 14:00 Uhr nicht stören an",
-            "an Gastspiel arbeiten",
+            "an Monatsziel arbeiten",
             "an Hub/App arbeiten",
             "2x Pomodoro"
         ],
