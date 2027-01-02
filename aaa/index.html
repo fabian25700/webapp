@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0f2f5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a">
+<title>Groundhopping</title>
+<style>
+:root{--accent:#e67e22;--accent-soft:rgba(230,126,34,.1);--success:#27ae60;--success-soft:rgba(39,174,96,.1);--warning:#f1c40f;--warning-soft:rgba(241,196,15,.15);--danger:#e74c3c;--danger-soft:rgba(231,76,60,.3);--danger-tint:rgba(231,76,60,.12);--blue:#3b82f6;--blue-soft:rgba(59,130,246,.12);--bg:#f0f2f5;--surface:#fff;--text-primary:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--border-light:#f1f5f9;--shadow:0 2px 8px rgba(0,0,0,.06);--apple-switch-bg:#e3e3e6;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);--spring-soft:cubic-bezier(.22,1.36,.36,1);--radius-card:18px;--radius-inner:12px;--radius-pill:999px;--gh-tabbar-h:58px}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text-primary:#f1f5f9;--text-secondary:#94a3b8;--border:#2d3f55;--border-light:#253347;--apple-switch-bg:#1c1c1e}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-variant-numeric:tabular-nums;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.finance-header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 20px 12px;border-bottom:1px solid var(--border-light);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.header-top{width:100%;max-width:1280px;margin:0 auto;min-height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.header-left,.header-right{display:flex;align-items:center;gap:8px;min-width:0}
+.header-right{justify-content:flex-end}
+.finance-header-title{display:flex;align-items:center;justify-content:center;gap:9px;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;pointer-events:none;min-width:0;max-width:54vw}
+.finance-header-title span{overflow:hidden;text-overflow:ellipsis}
+.header-action-btn{flex:0 0 auto;min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);box-shadow:var(--shadow);font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.header-action-btn:active{transform:scale(.97)}
+.cloud-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--text-secondary);transition:background .25s var(--ease),transform .35s var(--spring),box-shadow .25s var(--ease)}
+.cloud-status-dot.synced{background:var(--success);box-shadow:0 0 6px var(--success)}
+.cloud-status-dot.loading{background:var(--accent);transform:scale(1.15)}
+.cloud-status-dot.error{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.cloud-error-banner{background:var(--danger-tint);border:1px solid var(--danger);color:var(--text-primary);padding:10px 12px;border-radius:10px;font-size:.8rem;font-weight:700;text-align:center}
+.gh-stale-banner{background:var(--warning-soft);border:1px solid var(--warning);color:var(--text-primary);padding:10px 12px;border-radius:10px;font-size:.8rem;font-weight:700;text-align:center}
+.gh-stale-banner button{border:none;background:none;color:var(--accent);font-weight:800;cursor:pointer;font-size:.8rem}
+main{padding:16px 16px calc(var(--gh-tabbar-h) + env(safe-area-inset-bottom) + 28px);max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+main>*{min-width:0;animation:stagger-in .45s var(--spring-soft) both}
+main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08s}main>*:nth-child(4){animation-delay:.12s}
+@keyframes stagger-in{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+@media(min-width:700px){main{max-width:760px}}
+@media(min-width:900px){main{max-width:1280px;padding:24px 24px 48px;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:start}main>*{grid-column:span 6}main>.w4{grid-column:span 4}main>.w8{grid-column:span 8}main>.w12{grid-column:span 12}main>.w3{grid-column:span 3}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-width:0}
+.card-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-title a{color:var(--accent);text-transform:none;letter-spacing:0;font-size:.8rem;white-space:nowrap}
+.sub-label{font-size:.7rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.muted{color:var(--text-secondary);font-size:.85rem;font-weight:600;line-height:1.45}
+.small{font-size:.78rem;color:var(--text-secondary);font-weight:600;line-height:1.4}
+.hero-number{font-size:3rem;font-size:clamp(2.6rem,11vw,3.4rem);font-weight:800;letter-spacing:-.04em;line-height:1}
+.hero-number .dot-accent{color:var(--accent)}
+.hero-title{font-size:clamp(1.35rem,6vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:900px){.stat-grid{grid-template-columns:repeat(4,1fr)}.stat-grid.cols2{grid-template-columns:repeat(2,1fr)}.stat-grid.cols3{grid-template-columns:repeat(3,1fr)}}
+.stat-grid>div,.stat-grid>a{background:var(--bg);border-radius:12px;padding:10px;font-weight:800;min-width:0;display:block}
+.stat-grid .sub-label{display:block;margin-bottom:4px}
+.stat-value{font-size:clamp(1.05rem,5vw,1.3rem);font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dashboard-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--border-light);min-width:0}
+.dashboard-row:last-child{border-bottom:none}
+.dashboard-row .k{font-size:.9rem;font-weight:600;color:var(--text-secondary);min-width:0}
+.dashboard-row .v{font-size:1rem;font-weight:800;text-align:right;min-width:0;overflow-wrap:anywhere}
+.gh-listrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 8px;margin:0 -8px;border-bottom:1px solid var(--border-light);border-radius:8px;min-width:0}
+.gh-listrow:last-child{border-bottom:none}
+a.gh-listrow:active{background:var(--border-light)}
+.gh-row-main{flex:1;min-width:0}
+.gh-row-title{font-weight:600;font-size:.95rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gh-row-sub{font-size:.75rem;color:var(--text-secondary);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-row-value{font-weight:800;font-size:1rem;white-space:nowrap;text-align:right}
+.gh-row-value .sub{display:block;font-size:.7rem;color:var(--text-secondary);font-weight:700}
+.chevron{color:var(--text-secondary);font-weight:800;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:.72rem;font-weight:800;background:var(--accent-soft);color:var(--text-primary);white-space:nowrap}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 7px}
+.badge.up{background:var(--success-soft)}.badge.up .dot{background:var(--success)}
+.badge.neutral{background:var(--border-light)}.badge.neutral .dot{background:var(--text-secondary)}
+.badge.blue{background:var(--blue-soft)}.badge.blue .dot{background:var(--blue)}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--bg);border:1px solid var(--border);padding:5px 9px;border-radius:8px;font-size:.78rem;font-weight:600;display:inline-flex;align-items:center;min-height:30px}
+.bar-bg{height:8px;background:var(--border-light);border-radius:var(--radius-pill);overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:var(--radius-pill);transition:width .7s var(--spring-soft);min-width:0}
+.bar-fill.success{background:var(--success)}
+.gh-barrow{display:block;padding:8px;margin:0 -8px;border-radius:8px}
+a.gh-barrow:active{background:var(--border-light)}
+.gh-barrow-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;min-width:0}
+.gh-barrow-label{font-size:.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gh-barrow-value{font-size:.9rem;font-weight:800;white-space:nowrap}
+.text-input,.filter-select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text-primary);font-family:inherit;font-size:16px;font-weight:600;outline:none;min-height:48px}
+.text-input:focus,.filter-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.filter-select{font-size:.85rem;padding:10px;min-height:44px;text-transform:none;letter-spacing:normal}
+.submit-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;min-height:50px}
+.submit-btn:active{transform:scale(.99)}
+.delete-btn{width:100%;padding:14px;border-radius:12px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;min-height:50px}
+.ghost-trigger{font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:12px;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--border-light);border:1px dashed var(--border);border-radius:12px;width:100%;min-height:46px}
+.inline-action-btn{background:var(--border-light);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--text-primary);min-height:38px;display:inline-flex;align-items:center;gap:6px}
+.empty-state{text-align:center;color:var(--text-secondary);font-size:.88rem;font-weight:600;padding:22px 8px;line-height:1.5}
+.more-btn{width:100%;padding:13px;text-transform:uppercase;letter-spacing:.05em}
+.apple-switch-container{display:flex;background:var(--apple-switch-bg);border-radius:9px;padding:2px;height:38px;width:100%}
+.apple-switch-btn{flex:1;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;border-radius:7px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;padding:0 6px;white-space:nowrap;overflow:hidden}
+.apple-switch-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.category-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow)}
+.category-header{padding:16px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;width:100%;background:none;border:none;color:var(--text-primary);text-align:left;min-height:56px}
+.category-title{font-weight:800;font-size:.88rem;text-transform:uppercase;letter-spacing:.05em;flex:1;min-width:0}
+.category-meta{font-size:.8rem;font-weight:800;color:var(--accent);flex-shrink:0}
+.arrow{font-size:.8rem;color:var(--text-secondary);transition:transform .3s var(--ease);flex-shrink:0}
+.category-group.open .arrow{transform:rotate(180deg)}
+.category-content{display:none;padding:4px 16px 16px;flex-direction:column;gap:8px;border-top:1px solid var(--border-light)}
+.category-group.open .category-content{display:flex}
+.bucket-card{background:var(--bg);border-radius:var(--radius-inner);border:1px solid var(--border);padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:56px;min-width:0}
+.bucket-card:active{transform:scale(.99)}
+.category-icon{width:32px;height:32px;background:var(--accent-soft);color:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800;flex-shrink:0}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:700px){.menu-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.menu-grid{grid-template-columns:repeat(4,1fr)}}
+.menu-item b{font-size:.92rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-item span{font-size:.72rem;color:var(--text-secondary);font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:100;height:calc(var(--gh-tabbar-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border-light);display:flex;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.gh-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text-secondary);font-size:.66rem;font-weight:700;border:none;background:none;cursor:pointer;min-height:52px;padding:6px 2px}
+.gh-tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gh-tab.active{color:var(--accent)}
+.gh-topnav{display:none}
+@media(min-width:900px){.gh-tabbar{display:none}main{padding-bottom:48px}.gh-topnav{display:flex;gap:4px;max-width:1280px;margin:10px auto 0;flex-wrap:wrap;justify-content:center}.gh-topnav a{margin:0 2px;padding:8px 13px;border-radius:var(--radius-pill);font-size:.84rem;font-weight:700;color:var(--text-secondary);min-height:38px;display:inline-flex;align-items:center}.gh-topnav a.active{background:var(--accent-soft);color:var(--text-primary)}}
+.filter-bar{display:flex;flex-direction:column;gap:8px}
+.filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:700px){.filter-grid{grid-template-columns:repeat(4,1fr)}}
+.filter-grid label{display:flex;flex-direction:column;gap:4px;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.gh-filter-details summary{cursor:pointer;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);padding:10px 0;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.gh-filter-details summary::-webkit-details-marker{display:none}.gh-filter-details .filter-body{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.chip-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:38px;padding:8px 13px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--border);font-size:.8rem;font-weight:700;color:var(--text-secondary);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--text-primary)}
+.gh-columns{display:flex;align-items:flex-end;gap:3px;height:172px;padding-top:24px}
+.gh-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;position:relative}
+.gh-col-bar{flex:0 0 auto;width:100%;max-width:34px;background:var(--accent);border-radius:6px 6px 2px 2px;min-height:2px;transition:height .7s var(--spring-soft)}
+.gh-col-bar.dim{opacity:.3}
+.gh-col-label{font-size:.62rem;font-weight:700;color:var(--text-secondary);white-space:nowrap;transform:rotate(-38deg);transform-origin:top center;height:26px}
+.gh-col-value{font-size:.68rem;font-weight:800;position:absolute;top:-2px;left:50%;transform:translateX(-50%)}
+.ring-wrap{display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:104px;height:104px;flex:0 0 104px}
+.ring svg{transform:rotate(-90deg)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.ring-center b{font-size:1.15rem;font-weight:800}
+.ring-center span{font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+.badge-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:900px){.badge-grid{grid-template-columns:repeat(4,1fr)}}
+.badge-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-inner);padding:13px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.badge-card .b-title{font-size:.78rem;font-weight:800;line-height:1.3}
+.badge-card .b-value{font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+.badge-card .b-sub{font-size:.72rem;color:var(--text-secondary);font-weight:600;line-height:1.35}
+.heatmap-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.heatmap{display:grid;gap:4px;min-width:640px}
+.heatmap .hm-head{font-size:.66rem;font-weight:800;color:var(--text-secondary);text-align:center;padding:4px 0;white-space:nowrap;overflow:hidden}
+.heatmap .hm-rowhead{font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;display:flex;align-items:center}
+.heatmap .hm-cell{height:30px;border-radius:6px;background:var(--border-light);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800}
+.sheet-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-shadow:0 -4px 24px rgba(0,0,0,.18);animation:sheet-up .45s var(--spring-soft)}
+@keyframes sheet-up{from{transform:translateY(48px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:601px){.sheet-overlay{align-items:center}.sheet{width:min(540px,calc(100% - 32px));border-radius:24px}}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-title{font-size:1.05rem;font-weight:800}
+.sheet-close{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:.95rem;font-weight:700;cursor:pointer}
+.toast-notification{position:fixed;top:calc(env(safe-area-inset-top) + 84px);left:50%;transform:translateX(-50%) translateY(-20px);background:var(--success);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:.85rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;z-index:1000;transition:opacity .3s var(--ease),transform .45s var(--spring);pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast-notification.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.skeleton{background:var(--border-light);border-radius:12px;min-height:18px;animation:pulse 1.2s var(--ease) infinite alternate}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+.group-head{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);padding:14px 0 2px;display:flex;justify-content:space-between}
+.insight-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.insight-title{font-size:.84rem;font-weight:700}
+.insight-desc{font-size:.76rem;color:var(--text-secondary);line-height:1.4;font-weight:600}
+.progress-line{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;font-weight:700}
+.progress-line .muted{font-size:.8rem}
+@media(max-width:420px){.finance-header-title{font-size:.94rem;max-width:calc(100% - 160px)}.finance-header{padding-left:14px;padding-right:14px}.header-left,.header-right{min-width:70px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="toast-notification" id="toast" role="status" aria-live="polite">Gespeichert</div>
+<header class="finance-header">
+  <div class="header-top">
+    <div class="header-left" id="headerLeft"></div>
+    <div class="finance-header-title"><span id="headerTitle">Groundhopping</span><div class="cloud-status-dot loading" id="statusDot" aria-label="Datenstatus"></div></div>
+    <div class="header-right">
+      <a class="header-action-btn" href="#/suche" aria-label="Suche">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>
+      </a>
+      <button class="header-action-btn" id="refreshBtn" type="button" aria-label="Aktualisieren">&#8635;</button>
+    </div>
+  </div>
+  <nav class="gh-topnav" id="topNav" aria-label="Hauptnavigation"></nav>
+</header>
+<main id="app" aria-live="off"></main>
+<nav class="gh-tabbar" id="tabBar" aria-label="Hauptnavigation"></nav>
+<div class="sheet-overlay" id="sheetOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-header"><div class="sheet-title" id="sheetTitle">Mehr</div><button class="sheet-close" id="sheetClose" type="button" aria-label="Schließen">&#10005;</button></div>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+<script src="api.js"></script>
+<script>
+'use strict';
+/* ================= Helfer ================= */
+const $=id=>document.getElementById(id);
+const app=$('app'),dot=$('statusDot');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=v=>{const t=String(v??'').replace(/\u00a0/g,' ').trim();return t&&t!=='-'?t:''};
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(String(v).replace(/\./g,'').replace(',','.'));return Number.isFinite(n)?n:null};
+const fmt=v=>new Intl.NumberFormat('de-DE').format(Math.round(Number(v)||0));
+const fmtDec=(v,d=2)=>Number(v||0).toFixed(d).replace('.',',');
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WEEKDAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+function parseDate(v){if(!v)return null;const d=new Date(String(v).slice(0,10)+'T12:00:00');return Number.isNaN(d.getTime())?null:d}
+const fmtDate=v=>{const d=parseDate(v);return d?new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
+const fmtDateLong=v=>{const d=parseDate(v);return d?new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d):''};
+const yearOf=r=>{const d=parseDate(r.Datum);return d?d.getFullYear():null};
+function seasonOfDate(d){if(!d)return'';const s=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;return s+'/'+(s+1)}
+const seasonOf=r=>seasonOfDate(parseDate(r.Datum));
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+function slugify(s){return norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x'}
+function hash36(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)}
+const baseStadium=s=>clean(s).replace(/\s*\(\d{4}\)\s*$/,'');
+function teamsOf(r){return String(r.Begegnung||'').replace(/\u00a0/g,' ').split(/\s*:\s*/).map(t=>t.trim()).filter(Boolean).slice(0,2)}
+function parseResult(r){
+  const s=String(r.Ergebnis||'');
+  const m=s.match(/(\d+)\s*:\s*(\d+)/);
+  const pen=s.match(/n\.E\.\s*\((\d+)\s*:\s*(\d+)\)/i);
+  return{hg:m?+m[1]:null,ag:m?+m[2]:null,penH:pen?+pen[1]:null,penA:pen?+pen[2]:null,nv:/n\.V\./i.test(s),ne:/n\.E\./i.test(s)};
+}
+function compParts(raw){
+  const s=clean(raw);const m=s.match(/^\(([^)]+)\)\s*(.*)$/);
+  if(!m)return{code:'',name:s};
+  let code=m[1].trim(),name=m[2].trim();
+  const m2=name.match(/^\(([^)]+)\)\s*(.*)$/);
+  if(m2){code=m2[1].trim();name=m2[2].trim()}
+  return{code,name};
+}
+function participantsOf(raw){
+  const s=clean(raw);if(!s)return[];
+  return s.split('/').map(x=>x.trim()).filter(x=>x&&x!=='-');
+}
+function countBy(rows,fn){
+  const m=new Map();
+  rows.forEach(r=>{const v=fn(r);(Array.isArray(v)?v:[v]).forEach(x=>{if(x!==null&&x!==undefined&&x!=='')m.set(x,(m.get(x)||0)+1)})});
+  return[...m.entries()].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'de'));
+}
+const sum=(rows,fn)=>rows.reduce((s,r)=>s+(fn(r)||0),0);
+const avg=(rows,fn)=>rows.length?sum(rows,fn)/rows.length:0;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function ageText(ms){
+  if(ms===null||ms===undefined)return'';
+  const min=Math.floor(ms/60000);
+  if(min<2)return'gerade eben';
+  if(min<60)return'vor '+min+' Minuten';
+  const h=Math.floor(min/60);if(h<24)return'vor '+h+(h===1?' Stunde':' Stunden');
+  const d=Math.floor(h/24);return'vor '+d+(d===1?' Tag':' Tagen');
+}
+
+/* ================= Zustand / Datenbank ================= */
+let payload=null,DB=null;
+const listState=new Map();
+const scrollState=new Map();
+
+function buildDB(data){
+  const ref=data.statistikRef||{};
+  const classByCode={};
+  (ref.spielklassen||[]).forEach(x=>{if(x.code!==null&&x.code!==undefined)classByCode[String(x.code)]=x.ligastufe});
+  const personFull={};
+  (ref.teilnehmer||[]).forEach(x=>{if(x.kurz)personFull[x.kurz]=x.name});
+
+  const stadien=(data.stadien||[]).map(s=>({...s,_name:clean(s.Stadionname),_ort:clean(s.Ort),_land:clean(s.Land),
+    _teams:[1,2,3,4,5,6,7,8,9,10].map(i=>clean(s['Mannschaft '+i])).filter(Boolean)}))
+    .filter(s=>s._name);
+  const stadiumByName=new Map(stadien.map(s=>[s._name,s]));
+
+  const games=(data.spiele||[]).map(r=>({...r})).sort((a,b)=>String(a.Datum||'').localeCompare(String(b.Datum||'')));
+  const seenGround=new Set(),seenCountry=new Set(),idSeen=new Map();
+  games.forEach((r,i)=>{
+    const d=parseDate(r.Datum),res=parseResult(r),comp=compParts(r.Wettbewerb);
+    const st=stadiumByName.get(clean(r.Stadion));
+    r._i=i;r._date=d;r._year=d?d.getFullYear():null;r._season=seasonOfDate(d);
+    r._teams=teamsOf(r);r._home=r._teams[0]||'';r._away=r._teams[1]||'';
+    r._hg=res.hg;r._ag=res.ag;r._penH=res.penH;r._penA=res.penA;r._nv=res.nv;r._ne=res.ne;
+    r._goals=(res.hg||0)+(res.ag||0);r._penGoals=(res.penH||0)+(res.penA||0);
+    r._compRaw=clean(r.Wettbewerb);r._comp=comp.name;r._compCode=comp.code;
+    r._class=classByCode[comp.code]||'';
+    r._land=st?st._land:'';r._ort=st?st._ort:'';
+    r._derby=clean(r['Derby?'])&&clean(r['Derby?']).toLowerCase()!=='nein'?clean(r['Derby?']):'';
+    r._sonder=clean(r['Sonder-Badge:'])&&clean(r['Sonder-Badge:']).toLowerCase()!=='nein'?clean(r['Sonder-Badge:']):'';
+    r._participants=participantsOf(r.Teilnehmer);
+    r._alone=r._participants.length===0;
+    r._spectators=num(r.Zuschauer);
+    r._newGround=!!clean(r.Stadion)&&!seenGround.has(clean(r.Stadion));
+    if(clean(r.Stadion))seenGround.add(clean(r.Stadion));
+    r._countryPoint=!!r._land&&!seenCountry.has(r._land);
+    if(r._land)seenCountry.add(r._land);
+    let id=hash36([r.Datum,r.Begegnung,r.Stadion].join('|'));
+    if(idSeen.has(id)){const n=idSeen.get(id)+1;idSeen.set(id,n);id=id+'-'+n}else idSeen.set(id,1);
+    r._id=id;
+  });
+
+  const visits=(data.visits||[]).map(r=>({...r})).sort((a,b)=>String(a.Datum||'').localeCompare(String(b.Datum||'')));
+  const visitIdSeen=new Map();
+  visits.forEach((r,i)=>{
+    const d=parseDate(r.Datum),st=stadiumByName.get(clean(r.Stadion));
+    r._i=i;r._date=d;r._year=d?d.getFullYear():null;r._season=seasonOfDate(d);
+    r._land=st?st._land:'';r._ort=st?st._ort:clean(r.Ort);
+    r._participants=participantsOf(r.Teilnehmer);r._alone=r._participants.length===0;
+    r._cat=['Spielfeldrand','Zaungast','Lost Ground'].includes(clean(r.Art))?'+':'-';
+    let id=hash36([r.Datum,r.Stadion,r.Art].join('|'));
+    if(visitIdSeen.has(id)){const n=visitIdSeen.get(id)+1;visitIdSeen.set(id,n);id=id+'-'+n}else visitIdSeen.set(id,1);
+    r._id=id;
+  });
+
+  /* Grounds anreichern */
+  const gamesByGround=new Map(),visitsByGround=new Map();
+  games.forEach(g=>{const k=clean(g.Stadion);if(!gamesByGround.has(k))gamesByGround.set(k,[]);gamesByGround.get(k).push(g)});
+  visits.forEach(v=>{const k=clean(v.Stadion);if(!visitsByGround.has(k))visitsByGround.set(k,[]);visitsByGround.get(k).push(v)});
+  stadien.forEach(s=>{
+    s._games=gamesByGround.get(s._name)||[];
+    s._visits=visitsByGround.get(s._name)||[];
+    s._pp=s._games.length;
+    s._plus=s._visits.filter(v=>v._cat==='+').length;
+    s._minus=s._visits.filter(v=>v._cat==='-').length;
+  });
+  /* Visits-Stadien ohne Stadien-Eintrag als eigene Grounds führen */
+  const missingGrounds=[...visitsByGround.keys()].filter(n=>n&&!stadiumByName.has(n));
+  missingGrounds.forEach(name=>{
+    const vs=visitsByGround.get(name);
+    const s={Stadionname:name,_name:name,_ort:vs[0]._ort||'',_land:'',_teams:[],_missing:true,
+      _games:[],_visits:vs,_pp:0,_plus:vs.filter(v=>v._cat==='+').length,_minus:vs.filter(v=>v._cat==='-').length};
+    stadien.push(s);stadiumByName.set(name,s);
+  });
+
+  /* Teams: Vereinigung Begegnungen + Teams-Blatt */
+  const teamSheet=new Map();
+  (data.teams||[]).forEach(t=>{const n=clean(t.Team);if(n&&!teamSheet.has(n))teamSheet.set(n,t)});
+  const teamNames=new Set([...teamSheet.keys()]);
+  games.forEach(g=>g._teams.forEach(t=>teamNames.add(t)));
+  const teams=[...teamNames].map(name=>{
+    const gs=games.filter(g=>g._teams.includes(name));
+    let w=0,dr=0,l=0,gf=0,ga=0,home=0,away=0,neutral=0;
+    const grounds=new Set(),opponents=new Map(),comps=new Map(),countries=new Set();
+    let biggestWin=null,biggestLoss=null;
+    gs.forEach(g=>{
+      const isHome=g._home===name,own=isHome?g._hg:g._ag,opp=isHome?g._ag:g._hg;
+      if(own!==null&&opp!==null){gf+=own;ga+=opp;
+        if(own>opp){w++;if(!biggestWin||own-opp>biggestWin.diff||(own-opp===biggestWin.diff&&own>biggestWin.own))biggestWin={game:g,diff:own-opp,own}}
+        else if(own===opp)dr++;
+        else{l++;if(!biggestLoss||opp-own>biggestLoss.diff||(opp-own===biggestLoss.diff&&opp>biggestLoss.opp))biggestLoss={game:g,diff:opp-own,opp}}}
+      if(['Neutraler Spielort','Fremdspielort'].includes(clean(g.Spielort)))neutral++;
+      else if(isHome)home++;else away++;
+      grounds.add(clean(g.Stadion));
+      const other=isHome?g._away:g._home;if(other)opponents.set(other,(opponents.get(other)||0)+1);
+      if(g._comp)comps.set(g._comp,(comps.get(g._comp)||0)+1);
+      if(g._land)countries.add(g._land);
+    });
+    const sheet=teamSheet.get(name)||{};
+    return{name,land:clean(sheet.Land),notiz:clean(sheet.Notiz),inSheet:teamSheet.has(name),
+      games:gs,spiele:gs.length,w,dr,l,gf,ga,home,away,neutral,grounds:grounds.size,
+      opponents:[...opponents.entries()].sort((a,b)=>b[1]-a[1]),comps:[...comps.entries()].sort((a,b)=>b[1]-a[1]),
+      countries:[...countries],biggestWin,biggestLoss,
+      pps:gs.length?(w*3+dr)/gs.length:0,diffPer:gs.length?(gf-ga)/gs.length:0};
+  }).sort((a,b)=>b.spiele-a.spiele||a.name.localeCompare(b.name,'de'));
+  const teamByName=new Map(teams.map(t=>[t.name,t]));
+
+  /* Wettbewerbe nach bereinigtem Namen */
+  const compMap=new Map();
+  games.forEach(g=>{
+    if(!g._comp)return;
+    if(!compMap.has(g._comp))compMap.set(g._comp,{name:g._comp,games:[],raws:new Set(),codes:new Set(),classes:new Set()});
+    const c=compMap.get(g._comp);c.games.push(g);c.raws.add(g._compRaw);if(g._compCode)c.codes.add(g._compCode);if(g._class)c.classes.add(g._class);
+  });
+  const competitions=[...compMap.values()].map(c=>({...c,spiele:c.games.length,
+    teams:new Set(c.games.flatMap(g=>g._teams)).size,
+    grounds:new Set(c.games.map(g=>clean(g.Stadion))).size,
+    countries:new Set(c.games.map(g=>g._land).filter(Boolean)).size,
+    tore:sum(c.games,g=>g._goals)}))
+    .sort((a,b)=>b.spiele-a.spiele||a.name.localeCompare(b.name,'de'));
+
+  /* Länder */
+  const countryNames=new Set();
+  games.forEach(g=>{if(g._land)countryNames.add(g._land)});
+  visits.forEach(v=>{if(v._land)countryNames.add(v._land)});
+  stadien.forEach(s=>{if(s._land)countryNames.add(s._land)});
+  const countries=[...countryNames].map(name=>{
+    const gs=games.filter(g=>g._land===name),vs=visits.filter(v=>v._land===name);
+    const grounds=stadien.filter(s=>s._land===name);
+    return{name,games:gs,visits:vs,spiele:gs.length,
+      pp:grounds.filter(s=>s._pp>0).length,
+      plus:grounds.filter(s=>s._pp===0&&s._plus>0).length,
+      minus:grounds.filter(s=>s._pp===0&&s._plus===0&&s._minus>0).length,
+      groundsTotal:grounds.length,
+      teamsSeen:new Set(gs.flatMap(g=>g._teams)).size,
+      teamsFrom:teams.filter(t=>t.land===name&&t.spiele>0).length,
+      point:gs.find(g=>g._countryPoint)||null};
+  }).sort((a,b)=>b.spiele-a.spiele||b.pp-a.pp||a.name.localeCompare(b.name,'de'));
+
+  /* Teilnehmer */
+  const personNames=new Set();
+  games.forEach(g=>g._participants.forEach(p=>personNames.add(p)));
+  visits.forEach(v=>v._participants.forEach(p=>personNames.add(p)));
+  const participants=[...personNames].map(kurz=>{
+    const gs=games.filter(g=>g._participants.includes(kurz));
+    const vs=visits.filter(v=>v._participants.includes(kurz));
+    const co=new Map();
+    gs.forEach(g=>g._participants.forEach(p=>{if(p!==kurz)co.set(p,(co.get(p)||0)+1)}));
+    return{kurz,name:personFull[kurz]||kurz,games:gs,visits:vs,spiele:gs.length,besuche:vs.length,
+      grounds:new Set(gs.map(g=>clean(g.Stadion))).size,
+      countries:new Set(gs.map(g=>g._land).filter(Boolean)).size,
+      co:[...co.entries()].sort((a,b)=>b[1]-a[1])};
+  }).sort((a,b)=>b.spiele-a.spiele||a.kurz.localeCompare(b.kurz,'de'));
+
+  /* FC-Pflichtspiele + dabei (Datum + Stadion-Basisname wie Excel-Formel) */
+  const gameKeys=new Set(games.map(g=>String(g.Datum)+'|'+baseStadium(g.Stadion)));
+  const fcGames=(data.fcPflichtspiele||[]).map(r=>({...r})).sort((a,b)=>String(a.Datum||'').localeCompare(String(b.Datum||'')));
+  const fcIdSeen=new Map();
+  fcGames.forEach((r,i)=>{
+    r._i=i;r._date=parseDate(r.Datum);r._year=r._date?r._date.getFullYear():null;
+    r._season=clean(r.Saison).replace(/\s*\/\s*/g,'/');
+    r._dabei=gameKeys.has(String(r.Datum)+'|'+baseStadium(r.Stadion));
+    r._result=parseResult(r);
+    let id=hash36([r.Datum,r.Gegner,r.Stadion].join('|'));
+    if(fcIdSeen.has(id)){const n=fcIdSeen.get(id)+1;fcIdSeen.set(id,n);id=id+'-'+n}else fcIdSeen.set(id,1);
+    r._id=id;
+  });
+
+  /* Slug-Registry je Entität */
+  function registry(items,nameFn){
+    const map=new Map(),used=new Set();
+    items.forEach(it=>{
+      let slug=slugify(nameFn(it));
+      if(used.has(slug)){let n=2;while(used.has(slug+'-'+n))n++;slug=slug+'-'+n}
+      used.add(slug);it._slug=slug;map.set(slug,it);
+    });
+    return map;
+  }
+  const groundBySlug=registry(stadien,s=>s._name);
+  const teamBySlug=registry(teams,t=>t.name);
+  const compBySlug=registry(competitions,c=>c.name);
+  const countryBySlug=registry(countries,c=>c.name);
+  const participantBySlug=registry(participants,p=>p.kurz);
+  const cityNames=[...new Set(games.map(g=>g._ort).filter(Boolean))];
+  const cities=cityNames.map(name=>({name,games:games.filter(g=>g._ort===name),
+    grounds:new Set(games.filter(g=>g._ort===name).map(g=>clean(g.Stadion))).size}))
+    .sort((a,b)=>b.games.length-a.games.length);
+  const cityBySlug=registry(cities,c=>c.name);
+
+  return{data,games,visits,stadien,stadiumByName,teams,teamByName,competitions,countries,participants,
+    fcGames,cities,groundBySlug,teamBySlug,compBySlug,countryBySlug,participantBySlug,cityBySlug,
+    personFull,classByCode,
+    gameById:new Map(games.map(g=>[g._id,g])),
+    visitById:new Map(visits.map(v=>[v._id,v])),
+    fcById:new Map(fcGames.map(r=>[r._id,r])),
+    hasRef:Array.isArray(data.ligen)&&Array.isArray(data.pokale)};
+}
+
+/* ================= Komponenten ================= */
+const linkGame=g=>'#/spiel/'+g._id;
+const linkGround=name=>{const s=DB.stadiumByName.get(clean(name));return s?'#/ground/'+s._slug:'#/grounds'};
+const linkTeam=name=>{const t=DB.teamByName.get(name);return t?'#/team/'+t._slug:'#/teams'};
+const linkComp=name=>{const c=DB.competitions.find(x=>x.name===name);return c?'#/wettbewerb/'+c._slug:'#/wettbewerbe'};
+const linkCountry=name=>{const c=DB.countries.find(x=>x.name===name);return c?'#/land/'+c._slug:'#/laender'};
+const linkPerson=kurz=>{const p=DB.participants.find(x=>x.kurz===kurz);return p?'#/teilnehmer/'+p._slug:'#/teilnehmer'};
+
+function card(title,body,cls='',action=''){
+  return `<section class="card ${cls}"><h2 class="card-title"><span>${esc(title)}</span>${action}</h2>${body}</section>`;
+}
+function statGrid(items,cls=''){
+  return `<div class="stat-grid ${cls}">`+items.map(([label,value,href])=>{
+    const inner=`<span class="sub-label">${esc(label)}</span><span class="stat-value">${esc(value)}</span>`;
+    return href?`<a href="${esc(href)}">${inner}</a>`:`<div>${inner}</div>`;
+  }).join('')+'</div>';
+}
+function factRows(rows){
+  return rows.filter(([,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v,href])=>
+    `<div class="dashboard-row"><span class="k">${esc(k)}</span><span class="v">${href?`<a href="${esc(href)}">${esc(v)}</a>`:esc(v)}</span></div>`).join('');
+}
+function gameBadges(g){
+  const b=[];
+  if(g._derby)b.push(`<span class="badge"><span class="dot"></span>${esc(g._derby)}</span>`);
+  if(g._newGround)b.push('<span class="badge up"><span class="dot"></span>Neuer Ground</span>');
+  if(g._countryPoint)b.push(`<span class="badge blue"><span class="dot"></span>Länderpunkt ${esc(g._land)}</span>`);
+  if(g._sonder)b.push(`<span class="badge"><span class="dot"></span>${esc(g._sonder)}</span>`);
+  return b.length?`<div class="tag-row">${b.join('')}</div>`:'';
+}
+function gameRow(g,extra=''){
+  return `<a class="gh-listrow" href="${linkGame(g)}"><div class="gh-row-main">
+    <div class="gh-row-title">${esc(g.Begegnung)}</div>
+    <div class="gh-row-sub">${fmtDate(g.Datum)} · ${esc(g.Stadion)} · ${esc(g._comp)}${extra?' · '+esc(extra):''}</div></div>
+    <div class="gh-row-value">${esc(g.Ergebnis||'')}</div><span class="chevron">›</span></a>`;
+}
+function visitRow(v,extra=''){
+  return `<a class="gh-listrow" href="#/visit/${v._id}"><div class="gh-row-main">
+    <div class="gh-row-title">${esc(v.Stadion)}</div>
+    <div class="gh-row-sub">${fmtDate(v.Datum)} · ${esc(v.Art)}${v._ort?' · '+esc(v._ort):''}${extra?' · '+esc(extra):''}</div></div>
+    <span class="badge neutral"><span class="dot"></span>${esc(v._cat)}</span><span class="chevron">›</span></a>`;
+}
+function barRows(entries,hrefFn,limit=10){
+  const top=entries.slice(0,limit),max=top.length?top[0][1]:1;
+  if(!top.length)return '<div class="empty-state">Keine Daten</div>';
+  return top.map(([name,value])=>{
+    const href=hrefFn?hrefFn(name):'';
+    const inner=`<div class="gh-barrow-top"><span class="gh-barrow-label">${esc(name)}</span><span class="gh-barrow-value">${fmt(value)}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${max?Math.max(value>0?1.5:0,value/max*100):0}%"></div></div>`;
+    return href?`<a class="gh-barrow" href="${esc(href)}">${inner}</a>`:`<div class="gh-barrow">${inner}</div>`;
+  }).join('');
+}
+function columns(data,opts={}){
+  const max=Math.max(1,...data.map(d=>d.value));
+  const labelEvery=opts.labelEvery||Math.ceil(data.length/12)||1;
+  return `<div class="gh-columns" role="img" aria-label="${esc(opts.aria||'Säulendiagramm')}">`+data.map((d,i)=>{
+    const h=d.value?Math.max(3,d.value/max*100):0;
+    const showVal=d.value===max||opts.showAllValues;
+    return `<div class="gh-col" title="${esc(d.label)}: ${fmt(d.value)}">
+      ${showVal?`<span class="gh-col-value">${fmt(d.value)}</span>`:''}
+      <div class="gh-col-bar${d.dim?' dim':''}" style="height:${h}%"></div>
+      <span class="gh-col-label">${i%labelEvery===0?esc(d.short||d.label):''}</span></div>`;
+  }).join('')+'</div>';
+}
+function ring(pctValue,center,label){
+  const r=44,c=2*Math.PI*r,filled=Math.min(100,Math.max(0,pctValue))/100*c;
+  return `<div class="ring"><svg width="104" height="104" viewBox="0 0 104 104">
+    <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--border-light)" stroke-width="10"></circle>
+    <circle cx="52" cy="52" r="${r}" fill="none" stroke="${pctValue>=100?'var(--success)':'var(--accent)'}" stroke-width="10"
+      stroke-linecap="round" stroke-dasharray="${filled} ${c}"></circle></svg>
+    <div class="ring-center"><b>${esc(center)}</b><span>${esc(label)}</span></div></div>`;
+}
+function progressBlock(label,value,target,unit=''){
+  const p=value>=target?100:Math.floor(value/target*100);
+  return `<div><div class="progress-line"><span>${esc(label)}</span><span class="muted">${fmt(value)} von ${fmt(target)}${unit?' '+esc(unit):''} · ${p} %</span></div>
+    <div class="bar-bg" style="margin-top:6px"><div class="bar-fill${p>=100?' success':''}" style="width:${Math.min(100,p)}%"></div></div></div>`;
+}
+function switcher(items,active,hrefFn){
+  return `<div class="apple-switch-container" role="tablist">`+items.map(([key,label])=>
+    `<a class="apple-switch-btn${key===active?' active':''}" role="tab" aria-selected="${key===active}" href="${esc(hrefFn(key))}">${esc(label)}</a>`).join('')+'</div>';
+}
+const MENU=[
+  ['#/spiele','Spiele','Alle gesehenen Spiele'],['#/visits','Visits','Besichtigungen'],
+  ['#/grounds','Grounds','Stadien und Plätze'],['#/teams','Teams','Ewige Tabelle'],
+  ['#/wettbewerbe','Wettbewerbe','Ligen und Pokale'],['#/komplettierung','Komplettierung','Soll gegen Ist'],
+  ['#/laender','Länder','Länderpunkte'],['#/staedte','Städte','Spiele je Ort'],
+  ['#/teilnehmer','Teilnehmer','Wer war dabei'],['#/statistik','Statistik','Alle Auswertungen'],
+  ['#/badges','Badges','Meilensteine'],['#/fc','1. FC Köln','FC-Leben und Pflichtspiele'],
+  ['#/listen','Listen','Rekorde und Kuratiertes'],['#/daten','Daten','Stand, Qualität, Export']
+];
+function menuGrid(){
+  return `<div class="menu-grid">`+MENU.map(([href,title,sub])=>
+    `<a class="bucket-card menu-item" href="${href}"><span class="category-icon">${esc(title.slice(0,1))}</span>
+     <span style="min-width:0"><b>${esc(title)}</b><span>${esc(sub)}</span></span></a>`).join('')+'</div>';
+}
+
+/* ================= Kennzahlen / Dashboard ================= */
+function totals(){
+  const g=DB.games;
+  return{
+    spiele:g.length,tore:sum(g,x=>x._goals),toreNE:sum(g,x=>x._penGoals),
+    grounds:new Set(g.map(x=>clean(x.Stadion))).size,
+    laender:new Set(g.map(x=>x._land).filter(Boolean)).size,
+    zuschauer:sum(g,x=>x._spectators||0),
+    derbys:g.filter(x=>x._derby).length,
+    nullNull:g.filter(x=>x._hg===0&&x._ag===0).length,
+    visits:DB.visits.length
+  };
+}
+function summary(games,visits){
+  const teams=new Set(games.flatMap(g=>g._teams));
+  const grounds=new Set(games.map(g=>clean(g.Stadion)));
+  const countries=new Set(games.map(g=>g._land).filter(Boolean));
+  const specs=games.map(g=>g._spectators).filter(v=>v!==null);
+  const topGame=[...games].sort((a,b)=>b._goals-a._goals||String(a.Datum).localeCompare(String(b.Datum)))[0];
+  return{
+    spiele:games.length,tore:sum(games,g=>g._goals),
+    laender:countries.size,laenderNeu:games.filter(g=>g._countryPoint).length,
+    teams:teams.size,teamsNeu:countNewTeams(games),topTeam:countBy(games,g=>g._teams)[0],
+    grounds:grounds.size,groundsNeu:games.filter(g=>g._newGround).length,topGround:countBy(games,g=>clean(g.Stadion))[0],
+    wettbewerbe:new Set(games.map(g=>g._comp).filter(Boolean)).size,topComp:countBy(games,g=>g._comp)[0],
+    specMin:specs.length?Math.min(...specs):null,specAvg:specs.length?Math.round(avg(specs.map(v=>({v})),x=>x.v)):null,
+    specMax:specs.length?Math.max(...specs):null,
+    visits:visits?visits.length:0,visitLaender:visits?new Set(visits.map(v=>v._land).filter(Boolean)).size:0,
+    topGame
+  };
+}
+function countNewTeams(games){
+  const first=new Map();
+  DB.games.forEach(g=>g._teams.forEach(t=>{if(!first.has(t))first.set(t,g)}));
+  return games.filter(g=>g._teams.some(t=>first.get(t)===g)).length;
+}
+function summaryCard(title,games,visits,cls=''){
+  const s=summary(games,visits);
+  const body=`<div class="stat-grid">
+      <div><span class="sub-label">Spiele</span><span class="stat-value">${fmt(s.spiele)}</span></div>
+      <div><span class="sub-label">Tore</span><span class="stat-value">${fmt(s.tore)}</span></div>
+      <div><span class="sub-label">Länder (neu)</span><span class="stat-value">${fmt(s.laender)} (${fmt(s.laenderNeu)})</span></div>
+      <div><span class="sub-label">Visits (Länder)</span><span class="stat-value">${fmt(s.visits)} (${fmt(s.visitLaender)})</span></div>
+    </div>`+factRows([
+      ['Teams Anzahl (neu)',fmt(s.teams)+' ('+fmt(s.teamsNeu)+')'],
+      ['Meistgesehenes Team',s.topTeam?fmt(s.topTeam[1])+'x '+s.topTeam[0]:''],
+      ['Grounds Anzahl (neu)',fmt(s.grounds)+' ('+fmt(s.groundsNeu)+')'],
+      ['Meistgesehener Ground',s.topGround?fmt(s.topGround[1])+'x '+s.topGround[0]:''],
+      ['Wettbewerbe',fmt(s.wettbewerbe)],
+      ['Meistgesehener Wettbewerb',s.topComp?fmt(s.topComp[1])+'x '+s.topComp[0]:''],
+      ['Zuschauer Min / Ø / Max',s.specMax!==null?fmt(s.specMin)+' / '+fmt(s.specAvg)+' / '+fmt(s.specMax):'']
+    ])+(s.topGame?`<div class="insight-card"><span class="insight-title">Torreichstes Spiel</span>
+      <a class="insight-desc" href="${linkGame(s.topGame)}">${esc(s.topGame.Begegnung)}, ${esc(s.topGame.Ergebnis)} · ${fmtDate(s.topGame.Datum)}</a></div>`:'');
+  return card(title,body,cls);
+}
+
+/* ================= Komplettierung ================= */
+function completionFor(block){
+  const rows=block.vereine.map(v=>{
+    const st=v.stadion?DB.stadiumByName.get(v.stadion):null;
+    const team=DB.teamByName.get(v.verein);
+    return{verein:v.verein,stadion:v.stadion||'',
+      pp:st?st._pp:0,plus:st?st._pp+st._plus:0,teamSpiele:team?team.spiele:0};
+  });
+  const n=rows.length;
+  return{name:block.name,sortierung:block.sortierung,rows,gesamt:n,
+    pp:rows.filter(r=>r.pp>0).length,plus:rows.filter(r=>r.plus>0).length,
+    team:rows.filter(r=>r.teamSpiele>0).length,
+    spiele:DB.games.filter(g=>g._comp===block.name).length};
+}
+function allCompletions(){
+  if(!DB.hasRef)return{ligen:[],pokale:[]};
+  return{ligen:(DB.data.ligen||[]).map(completionFor),pokale:(DB.data.pokale||[]).map(completionFor)};
+}
+function completionTimeline(){
+  const events=[];
+  const {ligen,pokale}=allCompletions();
+  [...ligen.map(c=>({...c,art:'Liga'})),...pokale.map(c=>({...c,art:'Pokal'}))].forEach(c=>{
+    [['Stadien','pp'],['Teams','team']].forEach(([label,key])=>{
+      let lastDate=null,complete=c.rows.length>0;
+      c.rows.forEach(r=>{
+        let first=null;
+        if(key==='pp'&&r.stadion){const st=DB.stadiumByName.get(r.stadion);first=st&&st._games.length?st._games[0]:null}
+        if(key==='team'){const t=DB.teamByName.get(r.verein);first=t&&t.games.length?t.games[0]:null}
+        if(!first){complete=false;return}
+        if(!lastDate||String(first.Datum)>String(lastDate.Datum))lastDate=first;
+      });
+      if(complete&&lastDate)events.push({datum:lastDate.Datum,game:lastDate,name:c.name,art:c.art,was:label});
+    });
+  });
+  return events.sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
+}
+
+/* ================= Badges ================= */
+function nextThreshold(value,schwellen,teiler){
+  const cands=[...schwellen];
+  const nextMult=Math.ceil((value+1)/teiler)*teiler;
+  cands.push(nextMult);
+  const next=cands.filter(x=>x>value).sort((a,b)=>a-b)[0];
+  return next||null;
+}
+function badgeValues(){
+  const g=DB.games,last=g[g.length-1],t=totals();
+  const {ligen,pokale}=allCompletions();
+  const home={w:0,dr:0,l:0,gf:0,ga:0},away={w:0,dr:0,l:0,gf:0,ga:0};
+  g.forEach(x=>{if(x._hg===null)return;
+    home.gf+=x._hg;home.ga+=x._ag;away.gf+=x._ag;away.ga+=x._hg;
+    if(x._hg>x._ag){home.w++;away.l++}else if(x._hg===x._ag){home.dr++;away.dr++}else{home.l++;away.w++}});
+  const streak=maxStreakDays(g);
+  const byYear=countBy(g,x=>String(x._year)),bySeason=countBy(g,x=>x._season);
+  const teamLand=name=>{const tm=DB.teamByName.get(name);return tm?tm.land:''};
+  const distinctGroundsWhere=fn=>new Set(g.filter(fn).map(x=>clean(x.Stadion))).size;
+  const values={
+    1:{v:t.spiele},2:{v:g.filter(x=>x._season===(last?last._season:'')).length,d:last?last._season:''},
+    3:{v:g.filter(x=>x._year===(last?last._year:null)).length,d:last?String(last._year):''},
+    4:{v:last?g.filter(x=>x._date&&x._date.getDay()===last._date.getDay()).length:0,d:last?WEEKDAYS[(last._date.getDay()+6)%7]:''},
+    5:{v:last?g.filter(x=>x._date&&x._date.getDate()===last._date.getDate()).length:0,d:last?String(last._date.getDate()):''},
+    6:{v:last?g.filter(x=>x._date&&x._date.getMonth()===last._date.getMonth()).length:0,d:last?MONTHS[last._date.getMonth()]:''},
+    7:{v:last?g.filter(x=>x._land===last._land).length:0,d:last?last._land:''},
+    8:{v:last?g.filter(x=>clean(x.Stadion)===clean(last.Stadion)).length:0,d:last?clean(last.Stadion):''},
+    9:{v:last?(DB.teamByName.get(last._home)||{}).spiele||0:0,d:last?last._home:''},
+    10:{v:last?(DB.teamByName.get(last._away)||{}).spiele||0:0,d:last?last._away:''},
+    11:{v:last?g.filter(x=>x._comp===last._comp).length:0,d:last?last._comp:''},
+    12:{v:last?g.filter(x=>x._class===last._class).length:0,d:last?last._class:''},
+    14:{v:vereinGames(last?last._home:''),d:last?last._home:''},
+    15:{v:vereinGames(last?last._away:''),d:last?last._away:''},
+    16:{v:last?g.filter(x=>clean(x.Untergrund)===clean(last.Untergrund)).length:0,d:last?clean(last.Untergrund):''},
+    17:{v:last?g.filter(x=>clean(x['Art Stadion'])===clean(last['Art Stadion'])).length:0,d:last?clean(last['Art Stadion']):''},
+    18:{v:last?g.filter(x=>clean(x.Block)===clean(last.Block)).length:0,d:last?clean(last.Block):''},
+    19:{v:last?g.filter(x=>clean(x['Kat.'])===clean(last['Kat.'])).length:0,d:last?clean(last['Kat.']):''},
+    20:{v:last?g.filter(x=>clean(x.Spielort)===clean(last.Spielort)).length:0,d:last?clean(last.Spielort):''},
+    21:{v:last?g.filter(x=>x._ort===last._ort).length:0,d:last?last._ort:''},
+    22:{v:t.nullNull},23:{v:g.filter(x=>x._nv).length},24:{v:g.filter(x=>x._ne).length},
+    25:{v:t.grounds},26:{v:DB.teams.filter(x=>x.spiele>0).length},27:{v:DB.competitions.length},
+    28:{v:last?distinctGroundsWhere(x=>clean(x.Untergrund)===clean(last.Untergrund)):0,d:last?clean(last.Untergrund):''},
+    29:{v:last?distinctGroundsWhere(x=>clean(x['Art Stadion'])===clean(last['Art Stadion'])):0,d:last?clean(last['Art Stadion']):''},
+    30:{v:last?distinctGroundsWhere(x=>x._land===last._land):0,d:last?last._land:''},
+    31:{v:last?DB.teams.filter(x=>x.land===teamLand(last._home)&&x.spiele>0).length:0,d:last?teamLand(last._home):''},
+    32:{v:last?DB.teams.filter(x=>x.land===teamLand(last._away)&&x.spiele>0).length:0,d:last?teamLand(last._away):''},
+    33:{v:Math.round(t.zuschauer/100000)/10,d:fmt(t.zuschauer)+' Zuschauer',special:'millionen'},
+    34:{v:t.laender,d:last?last._land:''},
+    35:{v:new Set(DB.teams.filter(x=>x.spiele>0).map(x=>x.land).filter(Boolean)).size},
+    36:{v:new Set(DB.teams.filter(x=>x.spiele>0).map(x=>x.land).filter(Boolean)).size},
+    37:{v:t.derbys,d:countBy(g,x=>x._derby).length+' verschiedene Derbys'},
+    38:{v:g.filter(x=>x._sonder).length,d:countBy(g,x=>x._sonder).map(([n,c])=>c+'x '+n).join(', ')},
+    39:{v:streak},40:{v:Math.max(0,...g.map(x=>x._spectators||0)),special:'zuschauer'},
+    41:{v:byYear.length?byYear[0][1]:0,d:byYear.length?byYear[0][0]:''},
+    42:{v:bySeason.length?bySeason[0][1]:0,d:bySeason.length?bySeason[0][0]:''},
+    43:{v:Math.round(t.tore/100)/10,d:fmt(t.tore)+' Tore',special:'tausender'},
+    44:{v:Math.max(0,...g.map(x=>x._goals))},
+    45:{v:ligen.filter(c=>c.pp===c.gesamt&&c.gesamt>0).length},
+    46:{v:ligen.filter(c=>c.team===c.gesamt&&c.gesamt>0).length},
+    47:{v:pokale.filter(c=>c.pp===c.gesamt&&c.gesamt>0).length},
+    48:{v:pokale.filter(c=>c.team===c.gesamt&&c.gesamt>0).length},
+    49:{v:home.w},50:{v:home.dr},51:{v:home.gf},52:{v:home.ga},53:{v:g.length},
+    54:{v:new Set(g.map(x=>x._comp)).size},55:{v:t.grounds},
+    56:{v:away.w},57:{v:away.dr},58:{v:away.gf},59:{v:away.ga},60:{v:g.length},
+    61:{v:new Set(g.map(x=>x._comp)).size},62:{v:t.grounds}
+  };
+  return values;
+}
+function vereinGames(teamName){
+  if(!teamName||!DB.data.vereine)return 0;
+  const vereine=(DB.data.vereine.vereine||[]).map(v=>v.verein).filter(Boolean)
+    .sort((a,b)=>b.length-a.length);
+  const match=vereine.find(v=>teamName.includes(v));
+  if(!match)return 0;
+  return DB.games.filter(g=>g._teams.some(t=>t.includes(match))).length;
+}
+function maxStreakDays(games){
+  const days=[...new Set(games.map(g=>g.Datum).filter(Boolean))].sort();
+  let best=0,cur=0,prev=null;
+  days.forEach(d=>{
+    const date=parseDate(d);
+    cur=prev&&(date-prev)===86400000?cur+1:1;
+    best=Math.max(best,cur);prev=date;
+  });
+  return best;
+}
+
+/* ================= Listen-Engine ================= */
+function queryString(params){
+  const p=new URLSearchParams();
+  Object.entries(params).forEach(([k,v])=>{if(v!==''&&v!==null&&v!==undefined&&v!==false)p.set(k,v)});
+  const s=p.toString();return s?'?'+s:'';
+}
+function listPage(cfg){
+  /* cfg: key,title,rows,query,base,filters:[{key,label,options:[[v,l]],test(row,v)}],
+     toggles:[{key,label,test}],sorts:[[key,label,fn]],searchText,rowHtml,groupBy,unit */
+  const q=cfg.query;
+  let rows=cfg.rows.filter(r=>cfg.filters.every(f=>!q[f.key]||f.test(r,q[f.key])));
+  rows=rows.filter(r=>(cfg.toggles||[]).every(t=>!q[t.key]||t.test(r)));
+  const sortKey=q.sort||cfg.sorts[0][0];
+  const sortFn=(cfg.sorts.find(s=>s[0]===sortKey)||cfg.sorts[0])[2];
+  rows=[...rows].sort(sortFn);
+  const state=listState.get(cfg.key)||{q:'',shown:50};
+  listState.set(cfg.key,state);
+  const filterHtml=cfg.filters.length?`<div class="filter-grid">`+cfg.filters.map(f=>
+    `<label>${esc(f.label)}<select class="filter-select" data-filter="${esc(f.key)}">
+      <option value="">Alle</option>${f.options.map(([v,l])=>
+      `<option value="${esc(v)}"${String(q[f.key]||'')===String(v)?' selected':''}>${esc(l)}</option>`).join('')}
+    </select></label>`).join('')+'</div>':'';
+  const toggleHtml=(cfg.toggles||[]).length?`<div class="chip-row">`+cfg.toggles.map(t=>{
+    const active=!!q[t.key];
+    const next={...q};if(active)delete next[t.key];else next[t.key]='1';
+    return `<a class="chip${active?' active':''}" href="#${cfg.base}${queryString(next)}">${esc(t.label)}${active?' ✕':''}</a>`;
+  }).join('')+'</div>':'';
+  const sortHtml=`<div class="filter-grid"><label>Sortierung<select class="filter-select" data-filter="sort">
+    ${cfg.sorts.map(([k,l])=>`<option value="${esc(k)}"${k===sortKey?' selected':''}>${esc(l)}</option>`).join('')}
+    </select></label></div>`;
+  const html=`<section class="card w12"><div class="filter-bar">
+      <label class="sub-label" for="listSearch">Suche</label>
+      <input class="text-input" id="listSearch" type="search" inputmode="search" placeholder="${esc(cfg.searchPlaceholder||'Suchen')}" value="${esc(state.q)}" autocomplete="off">
+      <details class="gh-filter-details"${Object.keys(q).length?' open':''}>
+        <summary>Filter und Sortierung${Object.keys(q).length?' <span class="badge"><span class="dot"></span>'+Object.keys(q).length+' aktiv</span>':''}</summary>
+        <div class="filter-body">${filterHtml}${toggleHtml}${sortHtml}</div>
+      </details>
+    </div></section>
+    <section class="card w12"><h2 class="card-title"><span id="listCount">${esc(cfg.title)}</span></h2>
+    <div id="listResults"></div><div id="listMore"></div></section>`;
+  const draw=()=>{
+    const needle=norm(state.q).split(/\s+/).filter(Boolean);
+    const filtered=needle.length?rows.filter(r=>{
+      const hay=norm(cfg.searchText(r));return needle.every(w=>hay.includes(w));
+    }):rows;
+    const shown=filtered.slice(0,state.shown);
+    let out='',lastGroup=null;
+    shown.forEach(r=>{
+      if(cfg.groupBy){const grp=cfg.groupBy(r);
+        if(grp!==lastGroup){out+=`<div class="group-head"><span>${esc(grp)}</span><span>${fmt(filtered.filter(x=>cfg.groupBy(x)===grp).length)}</span></div>`;lastGroup=grp}}
+      out+=cfg.rowHtml(r);
+    });
+    $('listResults').innerHTML=out||`<div class="empty-state">Keine Treffer.<br><a href="#${cfg.base}" style="color:var(--accent);font-weight:800">Filter zurücksetzen</a></div>`;
+    $('listCount').textContent=fmt(filtered.length)+' '+cfg.unit+(filtered.length!==cfg.rows.length?' von '+fmt(cfg.rows.length):'');
+    $('listMore').innerHTML=filtered.length>state.shown
+      ?`<button class="inline-action-btn more-btn" id="moreBtn" type="button">Weitere ${fmt(Math.min(50,filtered.length-state.shown))} laden · ${fmt(state.shown)} von ${fmt(filtered.length)}</button>`:'';
+    const mb=$('moreBtn');
+    if(mb)mb.onclick=()=>{state.shown+=50;draw()};
+  };
+  return{html,bind(){
+    const input=$('listSearch');
+    let timer=null;
+    input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{state.q=input.value;state.shown=50;draw()},90)});
+    document.querySelectorAll('[data-filter]').forEach(sel=>{
+      sel.addEventListener('change',()=>{
+        const next={...q};const key=sel.getAttribute('data-filter');
+        if(sel.value)next[key]=sel.value;else delete next[key];
+        if(key==='sort'&&sel.value===cfg.sorts[0][0])delete next.sort;
+        state.shown=50;
+        location.hash='#'+cfg.base+queryString(next);
+      });
+    });
+    draw();
+  }};
+}
+const opts=values=>[...new Set(values.filter(v=>v!==null&&v!==undefined&&v!==''))]
+  .sort((a,b)=>String(a).localeCompare(String(b),'de',{numeric:true})).map(v=>[String(v),String(v)]);
+const optsDesc=values=>opts(values).reverse();
+
+/* ================= Startseite ================= */
+function startPage(){
+  const t=totals(),g=DB.games,last=g[g.length-1];
+  const now=new Date(),year=now.getFullYear(),season=seasonOfDate(now);
+  const yearGames=g.filter(x=>x._year===year),seasonGames=g.filter(x=>x._season===season);
+  const prevYearGames=g.filter(x=>x._year===year-1);
+  const key=String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const todayGames=g.filter(x=>String(x.Datum).slice(5)===key).reverse();
+  const todayVisits=DB.visits.filter(x=>String(x.Datum).slice(5)===key).reverse();
+  const milestones=[
+    ['Spiele',t.spiele,nextThreshold(t.spiele,[10,25,50,75,150,250],100)],
+    ['Grounds mit Spiel',t.grounds,nextThreshold(t.grounds,[10,25,50,75,150,250],100)],
+    ['Länderpunkte',t.laender,t.laender+1],
+    ['Visits',t.visits,nextThreshold(t.visits,[10,25,50,75,150,250],100)],
+    ['Derbys',t.derbys,nextThreshold(t.derbys,[10,25,50,75,150,250],100)]
+  ].filter(m=>m[2]);
+  const hero=card('Spiele gesamt',`
+    <div class="hero-number">${fmt(t.spiele)}<span class="dot-accent">.</span></div>
+    <p class="muted"><a href="#/statistik">${fmt(t.tore)} Tore</a> · <a href="#/grounds">${fmt(t.grounds)} Grounds mit Spiel</a> · <a href="#/laender">${fmt(t.laender)} Länderpunkte</a></p>
+    ${statGrid([
+      ['Spiele '+year,fmt(yearGames.length),'#/spiele?jahr='+year],
+      ['Neue Grounds '+year,fmt(yearGames.filter(x=>x._newGround).length),'#/spiele?jahr='+year+'&neu=1'],
+      ['Tore / Spiel',fmtDec(t.tore/Math.max(1,t.spiele)),'#/statistik'],
+      ['Zuschauer gesamt',fmt(t.zuschauer),'#/listen/groesste-kulissen']
+    ])}
+    <p class="small">${year-1}: ${fmt(prevYearGames.length)} Spiele · Saison ${esc(season)}: ${fmt(seasonGames.length)} Spiele, ${fmt(seasonGames.filter(x=>x._newGround).length)} neue Grounds</p>
+  `,'w8');
+  const heute=card('Heute vor x Jahren',
+    (todayGames.length?todayGames.slice(0,5).map(x=>gameRow(x,(year-x._year)+' Jahre her')).join('')
+      :'<div class="empty-state">An diesem Tag noch kein Spiel gesehen.</div>')
+    +(todayVisits.length?`<div class="sub-label" style="margin-top:6px">Besichtigungen an diesem Tag</div>`
+      +todayVisits.slice(0,5).map(v=>visitRow(v,(year-v._year)+' Jahre her')).join(''):'')
+  ,'w4');
+  const letztes=card('Letztes Spiel',last?gameRow(last)+gameBadges(last):'<div class="empty-state">Kein Spiel</div>',
+    'w4','<a href="#/spiele">Alle Spiele</a>');
+  const meilen=card('Nächste Meilensteine',
+    milestones.map(([label,v,target])=>progressBlock(label,v,target)).join('')
+    +`<p class="small">Tore: ${fmt(t.tore)} von ${fmt(Math.ceil((t.tore+1)/1000)*1000)} · Zuschauer: ${fmt(t.zuschauer)} von ${fmt(Math.ceil((t.zuschauer+1)/1000000)*1000000)}</p>`
+  ,'w8','<a href="#/badges">Alle Badges</a>');
+  const topTeams=card('Meistgesehene Teams',barRows(DB.teams.filter(x=>x.spiele>0).map(x=>[x.name,x.spiele]),n=>linkTeam(n),5),'w4','<a href="#/teams">Alle</a>');
+  const topGrounds=card('Meistgesehene Grounds',barRows(countBy(g,x=>clean(x.Stadion)),n=>linkGround(n),5),'w4','<a href="#/grounds">Alle</a>');
+  const topComps=card('Meistgesehene Wettbewerbe',barRows(DB.competitions.map(c=>[c.name,c.spiele]),n=>linkComp(n),5),'w4','<a href="#/wettbewerbe">Alle</a>');
+  const maxSpec=[...g].sort((a,b)=>(b._spectators||0)-(a._spectators||0))[0];
+  const rekorde=card('Rekorde',statGrid([
+      ['Meiste Zuschauer',maxSpec?fmt(maxSpec._spectators):'0',maxSpec?linkGame(maxSpec):''],
+      ['Derbys',fmt(t.derbys),'#/spiele?derby=1'],
+      ['0:0-Spiele',fmt(t.nullNull),'#/spiele?ergebnis=00'],
+      ['Visits',fmt(t.visits),'#/visits'],
+      ['Teams gesehen',fmt(DB.teams.filter(x=>x.spiele>0).length),'#/teams'],
+      ['Wettbewerbe',fmt(DB.competitions.length),'#/wettbewerbe'],
+      ['Stadien in Liste',fmt(DB.stadien.filter(s=>!s._missing).length),'#/grounds'],
+      ['FC-Spiele gesehen',fmt((DB.teamByName.get('1. FC Köln')||{}).spiele||0),'#/fc']
+    ]),'w12');
+  const neue=card('Zuletzt neue Grounds',
+    g.filter(x=>x._newGround).slice(-5).reverse().map(x=>gameRow(x)).join(''),'w6','<a href="#/listen/neue-grounds">Alle</a>');
+  const lp=card('Länderpunkte',
+    g.filter(x=>x._countryPoint).slice(-5).reverse().map(x=>gameRow(x,x._land)).join(''),'w6','<a href="#/laender">Alle Länder</a>');
+  const bereiche=card('Alle Bereiche',menuGrid(),'w12');
+  return{html:hero+heute+letztes+meilen+topTeams+topGrounds+topComps+rekorde+neue+lp+bereiche};
+}
+
+/* ================= Listen-Seiten ================= */
+function spielePage(q){
+  return listPage({
+    key:'spiele',title:'Spiele',unit:'Spiele',base:'/spiele',query:q,rows:DB.games,
+    searchPlaceholder:'Team, Stadion, Wettbewerb, Teilnehmer, Notiz',
+    searchText:g=>[g.Datum,g.Begegnung,g.Ergebnis,g.Stadion,g._comp,g._land,g._ort,g.Teilnehmer,g.Notiz,g._derby].join(' '),
+    filters:[
+      {key:'jahr',label:'Jahr',options:optsDesc(DB.games.map(g=>g._year)),test:(g,v)=>String(g._year)===v},
+      {key:'saison',label:'Saison',options:optsDesc(DB.games.map(g=>g._season)),test:(g,v)=>g._season===v},
+      {key:'wettbewerb',label:'Wettbewerb',options:opts(DB.competitions.map(c=>c.name)),test:(g,v)=>g._comp===v},
+      {key:'land',label:'Land',options:opts(DB.countries.map(c=>c.name)),test:(g,v)=>g._land===v},
+      {key:'team',label:'Team',options:opts(DB.teams.filter(t=>t.spiele>0).map(t=>t.name)),test:(g,v)=>g._teams.includes(v)},
+      {key:'teilnehmer',label:'Teilnehmer',options:opts(DB.participants.map(p=>p.kurz)),test:(g,v)=>g._participants.includes(v)},
+      {key:'kat',label:'Ticket-Kategorie',options:opts(DB.games.map(g=>clean(g['Kat.']))),test:(g,v)=>clean(g['Kat.'])===v},
+      {key:'block',label:'Block',options:opts(DB.games.map(g=>clean(g.Block))),test:(g,v)=>clean(g.Block)===v},
+      {key:'spielort',label:'Spielort',options:opts(DB.games.map(g=>clean(g.Spielort))),test:(g,v)=>clean(g.Spielort)===v},
+      {key:'untergrund',label:'Untergrund',options:opts(DB.games.map(g=>clean(g.Untergrund))),test:(g,v)=>clean(g.Untergrund)===v},
+      {key:'art',label:'Art Stadion',options:opts(DB.games.map(g=>clean(g['Art Stadion']))),test:(g,v)=>clean(g['Art Stadion'])===v},
+      {key:'ergebnis',label:'Ergebnis',options:[['00','0:0'],['remis','Remis'],['nv','n. V.'],['ne','n. E.']],
+        test:(g,v)=>v==='00'?(g._hg===0&&g._ag===0):v==='remis'?g._hg===g._ag&&g._hg!==null:v==='nv'?g._nv:g._ne}
+    ],
+    toggles:[
+      {key:'derby',label:'Nur Derbys',test:g=>!!g._derby},
+      {key:'neu',label:'Neuer Ground',test:g=>g._newGround},
+      {key:'lp',label:'Länderpunkt',test:g=>g._countryPoint},
+      {key:'alleine',label:'Alleine',test:g=>g._alone}
+    ],
+    sorts:[
+      ['datum-desc','Datum neueste zuerst',(a,b)=>String(b.Datum).localeCompare(String(a.Datum))||b._i-a._i],
+      ['datum-asc','Datum älteste zuerst',(a,b)=>String(a.Datum).localeCompare(String(b.Datum))||a._i-b._i],
+      ['zuschauer','Zuschauer',(a,b)=>(b._spectators||0)-(a._spectators||0)],
+      ['tore','Tore',(a,b)=>b._goals-a._goals||String(b.Datum).localeCompare(String(a.Datum))]
+    ],
+    groupBy:q.sort&&q.sort!=='datum-desc'&&q.sort!=='datum-asc'?null:g=>String(g._year||'Ohne Datum'),
+    rowHtml:g=>gameRow(g,g._derby||(g._countryPoint?'Länderpunkt '+g._land:g._newGround?'Neuer Ground':''))
+  });
+}
+function visitsPage(q){
+  return listPage({
+    key:'visits',title:'Visits',unit:'Visits',base:'/visits',query:q,rows:DB.visits,
+    searchPlaceholder:'Stadion, Ort, Art, Teilnehmer, Notiz',
+    searchText:v=>[v.Datum,v.Stadion,v._ort,v._land,v.Art,v.Teilnehmer,v.Notiz].join(' '),
+    filters:[
+      {key:'jahr',label:'Jahr',options:optsDesc(DB.visits.map(v=>v._year)),test:(v,x)=>String(v._year)===x},
+      {key:'art',label:'Art',options:opts(DB.visits.map(v=>clean(v.Art))),test:(v,x)=>clean(v.Art)===x},
+      {key:'land',label:'Land',options:opts(DB.countries.map(c=>c.name)),test:(v,x)=>v._land===x},
+      {key:'teilnehmer',label:'Teilnehmer',options:opts(DB.participants.map(p=>p.kurz)),test:(v,x)=>v._participants.includes(x)}
+    ],
+    toggles:[{key:'alleine',label:'Alleine',test:v=>v._alone}],
+    sorts:[
+      ['datum-desc','Datum neueste zuerst',(a,b)=>String(b.Datum).localeCompare(String(a.Datum))],
+      ['datum-asc','Datum älteste zuerst',(a,b)=>String(a.Datum).localeCompare(String(b.Datum))],
+      ['name','Stadion A–Z',(a,b)=>clean(a.Stadion).localeCompare(clean(b.Stadion),'de')]
+    ],
+    groupBy:q.sort&&q.sort!=='datum-desc'&&q.sort!=='datum-asc'?null:v=>String(v._year||'Ohne Datum'),
+    rowHtml:v=>visitRow(v)
+  });
+}
+function groundsPage(q){
+  const head=card('Grounds',statGrid([
+    ['Stadien in Liste',fmt(DB.stadien.filter(s=>!s._missing).length)],
+    ['Mit Spiel ++',fmt(DB.stadien.filter(s=>s._pp>0).length)],
+    ['Nur Visit +',fmt(DB.stadien.filter(s=>s._pp===0&&s._plus>0).length)],
+    ['Nur Visit -',fmt(DB.stadien.filter(s=>s._pp===0&&s._plus===0&&s._minus>0).length)],
+    ['Länder',fmt(new Set(DB.stadien.map(s=>s._land).filter(Boolean)).size),'#/laender'],
+    ['Europlan ja',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='ja').length)],
+    ['Europlan nein',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='nein').length)],
+    ['Zählt nicht',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='zählt nicht').length)]
+  ]),'w12');
+  const list=listPage({
+    key:'grounds',title:'Grounds',unit:'Grounds',base:'/grounds',query:q,rows:DB.stadien,
+    searchPlaceholder:'Stadion, Ort, Land, Mannschaft',
+    searchText:s=>[s._name,s._ort,s._land,s.Kategorie,s.Untergrund,...s._teams].join(' '),
+    filters:[
+      {key:'land',label:'Land',options:opts(DB.countries.map(c=>c.name)),test:(s,v)=>s._land===v},
+      {key:'kategorie',label:'Kategorie',options:opts(DB.stadien.map(s=>clean(s.Kategorie))),test:(s,v)=>clean(s.Kategorie)===v},
+      {key:'untergrund',label:'Untergrund',options:opts(DB.stadien.map(s=>clean(s.Untergrund))),test:(s,v)=>clean(s.Untergrund)===v},
+      {key:'europlan',label:'Europlan',options:opts(DB.stadien.map(s=>clean(s.Europlan))),test:(s,v)=>clean(s.Europlan)===v},
+      {key:'status',label:'Status',options:[['pp','Mit Spiel ++'],['plus','Nur Visit +'],['minus','Nur Visit -'],['ohne','Ohne Spiel und Visit']],
+        test:(s,v)=>v==='pp'?s._pp>0:v==='plus'?s._pp===0&&s._plus>0:v==='minus'?s._pp===0&&s._plus===0&&s._minus>0:s._pp===0&&s._visits.length===0}
+    ],
+    sorts:[
+      ['spiele','Spiele',(a,b)=>b._pp-a._pp||b._visits.length-a._visits.length],
+      ['visits','Visits',(a,b)=>b._visits.length-a._visits.length||b._pp-a._pp],
+      ['name','Name A–Z',(a,b)=>a._name.localeCompare(b._name,'de')],
+      ['ort','Ort A–Z',(a,b)=>(a._ort||'').localeCompare(b._ort||'','de')||a._name.localeCompare(b._name,'de')]
+    ],
+    rowHtml:s=>`<a class="gh-listrow" href="#/ground/${s._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(s._name)}</div>
+      <div class="gh-row-sub">${esc([s._ort,s._land,clean(s.Kategorie)].filter(Boolean).join(' · '))}</div></div>
+      <div class="gh-row-value">${fmt(s._pp)}<span class="sub">Spiele · ${fmt(s._visits.length)} Visits</span></div><span class="chevron">›</span></a>`
+  });
+  return{html:head+list.html,bind:list.bind};
+}
+function teamsPage(q){
+  return listPage({
+    key:'teams',title:'Teams',unit:'Teams',base:'/teams',query:q,
+    rows:DB.teams.filter(t=>t.spiele>0||q.alle),
+    searchPlaceholder:'Team, Land',
+    searchText:t=>[t.name,t.land,t.notiz].join(' '),
+    filters:[
+      {key:'land',label:'Land',options:opts(DB.teams.map(t=>t.land)),test:(t,v)=>t.land===v}
+    ],
+    toggles:[{key:'alle',label:'Auch ohne Spiel',test:()=>true}],
+    sorts:[
+      ['spiele','Spiele',(a,b)=>b.spiele-a.spiele||a.name.localeCompare(b.name,'de')],
+      ['siege','Siege',(a,b)=>b.w-a.w||b.spiele-a.spiele],
+      ['tore','Tore',(a,b)=>b.gf-a.gf],
+      ['pps','Punkte / Spiel (mind. 5)',(a,b)=>(b.spiele>=5?b.pps:-1)-(a.spiele>=5?a.pps:-1)],
+      ['name','Name A–Z',(a,b)=>a.name.localeCompare(b.name,'de')]
+    ],
+    rowHtml:t=>`<a class="gh-listrow" href="#/team/${t._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(t.name)}</div>
+      <div class="gh-row-sub">${t.w}S · ${t.dr}U · ${t.l}N · ${t.gf}:${t.ga} Tore · ${fmt(t.grounds)} Grounds${t.land?' · '+esc(t.land):''}</div></div>
+      <div class="gh-row-value">${fmt(t.spiele)}<span class="sub">Spiele</span></div><span class="chevron">›</span></a>`
+  });
+}
+function wettbewerbePage(q){
+  const {ligen,pokale}=allCompletions();
+  const compByName=new Map([...ligen,...pokale].map(c=>[c.name,c]));
+  const head=card('Wettbewerbe',statGrid([
+    ['Wettbewerbe gesehen',fmt(DB.competitions.length)],
+    ['Ligen mit Soll-Liste',fmt(ligen.length),'#/komplettierung'],
+    ['Pokale mit Soll-Liste',fmt(pokale.length),'#/komplettierung'],
+    ['Spielklassen',fmt(new Set(DB.games.map(g=>g._class).filter(Boolean)).size),'#/statistik?tab=uebersicht']
+  ]),'w12');
+  const list=listPage({
+    key:'wettbewerbe',title:'Wettbewerbe',unit:'Wettbewerbe',base:'/wettbewerbe',query:q,rows:DB.competitions,
+    searchPlaceholder:'Wettbewerb suchen',
+    searchText:c=>[c.name,...c.raws,...c.classes].join(' '),
+    filters:[
+      {key:'klasse',label:'Spielklasse',options:opts(DB.competitions.flatMap(c=>[...c.classes])),
+        test:(c,v)=>c.classes.has(v)}
+    ],
+    sorts:[
+      ['spiele','Spiele',(a,b)=>b.spiele-a.spiele],
+      ['teams','Teams',(a,b)=>b.teams-a.teams],
+      ['grounds','Grounds',(a,b)=>b.grounds-a.grounds],
+      ['name','Name A–Z',(a,b)=>a.name.localeCompare(b.name,'de')]
+    ],
+    rowHtml:c=>{const comp=compByName.get(c.name);
+      return `<a class="gh-listrow" href="#/wettbewerb/${c._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(c.name)}</div>
+      <div class="gh-row-sub">${fmt(c.teams)} Teams · ${fmt(c.grounds)} Grounds · ${fmt(c.tore)} Tore${comp?' · Komplettierung '+comp.pp+'/'+comp.gesamt+' Stadien':''}</div></div>
+      <div class="gh-row-value">${fmt(c.spiele)}<span class="sub">Spiele</span></div><span class="chevron">›</span></a>`}
+  });
+  return{html:head+list.html,bind:list.bind};
+}
+function laenderPage(){
+  const rows=DB.countries;
+  const head=card('Länderpunkte',`<p class="muted">${fmt(rows.filter(c=>c.spiele>0).length)} Länder mit Spiel · ${fmt(rows.length)} Länder mit Ground oder Visit</p>`
+    +barRows(rows.filter(c=>c.spiele>0).map(c=>[c.name,c.spiele]),n=>linkCountry(n),10),'w12');
+  const list=card('Alle Länder',rows.map(c=>
+    `<a class="gh-listrow" href="#/land/${c._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(c.name)}${c.point?' <span class="badge blue"><span class="dot"></span>Länderpunkt</span>':''}</div>
+      <div class="gh-row-sub">${fmt(c.pp)} Plätze ++ · ${fmt(c.plus)} + · ${fmt(c.minus)} - · ${fmt(c.teamsSeen)} Teams gesehen · ${fmt(c.visits.length)} Visits</div></div>
+      <div class="gh-row-value">${fmt(c.spiele)}<span class="sub">Spiele</span></div><span class="chevron">›</span></a>`).join(''),'w12');
+  return{html:head+list};
+}
+function staedtePage(q){
+  return listPage({
+    key:'staedte',title:'Städte',unit:'Städte',base:'/staedte',query:q,rows:DB.cities,
+    searchPlaceholder:'Stadt suchen',searchText:c=>c.name,
+    filters:[],
+    sorts:[['spiele','Spiele',(a,b)=>b.games.length-a.games.length],['name','Name A–Z',(a,b)=>a.name.localeCompare(b.name,'de')]],
+    rowHtml:c=>`<a class="gh-listrow" href="#/stadt/${c._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(c.name)}</div><div class="gh-row-sub">${fmt(c.grounds)} Grounds mit Spiel</div></div>
+      <div class="gh-row-value">${fmt(c.games.length)}<span class="sub">Spiele</span></div><span class="chevron">›</span></a>`
+  });
+}
+function teilnehmerPage(q){
+  return listPage({
+    key:'teilnehmer',title:'Teilnehmer',unit:'Teilnehmer',base:'/teilnehmer',query:q,rows:DB.participants,
+    searchPlaceholder:'Name suchen',searchText:p=>[p.kurz,p.name].join(' '),
+    filters:[],
+    sorts:[
+      ['spiele','Spiele',(a,b)=>b.spiele-a.spiele],
+      ['visits','Besichtigungen',(a,b)=>b.besuche-a.besuche],
+      ['gesamt','Gesamt',(a,b)=>(b.spiele+b.besuche)-(a.spiele+a.besuche)],
+      ['name','Name A–Z',(a,b)=>a.kurz.localeCompare(b.kurz,'de')]
+    ],
+    rowHtml:p=>`<a class="gh-listrow" href="#/teilnehmer/${p._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(p.name)}</div>
+      <div class="gh-row-sub">${fmt(p.grounds)} Grounds · ${fmt(p.countries)} Länder</div></div>
+      <div class="gh-row-value">${fmt(p.spiele)}<span class="sub">Spiele · ${fmt(p.besuche)} Visits</span></div><span class="chevron">›</span></a>`
+  });
+}
+
+/* ================= Detailseiten ================= */
+function notFound(what){
+  return{html:card('Nicht gefunden',`<div class="empty-state">${esc(what)} wurde nicht gefunden.<br><br><a class="submit-btn" style="display:inline-block;width:auto;padding:14px 22px" href="#/">Zur Startseite</a></div>`,'w12')};
+}
+function gameDetail(id){
+  const g=DB.gameById.get(id);if(!g)return notFound('Spiel');
+  const idx=DB.games.indexOf(g),prev=DB.games[idx-1],next=DB.games[idx+1];
+  const pairing=DB.games.filter(x=>x._teams.includes(g._home)&&x._teams.includes(g._away));
+  const sameGround=DB.games.filter(x=>clean(x.Stadion)===clean(g.Stadion));
+  const hero=card('Spiel '+(idx+1)+' von '+fmt(DB.games.length),`
+    <div class="hero-title">${esc(g.Begegnung)}</div>
+    <div class="hero-number">${esc(g.Ergebnis||'–')}</div>
+    <p class="muted">${fmtDateLong(g.Datum)} · <a href="${linkGround(g.Stadion)}">${esc(g.Stadion)}</a>${g._ort?', '+esc(g._ort):''}</p>
+    ${gameBadges(g)}
+    <div class="tag-row">
+      <a class="tag" href="${linkTeam(g._home)}">${esc(g._home)}</a>
+      <a class="tag" href="${linkTeam(g._away)}">${esc(g._away)}</a>
+      <a class="tag" href="${linkComp(g._comp)}">${esc(g._comp)}</a>
+      ${g._land?`<a class="tag" href="${linkCountry(g._land)}">${esc(g._land)}</a>`:''}
+    </div>`,'w12');
+  const facts=card('Alle Angaben',factRows([
+    ['Datum',fmtDate(g.Datum)],['Saison',g._season],['Wettbewerb',g._compRaw],
+    ['Spielklasse',g._class],['Stadion',clean(g.Stadion),linkGround(g.Stadion)],
+    ['Ort',g._ort],['Land',g._land,linkCountry(g._land)],
+    ['Zuschauer',g._spectators!==null?fmt(g._spectators):''],
+    ['Ticket-Kategorie',clean(g['Kat.'])],['Block',clean(g.Block)],
+    ['Spielort',clean(g.Spielort)],['Untergrund',clean(g.Untergrund)],
+    ['Art Stadion',clean(g['Art Stadion'])],
+    ['Teilnehmer',g._participants.length?g._participants.map(p=>DB.personFull[p]||p).join(', '):'Alleine'],
+    ['Derby',g._derby],['Sonder-Badge',g._sonder],
+    ['Geprüft',clean(g.geprüft)],['EP',clean(g.EP)],['Futbology',clean(g.Futbology)],
+    ['Verlängerung',g._nv?'ja':''],['Elfmeterschießen',g._ne?'ja':''],
+    ['Tore im Elfmeterschießen',g._penH!==null?g._penH+':'+g._penA:'']
+  ])+(clean(g.Notiz)?`<div class="insight-card"><span class="insight-title">Notiz</span><span class="insight-desc">${esc(g.Notiz)}</span></div>`:'')
+  +(g._participants.length?`<div class="tag-row">${g._participants.map(p=>`<a class="tag" href="${linkPerson(p)}">${esc(DB.personFull[p]||p)}</a>`).join('')}</div>`:'')
+  ,'w4');
+  const pairCard=card('Bilanz dieser Paarung',
+    `<p class="muted">${fmt(pairing.length)} Spiele ${esc(g._home)} gegen ${esc(g._away)} gesehen</p>`
+    +pairing.slice().reverse().slice(0,10).map(x=>gameRow(x)).join(''),'w8');
+  const groundCard=card('Spiele in diesem Ground',
+    sameGround.slice().reverse().slice(0,5).map(x=>gameRow(x)).join('')
+    +`<a class="inline-action-btn more-btn" href="${linkGround(g.Stadion)}">Ground ansehen · ${fmt(sameGround.length)} Spiele</a>`,'w6');
+  const navCard=card('Vorher / Nachher',
+    (prev?`<div class="sub-label">Vorheriges Spiel</div>`+gameRow(prev):'')
+    +(next?`<div class="sub-label" style="margin-top:8px">Nächstes Spiel</div>`+gameRow(next):''),'w6');
+  return{html:hero+facts+pairCard+groundCard+navCard,title:g.Begegnung};
+}
+function visitDetail(id){
+  const v=DB.visitById.get(id);if(!v)return notFound('Visit');
+  const st=DB.stadiumByName.get(clean(v.Stadion));
+  const hero=card('Besichtigung',`
+    <div class="hero-title">${esc(v.Stadion)}</div>
+    <p class="muted">${fmtDateLong(v.Datum)} · ${esc(v.Art)}${v._ort?' · '+esc(v._ort):''}</p>
+    <div class="tag-row"><span class="badge neutral"><span class="dot"></span>Kategorie ${esc(v._cat)}</span>
+    ${st?`<a class="tag" href="#/ground/${st._slug}">Ground ansehen</a>`:''}
+    ${v._land?`<a class="tag" href="${linkCountry(v._land)}">${esc(v._land)}</a>`:''}</div>`,'w12');
+  const facts=card('Alle Angaben',factRows([
+    ['Datum',fmtDate(v.Datum)],['Saison',v._season],['Art',clean(v.Art)],
+    ['Ort',v._ort],['Land',v._land],
+    ['Teilnehmer',v._participants.length?v._participants.map(p=>DB.personFull[p]||p).join(', '):'Alleine'],
+    ['Geprüft',clean(v.geprüft)]
+  ])+(clean(v.Notiz)?`<div class="insight-card"><span class="insight-title">Notiz</span><span class="insight-desc">${esc(v.Notiz)}</span></div>`:'')
+  +(v._participants.length?`<div class="tag-row">${v._participants.map(p=>`<a class="tag" href="${linkPerson(p)}">${esc(DB.personFull[p]||p)}</a>`).join('')}</div>`:'')
+  ,'w4');
+  const timeline=st?card('Timeline dieses Grounds',groundTimeline(st,10),'w8'):'';
+  return{html:hero+facts+timeline,title:clean(v.Stadion)};
+}
+function groundTimeline(s,limit=50){
+  const items=[
+    ...s._games.map(g=>({datum:g.Datum,html:gameRow(g,g._countryPoint?'Länderpunkt':g._newGround?'Neuer Ground':'')})),
+    ...s._visits.map(v=>({datum:v.Datum,html:visitRow(v)}))
+  ].sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
+  return items.slice(0,limit).map(i=>i.html).join('')||'<div class="empty-state">Noch kein Spiel und kein Visit</div>';
+}
+function groundDetail(slug){
+  const s=DB.groundBySlug.get(slug);if(!s)return notFound('Ground');
+  const specs=s._games.map(g=>g._spectators).filter(v=>v!==null);
+  const hero=card('Ground',`
+    <div class="hero-title">${esc(s._name)}</div>
+    <p class="muted">${esc([s._ort,s._land].filter(Boolean).join(' · '))}</p>
+    <div class="tag-row">
+      ${s._pp>0?'<span class="badge up"><span class="dot"></span>++ Spiel gesehen</span>':s._plus>0?'<span class="badge"><span class="dot"></span>+ Visit</span>':s._minus>0?'<span class="badge neutral"><span class="dot"></span>- Visit</span>':''}
+      ${clean(s.Europlan)?`<span class="badge neutral"><span class="dot"></span>Europlan: ${esc(s.Europlan)}</span>`:''}
+      ${s._missing?'<span class="badge"><span class="dot"></span>Fehlt im Stadien-Blatt</span>':''}
+    </div>
+    ${statGrid([
+      ['Spiele ++',fmt(s._pp)],['Visits +',fmt(s._plus)],['Visits -',fmt(s._minus)],
+      ['Zuschauer max',specs.length?fmt(Math.max(...specs)):'–']
+    ])}`,'w12');
+  const facts=card('Alle Angaben',factRows([
+    ['Ort',s._ort],['Land',s._land,linkCountry(s._land)],
+    ['Kategorie',clean(s.Kategorie)],['Untergrund',clean(s.Untergrund)],
+    ['Europlan',clean(s.Europlan)],
+    ['Erstes Spiel',s._games.length?fmtDate(s._games[0].Datum):''],
+    ['Letztes Spiel',s._games.length?fmtDate(s._games[s._games.length-1].Datum):''],
+    ['Erster Visit',s._visits.length?fmtDate(s._visits[0].Datum):''],
+    ['Letzter Visit',s._visits.length?fmtDate(s._visits[s._visits.length-1].Datum):''],
+    ['Zuschauer Ø',specs.length?fmt(Math.round(avg(specs.map(v=>({v})),x=>x.v))):'']
+  ])+(clean(s.Notiz)?`<div class="insight-card"><span class="insight-title">Notiz</span><span class="insight-desc">${esc(s.Notiz)}</span></div>`:'')
+  +(s._teams.length?`<div class="sub-label">Mannschaften</div><div class="tag-row">${s._teams.map(t=>`<a class="tag" href="${linkTeam(t)}">${esc(t)}</a>`).join('')}</div>`:'')
+  ,'w4');
+  const teamsHere=card('Teams hier',barRows(countBy(s._games,g=>g._teams),n=>linkTeam(n),5),'w4');
+  const compsHere=card('Wettbewerbe hier',barRows(countBy(s._games,g=>g._comp),n=>linkComp(n),5),'w4');
+  const timeline=card('Timeline Spiele und Visits',groundTimeline(s,50)
+    +(s._games.length+s._visits.length>50?`<p class="small">Erste 50 von ${fmt(s._games.length+s._visits.length)} Einträgen, neueste zuerst.</p>`:'')
+  ,'w12');
+  return{html:hero+facts+teamsHere+compsHere+timeline,title:s._name};
+}
+function teamDetail(slug){
+  const t=DB.teamBySlug.get(slug);if(!t)return notFound('Team');
+  const years=countBy(t.games,g=>g._year).sort((a,b)=>a[0]-b[0]);
+  const hero=card('Team',`
+    <div class="hero-title">${esc(t.name)}</div>
+    <p class="muted">${esc(t.land||'Land nicht im Teams-Blatt')}${t.inSheet?'':' · fehlt im Teams-Blatt'}</p>
+    ${statGrid([
+      ['Spiele',fmt(t.spiele)],['Siege / Remis / Niederlagen',t.w+' / '+t.dr+' / '+t.l],
+      ['Tore',t.gf+':'+t.ga],['Grounds',fmt(t.grounds)],
+      ['Heim / Auswärts / Neutral',t.home+' / '+t.away+' / '+t.neutral],
+      ['Punkte / Spiel',fmtDec(t.pps)],['Tordifferenz / Spiel',fmtDec(t.diffPer)],
+      ['Länder',fmt(t.countries.length)]
+    ])}`,'w12');
+  const facts=card('Alle Angaben',factRows([
+    ['Land',t.land,linkCountry(t.land)],
+    ['Erstes Spiel',t.games.length?fmtDate(t.games[0].Datum):''],
+    ['Letztes Spiel',t.games.length?fmtDate(t.games[t.games.length-1].Datum):''],
+    ['Höchster Sieg',t.biggestWin?t.biggestWin.game.Begegnung+' '+t.biggestWin.game.Ergebnis:''],
+    ['Höchste Niederlage',t.biggestLoss?t.biggestLoss.game.Begegnung+' '+t.biggestLoss.game.Ergebnis:'']
+  ])+(t.notiz?`<div class="insight-card"><span class="insight-title">Notiz</span><span class="insight-desc">${esc(t.notiz)}</span></div>`:'')
+  +(t.biggestWin?gameRow(t.biggestWin.game,'Höchster Sieg'):'')
+  +(t.biggestLoss?gameRow(t.biggestLoss.game,'Höchste Niederlage'):'')
+  ,'w4');
+  const opponents=card('Häufigste Gegner',barRows(t.opponents,n=>linkTeam(n),8),'w4');
+  const grounds=card('Häufigste Grounds',barRows(countBy(t.games,g=>clean(g.Stadion)),n=>linkGround(n),8),'w4');
+  const comps=card('Wettbewerbe',barRows(t.comps,n=>linkComp(n),8),'w4');
+  const yearCard=card('Spiele pro Jahr',columns(years.map(([y,c])=>({label:String(y),short:String(y).slice(2),value:c})),
+    {aria:'Spiele pro Jahr',labelEvery:Math.ceil(years.length/10)||1}),'w8');
+  const games=card('Alle Spiele',t.games.slice().reverse().slice(0,50).map(g=>gameRow(g)).join('')
+    +(t.games.length>50?`<a class="inline-action-btn more-btn" href="#/spiele?team=${encodeURIComponent(t.name)}">Alle ${fmt(t.games.length)} Spiele mit Filter</a>`:'')
+  ,'w12');
+  return{html:hero+facts+opponents+grounds+yearCard+comps+games,title:t.name};
+}
+function competitionDetail(slug){
+  const c=DB.compBySlug.get(slug);if(!c)return notFound('Wettbewerb');
+  const {ligen,pokale}=allCompletions();
+  const comp=[...ligen,...pokale].find(x=>x.name===c.name);
+  const seasons=countBy(c.games,g=>g._season).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const hero=card('Wettbewerb',`
+    <div class="hero-title">${esc(c.name)}</div>
+    <p class="muted">${esc([...c.classes].join(', ')||'Spielklasse offen')} · ${esc([...c.raws].join(', '))}</p>
+    ${statGrid([
+      ['Spiele',fmt(c.spiele)],['Teams',fmt(c.teams)],['Grounds',fmt(c.grounds)],
+      ['Tore',fmt(c.tore)],['Länder',fmt(c.countries)],
+      ['Tore / Spiel',fmtDec(c.tore/Math.max(1,c.spiele))]
+    ])}`,'w12');
+  let compCard='';
+  if(comp){
+    compCard=card('Komplettierung',`
+      <div class="ring-wrap">${ring(pct(comp.pp,comp.gesamt),comp.pp+'/'+comp.gesamt,'Stadien ++')}
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+        ${progressBlock('Stadien mit Spiel ++',comp.pp,comp.gesamt)}
+        ${progressBlock('Stadien mit Visit +',comp.plus,comp.gesamt)}
+        ${progressBlock('Teams gesehen',comp.team,comp.gesamt)}
+      </div></div>
+      <div class="sub-label" style="margin-top:8px">Soll-Vereine</div>
+      ${comp.rows.map(r=>`<div class="gh-listrow"><div class="gh-row-main">
+        <div class="gh-row-title"><a href="${linkTeam(r.verein)}">${esc(r.verein)}</a></div>
+        <div class="gh-row-sub">${r.stadion?`<a href="${linkGround(r.stadion)}">${esc(r.stadion)}</a>`:'Kein Stadion zugeordnet'}</div></div>
+        <span class="badge ${r.pp>0?'up':'neutral'}"><span class="dot"></span>${r.pp>0?'++ '+fmt(r.pp):r.plus>0?'+ offen':'offen'}</span>
+        <div class="gh-row-value">${fmt(r.teamSpiele)}<span class="sub">Team-Spiele</span></div></div>`).join('')}
+    `,'w12');
+  }
+  const teams=card('Top-Teams',barRows(countBy(c.games,g=>g._teams),n=>linkTeam(n),8),'w4');
+  const grounds=card('Top-Grounds',barRows(countBy(c.games,g=>clean(g.Stadion)),n=>linkGround(n),8),'w4');
+  const seasonCard=card('Spiele pro Saison',columns(seasons.map(([s,n])=>({label:s,short:s.slice(2,4),value:n})),
+    {aria:'Spiele pro Saison',labelEvery:Math.ceil(seasons.length/10)||1}),'w4');
+  const games=card('Alle Spiele',c.games.slice().reverse().slice(0,50).map(g=>gameRow(g)).join('')
+    +(c.games.length>50?`<a class="inline-action-btn more-btn" href="#/spiele?wettbewerb=${encodeURIComponent(c.name)}">Alle ${fmt(c.games.length)} Spiele mit Filter</a>`:'')
+  ,'w12');
+  return{html:hero+compCard+teams+grounds+seasonCard+games,title:c.name};
+}
+function countryDetail(slug){
+  const c=DB.countryBySlug.get(slug);if(!c)return notFound('Land');
+  const grounds=DB.stadien.filter(s=>s._land===c.name).sort((a,b)=>b._pp-a._pp||b._visits.length-a._visits.length);
+  const hero=card('Land',`
+    <div class="hero-title">${esc(c.name)}</div>
+    ${c.point?`<p class="muted">Länderpunkt am ${fmtDate(c.point.Datum)}: <a href="${linkGame(c.point)}">${esc(c.point.Begegnung)}</a></p>`:'<p class="muted">Noch kein Spiel in diesem Land</p>'}
+    ${statGrid([
+      ['Spiele',fmt(c.spiele)],['Plätze ++',fmt(c.pp)],['Plätze +',fmt(c.plus)],['Plätze -',fmt(c.minus)],
+      ['Teams gesehen',fmt(c.teamsSeen)],['Teams aus Land',fmt(c.teamsFrom)],
+      ['Visits',fmt(c.visits.length)],['Grounds in Liste',fmt(c.groundsTotal)]
+    ])}`,'w12');
+  const groundCard=card('Grounds',grounds.slice(0,50).map(s=>
+    `<a class="gh-listrow" href="#/ground/${s._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(s._name)}</div><div class="gh-row-sub">${esc([s._ort,clean(s.Kategorie)].filter(Boolean).join(' · '))}</div></div>
+      <div class="gh-row-value">${fmt(s._pp)}<span class="sub">Spiele · ${fmt(s._visits.length)} Visits</span></div><span class="chevron">›</span></a>`).join('')
+    +(grounds.length>50?`<a class="inline-action-btn more-btn" href="#/grounds?land=${encodeURIComponent(c.name)}">Alle ${fmt(grounds.length)} Grounds mit Filter</a>`:'')
+  ,'w6');
+  const games=card('Spiele',c.games.slice().reverse().slice(0,30).map(g=>gameRow(g,g._countryPoint?'Länderpunkt':'')).join('')
+    ||'<div class="empty-state">Noch kein Spiel</div>','w6');
+  const years=countBy(c.games,g=>g._year).sort((a,b)=>a[0]-b[0]);
+  const yearCard=years.length?card('Spiele pro Jahr',columns(years.map(([y,n])=>({label:String(y),short:String(y).slice(2),value:n})),{aria:'Spiele pro Jahr'}),'w12'):'';
+  return{html:hero+groundCard+games+yearCard,title:c.name};
+}
+function cityDetail(slug){
+  const c=DB.cityBySlug.get(slug);if(!c)return notFound('Stadt');
+  return{html:card('Stadt',`<div class="hero-title">${esc(c.name)}</div>
+    ${statGrid([['Spiele',fmt(c.games.length)],['Grounds mit Spiel',fmt(c.grounds)]])}`,'w12')
+    +card('Grounds hier',barRows(countBy(c.games,g=>clean(g.Stadion)),n=>linkGround(n),10),'w6')
+    +card('Spiele',c.games.slice().reverse().slice(0,50).map(g=>gameRow(g)).join(''),'w6'),title:c.name};
+}
+function participantDetail(slug){
+  const p=DB.participantBySlug.get(slug);if(!p)return notFound('Teilnehmer');
+  const hero=card('Teilnehmer',`
+    <div class="hero-title">${esc(p.name)}</div>
+    <p class="muted">Kurzname im Sheet: ${esc(p.kurz)}</p>
+    ${statGrid([
+      ['Spiele',fmt(p.spiele)],['Besichtigungen',fmt(p.besuche)],
+      ['Gesamt',fmt(p.spiele+p.besuche)],['Grounds',fmt(p.grounds)],['Länder',fmt(p.countries)]
+    ])}`,'w12');
+  const co=card('Häufigste Mit-Teilnehmer',barRows(p.co,n=>linkPerson(n),8),'w4');
+  const teams=card('Top-Teams',barRows(countBy(p.games,g=>g._teams),n=>linkTeam(n),8),'w4');
+  const grounds=card('Top-Grounds',barRows(countBy(p.games,g=>clean(g.Stadion)),n=>linkGround(n),8),'w4');
+  const games=card('Spiele',p.games.slice().reverse().slice(0,30).map(g=>gameRow(g)).join('')
+    +(p.games.length>30?`<a class="inline-action-btn more-btn" href="#/spiele?teilnehmer=${encodeURIComponent(p.kurz)}">Alle ${fmt(p.spiele)} Spiele mit Filter</a>`:'')
+  ,'w6');
+  const visits=card('Besichtigungen',p.visits.slice().reverse().slice(0,30).map(v=>visitRow(v)).join('')
+    ||'<div class="empty-state">Keine Besichtigungen</div>','w6');
+  return{html:hero+co+teams+grounds+games+visits,title:p.name};
+}
+
+/* ================= Statistik ================= */
+function statistikPage(q){
+  const tab=q.tab||'uebersicht';
+  const head=`<section class="card w12">${switcher(
+    [['uebersicht','Übersicht'],['dashboard','Dashboard'],['jahre','Jahre'],['laender','Länder'],['rekorde','Rekorde']],
+    tab,k=>'#/statistik?tab='+k)}</section>`;
+  let body='';
+  if(tab==='dashboard')body=dashboardTab(q);
+  else if(tab==='jahre')body=jahreTab();
+  else if(tab==='laender')body=laenderTab();
+  else if(tab==='rekorde')body=rekordeTab();
+  else body=uebersichtTab();
+  return{html:head+body,title:'Statistik'};
+}
+function dashboardTab(q){
+  const type=q.typ||'jahr';
+  const values={
+    jahr:optsDesc(DB.games.map(g=>g._year)),
+    saison:optsDesc(DB.games.map(g=>g._season)),
+    team:opts(DB.teams.filter(t=>t.spiele>0).map(t=>t.name)),
+    stadion:opts(DB.stadien.filter(s=>s._pp>0).map(s=>s._name)),
+    wettbewerb:opts(DB.competitions.map(c=>c.name)),
+    teilnehmer:opts(DB.participants.map(p=>p.kurz)),
+    land:opts(DB.countries.filter(c=>c.spiele>0).map(c=>c.name))
+  };
+  const labels={jahr:'Jahr',saison:'Saison',team:'Team',stadion:'Stadion',wettbewerb:'Wettbewerb',teilnehmer:'Teilnehmer',land:'Land'};
+  const value=q.wert||(values[type][0]||[])[0]||'';
+  const test={
+    jahr:g=>String(g._year)===value,saison:g=>g._season===value,
+    team:g=>g._teams.includes(value),stadion:g=>clean(g.Stadion)===value,
+    wettbewerb:g=>g._comp===value,teilnehmer:g=>g._participants.includes(value),
+    land:g=>g._land===value
+  }[type];
+  const games=DB.games.filter(test);
+  const visits=DB.visits.filter(v=>
+    type==='jahr'?String(v._year)===value:type==='saison'?v._season===value:
+    type==='stadion'?clean(v.Stadion)===value:type==='teilnehmer'?v._participants.includes(value):
+    type==='land'?v._land===value:false);
+  const controls=`<section class="card w12"><div class="filter-grid">
+    <label>Dashboard nach<select class="filter-select" id="dashType">
+      ${Object.keys(labels).map(k=>`<option value="${k}"${k===type?' selected':''}>${labels[k]}</option>`).join('')}
+    </select></label>
+    <label>${esc(labels[type])}<select class="filter-select" id="dashValue">
+      ${values[type].map(([v,l])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(l)}</option>`).join('')}
+    </select></label></div>
+    <p class="small">Wie die Filter-Blöcke im Excel-Reiter Dashboards: Jahr, Saison, Stadion, Team, Wettbewerb, Teilnehmer, Land.</p></section>`;
+  const duell=`<section class="card w12"><h2 class="card-title"><span>Duell</span></h2>
+    <div class="filter-grid">
+      <label>Team 1<select class="filter-select" id="duell1">${opts(DB.teams.filter(t=>t.spiele>0).map(t=>t.name)).map(([v,l])=>`<option value="${esc(v)}"${v===(q.duell1||'1. FC Köln')?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+      <label>Team 2<select class="filter-select" id="duell2">${opts(DB.teams.filter(t=>t.spiele>0).map(t=>t.name)).map(([v,l])=>`<option value="${esc(v)}"${v===(q.duell2||'Borussia Mönchengladbach')?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    </div><div id="duellResult"></div></section>`;
+  return controls+summaryCard(labels[type]+': '+value,games,visits,'w12')+duell;
+}
+function bindDashboard(q){
+  const type=$('dashType'),value=$('dashValue');
+  if(type)type.addEventListener('change',()=>{location.hash='#/statistik?tab=dashboard&typ='+type.value});
+  if(value)value.addEventListener('change',()=>{
+    location.hash='#/statistik?tab=dashboard&typ='+(q.typ||'jahr')+'&wert='+encodeURIComponent(value.value)});
+  const d1=$('duell1'),d2=$('duell2'),out=$('duellResult');
+  if(d1&&d2&&out){
+    const draw=()=>{
+      const games=DB.games.filter(g=>g._teams.includes(d1.value)&&g._teams.includes(d2.value));
+      let w1=0,dr=0,w2=0,gf1=0,gf2=0;
+      games.forEach(g=>{const a=g._home===d1.value?g._hg:g._ag,b=g._home===d1.value?g._ag:g._hg;
+        if(a===null)return;gf1+=a;gf2+=b;if(a>b)w1++;else if(a===b)dr++;else w2++});
+      out.innerHTML=`<p class="muted" style="margin-top:10px">${fmt(games.length)} Duelle · ${esc(d1.value)} ${w1} Siege · ${dr} Remis · ${w2} Siege ${esc(d2.value)} · Tore ${gf1}:${gf2}</p>`
+        +games.slice().reverse().slice(0,10).map(g=>gameRow(g)).join('');
+    };
+    d1.addEventListener('change',draw);d2.addEventListener('change',draw);draw();
+  }
+}
+function uebersichtTab(){
+  const g=DB.games,t=totals();
+  const homeWins=g.filter(x=>x._hg>x._ag).length,draws=g.filter(x=>x._hg!==null&&x._hg===x._ag).length,
+        awayWins=g.filter(x=>x._hg<x._ag).length;
+  const specs=g.map(x=>x._spectators).filter(v=>v!==null);
+  const groundStats=card('Groundstatistik',factRows([
+    ['Gesehene Plätze (Stadien-Liste)',fmt(DB.stadien.filter(s=>!s._missing).length)],
+    ['Davon mit Spiel ++',fmt(DB.stadien.filter(s=>s._pp>0).length)],
+    ['Davon nur Visit +',fmt(DB.stadien.filter(s=>s._pp===0&&s._plus>0).length)],
+    ['Davon nur Visit -',fmt(DB.stadien.filter(s=>s._pp===0&&s._plus===0&&s._minus>0).length)],
+    ['Visits Spielfeldrand',fmt(DB.visits.filter(v=>clean(v.Art)==='Spielfeldrand').length)],
+    ['Visits Zaungast',fmt(DB.visits.filter(v=>clean(v.Art)==='Zaungast').length)],
+    ['Visits Lost Ground',fmt(DB.visits.filter(v=>clean(v.Art)==='Lost Ground').length)],
+    ['Visits Ehemalige Spielstätte',fmt(DB.visits.filter(v=>clean(v.Art)==='Ehemalige Spielstätte').length)],
+    ['Visits Sonstiges',fmt(DB.visits.filter(v=>clean(v.Art)==='Sonstiges').length)],
+    ['Europlan ja',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='ja').length)],
+    ['Europlan nein',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='nein').length)],
+    ['Europlan zählt nicht',fmt(DB.stadien.filter(s=>clean(s.Europlan)==='zählt nicht').length)]
+  ])+`<div class="sub-label">Kategorie Stadion</div>`
+    +barRows(countBy(DB.stadien.filter(s=>!s._missing),s=>clean(s.Kategorie)),null,9)
+    +`<div class="sub-label">Untergrund Stadien</div>`
+    +barRows(countBy(DB.stadien.filter(s=>!s._missing),s=>clean(s.Untergrund)),null,6),'w6');
+  const gameStats=card('Spielstatistik',factRows([
+    ['Spiele',fmt(t.spiele)],
+    ['Sitzplatz',fmt(g.filter(x=>clean(x['Kat.'])==='Sitzer').length)],
+    ['Stehplatz',fmt(g.filter(x=>clean(x['Kat.'])==='Steher').length)],
+    ['Business / Loge',fmt(g.filter(x=>['Business','Loge'].includes(clean(x['Kat.']))).length)],
+    ['Hauptplatz',fmt(g.filter(x=>clean(x.Spielort)==='Hauptplatz').length)],
+    ['Nebenplatz / B-Platz',fmt(g.filter(x=>['Nebenplatz','B-Platz'].includes(clean(x.Spielort))).length)],
+    ['Neutraler / Fremdspielort',fmt(g.filter(x=>['Neutraler Spielort','Fremdspielort'].includes(clean(x.Spielort))).length)],
+    ['Heimblock',fmt(g.filter(x=>clean(x.Block)==='Heimblock').length)],
+    ['Auswärtsblock',fmt(g.filter(x=>clean(x.Block)==='Auswärtsblock').length)],
+    ['Keine Fantrennung',fmt(g.filter(x=>clean(x.Block)==='keine Fantrennung').length)],
+    ['EP ja',fmt(g.filter(x=>clean(x.EP)==='ja').length)],
+    ['Futbology ja',fmt(g.filter(x=>clean(x.Futbology)==='ja').length)],
+    ['Geprüft ja',fmt(g.filter(x=>clean(x.geprüft)==='ja').length)]
+  ]),'w6');
+  const more=card('Weitere Statistiken',factRows([
+    ['Tore ohne Elfmeterschießen',fmt(t.tore)],
+    ['Tore im Elfmeterschießen',fmt(t.toreNE)],
+    ['Ø Tore / Spiel',fmtDec(t.tore/Math.max(1,t.spiele))],
+    ['Meiste Tore in einem Spiel',fmt(Math.max(0,...g.map(x=>x._goals)))],
+    ['Heimsiege / Remis / Auswärtssiege',fmt(homeWins)+' / '+fmt(draws)+' / '+fmt(awayWins)],
+    ['Verlängerungen',fmt(g.filter(x=>x._nv).length)],
+    ['Elfmeterschießen',fmt(g.filter(x=>x._ne).length)],
+    ['0:0-Spiele',fmt(t.nullNull)],
+    ['Zuschauer gesamt',fmt(t.zuschauer)],
+    ['Zuschauer Ø',specs.length?fmt(Math.round(avg(specs.map(v=>({v})),x=>x.v))):''],
+    ['Zuschauer Min / Max',specs.length?fmt(Math.min(...specs))+' / '+fmt(Math.max(...specs)):''],
+    ['Tage mit Spiel',fmt(new Set(g.map(x=>x.Datum)).size)],
+    ['Tage mit Visit',fmt(new Set(DB.visits.map(x=>x.Datum)).size)],
+    ['Meiste Tage in Folge mit Spiel',fmt(maxStreakDays(g))],
+    ['Längste Pause ohne Spiel',longestGap(g)]
+  ]),'w6');
+  const classes=card('Spielklassen',barRows(countBy(g,x=>x._class),null,20),'w6');
+  const outcome=card('Spielausgang',`
+    <div class="ring-wrap">${ring(pct(homeWins,g.length),pct(homeWins,g.length)+' %','Heimsiege')}
+    <div style="flex:1;min-width:0">${factRows([
+      ['Heimsiege',fmt(homeWins)],['Remis',fmt(draws)],['Auswärtssiege',fmt(awayWins)]
+    ])}</div></div>`,'w6');
+  const participants=card('Teilnehmer',barRows(DB.participants.map(p=>[p.name,p.spiele]),n=>{
+    const p=DB.participants.find(x=>x.name===n);return p?'#/teilnehmer/'+p._slug:''},10)
+    +factRows([['Alleine Spiele',fmt(g.filter(x=>x._alone).length)],
+               ['Alleine Besichtigungen',fmt(DB.visits.filter(x=>x._alone).length)]]),'w6');
+  return groundStats+gameStats+more+classes+outcome+participants;
+}
+function longestGap(games){
+  const days=[...new Set(games.map(g=>g.Datum).filter(Boolean))].sort();
+  let best=0,from='',to='';
+  for(let i=1;i<days.length;i++){
+    const diff=Math.round((parseDate(days[i])-parseDate(days[i-1]))/86400000);
+    if(diff>best){best=diff;from=days[i-1];to=days[i]}
+  }
+  return best?fmt(best)+' Tage ('+fmtDate(from)+' bis '+fmtDate(to)+')':'';
+}
+function jahreTab(){
+  const g=DB.games;
+  const years=countBy(g,x=>x._year).sort((a,b)=>a[0]-b[0]);
+  const minY=years.length?years[0][0]:0,maxY=years.length?years[years.length-1][0]:0;
+  const yearMap=new Map(years),fullYears=[];
+  for(let y=minY;y<=maxY;y++)fullYears.push({label:String(y),short:String(y).slice(2),value:yearMap.get(y)||0});
+  const seasons=countBy(g,x=>x._season).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const months=MONTHS.map((m,i)=>({label:m,short:m.slice(0,3),value:g.filter(x=>x._date&&x._date.getMonth()===i).length}));
+  const weekdays=WEEKDAYS.map((d,i)=>({label:d,short:d.slice(0,2),
+    value:g.filter(x=>x._date&&(x._date.getDay()+6)%7===i).length}));
+  const monthDays=Array.from({length:31},(_,i)=>({label:String(i+1),short:String(i+1),
+    value:g.filter(x=>x._date&&x._date.getDate()===i+1).length}));
+  const cumGrounds=[];let seen=new Set();
+  years.forEach(([y])=>{g.filter(x=>x._year===y).forEach(x=>seen.add(clean(x.Stadion)));
+    cumGrounds.push({label:String(y),short:String(y).slice(2),value:seen.size})});
+  return card('Spiele pro Jahr',columns(fullYears,{aria:'Spiele pro Jahr',labelEvery:Math.ceil(fullYears.length/12)||1})
+    +factRows([['Meiste Spiele in einem Jahr',years.length?fmt(Math.max(...years.map(y=>y[1]))):''],
+               ['Ø Spiele / Jahr',fmtDec(g.length/Math.max(1,fullYears.length),1)]]),'w12')
+    +card('Spiele pro Saison',columns(seasons.map(([s,n])=>({label:s,short:s.slice(2,4),value:n})),
+      {aria:'Spiele pro Saison',labelEvery:Math.ceil(seasons.length/12)||1}),'w12')
+    +card('Grounds kumuliert',columns(cumGrounds,{aria:'Grounds kumuliert',labelEvery:Math.ceil(cumGrounds.length/12)||1}),'w6')
+    +card('Monate',columns(months,{aria:'Spiele pro Monat',showAllValues:true}),'w6')
+    +card('Wochentage',columns(weekdays,{aria:'Spiele pro Wochentag',showAllValues:true}),'w6')
+    +card('Monatstage',columns(monthDays,{aria:'Spiele pro Monatstag',labelEvery:2}),'w6')
+    +card('Zeiträume',factRows([
+      ['Erstes Spiel',g.length?fmtDate(g[0].Datum):''],
+      ['Letztes Spiel',g.length?fmtDate(g[g.length-1].Datum):''],
+      ['Meiste Tage in Folge mit Spiel',fmt(maxStreakDays(g))],
+      ['Längste Pause ohne Spiel',longestGap(g)],
+      ['Tage mit Spiel',fmt(new Set(g.map(x=>x.Datum)).size)],
+      ['Tage mit Visit',fmt(new Set(DB.visits.map(x=>x.Datum)).size)]
+    ]),'w12');
+}
+function laenderTab(){
+  const ref=DB.data.statistikRef||{};
+  const table=card('Länder',DB.countries.map(c=>
+    `<a class="gh-listrow" href="#/land/${c._slug}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(c.name)}</div>
+      <div class="gh-row-sub">${fmt(c.pp)} Plätze ++ · ${fmt(c.plus)} + · ${fmt(c.minus)} - · ${fmt(c.teamsSeen)} Teams</div></div>
+      <div class="gh-row-value">${fmt(c.spiele)}<span class="sub">Spiele</span></div><span class="chevron">›</span></a>`).join(''),'w8');
+  const timeline=card('Länderpunkte-Zeitstrahl',
+    DB.games.filter(g=>g._countryPoint).map(g=>gameRow(g,g._land)).join(''),'w4');
+  let euro='';
+  if((ref.europlanBundesland||[]).length){
+    euro=card('Europlan Deutschland je Bundesland',
+      ref.europlanBundesland.map(r=>progressBlock(r.bundesland,r.ist,r.kann)).join(''),'w6');
+  }
+  if((ref.europlanVerlauf||[]).length){
+    euro+=card('Europlan-Verlauf',ref.europlanVerlauf.map(r=>
+      `<div class="dashboard-row"><span class="k">${fmtDate(r.datum)}</span><span class="v">${fmt(r.ist)} von ${fmt(r.kann)} · ${fmtDec(r.ist/r.kann*100)} %</span></div>`).join(''),'w6');
+  }
+  return table+timeline+euro;
+}
+function rekordeTab(){
+  const g=DB.games;
+  const crowds=[...g].sort((a,b)=>(b._spectators||0)-(a._spectators||0)).slice(0,15);
+  const goals=[...g].sort((a,b)=>b._goals-a._goals||String(b.Datum).localeCompare(String(a.Datum))).slice(0,15);
+  const small=[...g].filter(x=>x._spectators!==null).sort((a,b)=>a._spectators-b._spectators).slice(0,10);
+  return card('Größte Zuschauerkulissen',crowds.map(x=>gameRow(x,fmt(x._spectators)+' Zuschauer')).join(''),'w6','<a href="#/listen/groesste-kulissen">Alle</a>')
+    +card('Torreichste Spiele',goals.map(x=>gameRow(x,x._goals+' Tore')).join(''),'w6','<a href="#/listen/torreichste">Alle</a>')
+    +card('Kleinste Zuschauerkulissen',small.map(x=>gameRow(x,fmt(x._spectators)+' Zuschauer')).join(''),'w6')
+    +card('Derbys nach Paarung',barRows(countBy(g.filter(x=>x._derby),x=>x.Begegnung),null,15),'w6','<a href="#/listen/derbys">Alle Derbys</a>')
+    +card('Komplettierungen',completionTimeline().map(e=>
+      `<a class="gh-listrow" href="${linkGame(e.game)}"><div class="gh-row-main">
+        <div class="gh-row-title">${esc(e.name)} · ${esc(e.was)}</div>
+        <div class="gh-row-sub">${fmtDate(e.datum)} · ${esc(e.game.Begegnung)}</div></div>
+        <span class="badge up"><span class="dot"></span>${esc(e.art)}</span><span class="chevron">›</span></a>`).join('')
+      ||'<div class="empty-state">Noch keine Komplettierung</div>','w12');
+}
+
+/* ================= Badges-Seite ================= */
+function badgesPage(){
+  const ref=DB.data.badges||{schwellen:[10,25,50,75,150,250],teiler:100,kategorien:[]};
+  const values=badgeValues();
+  const cats=(ref.kategorien||[]).filter(c=>c.reihenfolge&&values[c.reihenfolge]);
+  const cards=cats.map(c=>{
+    const val=values[c.reihenfolge];
+    let next=null,progress=null;
+    if(val.special==='millionen')next=Math.floor(val.v)+1;
+    else if(val.special==='tausender')next=Math.floor(val.v)+1;
+    else if(val.special==='zuschauer')next=null;
+    else next=nextThreshold(Math.floor(val.v),ref.schwellen,ref.teiler);
+    if(next)progress=Math.min(100,val.v/next*100);
+    const hit=next!==null&&Math.floor(val.v)>0&&(ref.schwellen.includes(Math.floor(val.v))||Math.floor(val.v)%ref.teiler===0);
+    return `<div class="badge-card">
+      <div class="b-title">${esc(c.kategorie)}${hit?' <span class="badge up"><span class="dot"></span>Schwelle erreicht</span>':''}</div>
+      <div class="b-value">${typeof val.v==='number'&&!Number.isInteger(val.v)?fmtDec(val.v,1):fmt(val.v)}</div>
+      <div class="b-sub">${esc([c.zeile1,val.d,c.zeile3].filter(Boolean).join(' '))}</div>
+      ${next?`<div class="bar-bg"><div class="bar-fill" style="width:${progress}%"></div></div>
+      <div class="b-sub">Nächste Schwelle: ${fmt(next)} · noch ${fmtDec(next-val.v,Number.isInteger(val.v)?0:1)}</div>`:''}
+    </div>`;
+  }).join('');
+  const personCards=DB.participants.slice(0,12).map(p=>{
+    const next=nextThreshold(p.spiele,ref.schwellen,ref.teiler);
+    return `<div class="badge-card"><div class="b-title">Spiele mit ${esc(p.name)}</div>
+      <div class="b-value">${fmt(p.spiele)}</div>
+      <div class="b-sub">${fmt(p.besuche)} Besichtigungen</div>
+      ${next?`<div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,p.spiele/next*100)}%"></div></div>
+      <div class="b-sub">Nächste Schwelle: ${fmt(next)} · noch ${fmt(next-p.spiele)}</div>`:''}</div>`;
+  }).join('');
+  const last=DB.games[DB.games.length-1];
+  return{html:card('Badges und Meilensteine',
+      `<p class="muted">Stand nach dem letzten Spiel${last?' am '+fmtDate(last.Datum):''}. Schwellen wie im Excel-Reiter Badges: ${ref.schwellen.map(fmt).join(', ')} und jede durch ${fmt(ref.teiler)} teilbare Zahl.</p>`
+      +`<div class="badge-grid">${cards}</div>`,'w12')
+    +card('Teilnehmer-Badges',`<div class="badge-grid">${personCards}</div>`,'w12'),
+    title:'Badges'};
+}
+
+/* ================= Komplettierung-Seite ================= */
+function komplettierungPage(){
+  if(!DB.hasRef){
+    return{html:card('Komplettierung',
+      '<div class="empty-state">Die Soll-Listen aus Ligen und Pokale sind in der aktuell bereitgestellten API noch nicht enthalten.<br>Code.gs auf Version 2 aktualisieren und neu bereitstellen, dann erscheinen sie hier.</div>','w12'),
+      title:'Komplettierung'};
+  }
+  const {ligen,pokale}=allCompletions();
+  const block=(title,items)=>card(title,items.map(c=>
+    `<a class="gh-listrow" href="${linkComp(c.name)}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(c.name)}</div>
+      <div class="gh-row-sub">${fmt(c.spiele)} Spiele · Stadien ${c.pp}/${c.gesamt} · mit Visit ${c.plus}/${c.gesamt} · Teams ${c.team}/${c.gesamt}</div>
+      <div class="bar-bg" style="margin-top:6px"><div class="bar-fill${c.pp===c.gesamt?' success':''}" style="width:${pct(c.pp,c.gesamt)}%"></div></div></div>
+      <div class="gh-row-value">${pct(c.pp,c.gesamt)} %</div><span class="chevron">›</span></a>`).join(''),'w12');
+  const done=[...ligen,...pokale].filter(c=>c.pp===c.gesamt).length;
+  const head=card('Komplettierung',statGrid([
+    ['Ligen',fmt(ligen.length)],['Pokale',fmt(pokale.length)],
+    ['Stadien komplett',fmt(done)],['Soll-Vereine gesamt',fmt(sum([...ligen,...pokale],c=>c.gesamt))]
+  ])+'<p class="small">++ heißt Spiel im Stadion gesehen, + heißt zusätzlich Besichtigung. Soll-Listen kommen aus den Reitern Ligen und Pokale.</p>','w12');
+  return{html:head+block('Ligen',ligen)+block('Pokale',pokale),title:'Komplettierung'};
+}
+
+/* ================= FC ================= */
+function fcPage(q){
+  const tab=q.tab||'uebersicht';
+  const head=`<section class="card w12">${switcher(
+    [['uebersicht','Übersicht'],['pflichtspiele','Pflichtspiele'],['leben','FC-Leben'],['matrix','Matrix']],
+    tab,k=>'#/fc?tab='+k)}</section>`;
+  let body='';
+  if(tab==='pflichtspiele')body=fcPflichtBody(q);
+  else if(tab==='leben')body=fcLebenBody();
+  else if(tab==='matrix')body=fcMatrixBody();
+  else body=fcOverviewBody();
+  const page={html:head+body.html,title:'1. FC Köln'};
+  if(body.bind)page.bind=body.bind;
+  return page;
+}
+function fcOverviewBody(){
+  const t=DB.teamByName.get('1. FC Köln');
+  if(!t)return{html:card('1. FC Köln','<div class="empty-state">Keine FC-Spiele gefunden</div>','w12')};
+  const pflicht=DB.fcGames;
+  const hero=card('1. FC Köln gesehen',`
+    <div class="hero-number">${fmt(t.spiele)}<span class="dot-accent">.</span></div>
+    ${statGrid([
+      ['Siege / Remis / Niederlagen',t.w+' / '+t.dr+' / '+t.l],
+      ['Tore',t.gf+':'+t.ga],
+      ['Heim / Auswärts / Neutral',t.home+' / '+t.away+' / '+t.neutral],
+      ['Grounds',fmt(t.grounds)],
+      ['Pflichtspiele dabei',fmt(pflicht.filter(r=>r._dabei).length),'#/fc?tab=pflichtspiele'],
+      ['Pflichtspiele gesamt',fmt(pflicht.length),'#/fc?tab=pflichtspiele'],
+      ['Gegner gesehen',fmt(t.opponents.length)],
+      ['Länder',fmt(t.countries.length)]
+    ])}`,'w12');
+  const opponents=card('Meistgesehene Gegner',barRows(t.opponents,n=>linkTeam(n),10),'w4');
+  const grounds=card('Meistgesehene Grounds',barRows(countBy(t.games,g=>clean(g.Stadion)),n=>linkGround(n),10),'w4');
+  const comps=card('Wettbewerbe',barRows(t.comps,n=>linkComp(n),10),'w4');
+  const seasons=countBy(t.games,g=>g._season).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const seasonCard=card('FC-Spiele pro Saison',columns(seasons.map(([s,n])=>({label:s,short:s.slice(2,4),value:n})),
+    {aria:'FC-Spiele pro Saison',labelEvery:Math.ceil(seasons.length/12)||1}),'w8');
+  const facts=card('Rekorde',factRows([
+    ['Höchster Sieg',t.biggestWin?t.biggestWin.game.Begegnung+' '+t.biggestWin.game.Ergebnis:''],
+    ['Höchste Niederlage',t.biggestLoss?t.biggestLoss.game.Begegnung+' '+t.biggestLoss.game.Ergebnis:'']
+  ])+(t.biggestWin?gameRow(t.biggestWin.game):'')+(t.biggestLoss?gameRow(t.biggestLoss.game):''),'w4');
+  const games=card('Letzte FC-Spiele',t.games.slice().reverse().slice(0,10).map(g=>gameRow(g)).join('')
+    +`<a class="inline-action-btn more-btn" href="#/spiele?team=${encodeURIComponent('1. FC Köln')}">Alle FC-Spiele mit Filter</a>`,'w12');
+  return{html:hero+opponents+grounds+comps+seasonCard+facts+games};
+}
+function fcPflichtBody(q){
+  const rows=DB.fcGames;
+  const list=listPage({
+    key:'fc-pflicht',title:'FC-Pflichtspiele',unit:'Pflichtspiele',base:'/fc',query:{...q,tab:'pflichtspiele'},rows,
+    searchPlaceholder:'Gegner, Stadion, Wettbewerb, Saison',
+    searchText:r=>[r.Datum,r._season,r.Spieltag,r.Gegner,r.Stadion,r.Wettbewerb,r.Land,r.Ergebnis].join(' '),
+    filters:[
+      {key:'saison',label:'Saison',options:optsDesc(rows.map(r=>r._season)),test:(r,v)=>r._season===v},
+      {key:'wettbewerb',label:'Wettbewerb',options:opts(rows.map(r=>clean(r.Wettbewerb))),test:(r,v)=>clean(r.Wettbewerb)===v},
+      {key:'land',label:'Land',options:opts(rows.map(r=>clean(r.Land))),test:(r,v)=>clean(r.Land)===v}
+    ],
+    toggles:[
+      {key:'dabei',label:'Nur dabei',test:r=>r._dabei},
+      {key:'ergebnis',label:'Mit Ergebnis',test:r=>!!clean(r.Ergebnis)}
+    ],
+    sorts:[
+      ['datum-desc','Datum neueste zuerst',(a,b)=>String(b.Datum).localeCompare(String(a.Datum))],
+      ['datum-asc','Datum älteste zuerst',(a,b)=>String(a.Datum).localeCompare(String(b.Datum))],
+      ['gegner','Gegner A–Z',(a,b)=>clean(a.Gegner).localeCompare(clean(b.Gegner),'de')]
+    ],
+    groupBy:q.sort&&q.sort!=='datum-desc'&&q.sort!=='datum-asc'?null:r=>r._season,
+    rowHtml:r=>`<a class="gh-listrow" href="#/fc-spiel/${r._id}"><div class="gh-row-main">
+      <div class="gh-row-title">${esc(r.Gegner)}</div>
+      <div class="gh-row-sub">${fmtDate(r.Datum)} · ${esc(r.Spieltag)} · ${esc(r.Stadion)} · ${esc(r.Wettbewerb)}</div></div>
+      ${r._dabei?'<span class="badge up"><span class="dot"></span>dabei</span>':''}
+      <div class="gh-row-value">${esc(r.Ergebnis||'')}</div><span class="chevron">›</span></a>`
+  });
+  const head=card('FC-Pflichtspiele',statGrid([
+    ['Einträge',fmt(rows.length)],
+    ['Dabei',fmt(rows.filter(r=>r._dabei).length)],
+    ['Mit Ergebnis',fmt(rows.filter(r=>clean(r.Ergebnis)).length)],
+    ['Gegner',fmt(new Set(rows.map(r=>clean(r.Gegner))).size)]
+  ])+'<p class="small">Dabei heißt: Für Datum und Stadion gibt es ein gesehenes FC-Spiel im Spiele-Blatt, wie die Formel im Excel.</p>','w12');
+  const opponents=card('Meistgesehene Gegner bei Pflichtspielen',
+    barRows(countBy(rows.filter(r=>r._dabei),r=>clean(r.Gegner)),n=>linkTeam(n),10),'w12');
+  return{html:head+opponents+list.html,bind:list.bind};
+}
+function fcLebenBody(){
+  const seasons=(DB.data.fcLeben||[]).map(s=>({
+    saison:clean(s.saison).replace(/\s*\/\s*/g,'/'),eintraege:s.eintraege||[]
+  }));
+  if(!seasons.length){
+    return{html:card('FC-Leben','<div class="empty-state">FC-Leben-Daten sind in der aktuell bereitgestellten API noch nicht enthalten.<br>Code.gs auf Version 2 aktualisieren und neu bereitstellen.</div>','w12')};
+  }
+  const stadionGames=base=>DB.games.filter(g=>baseStadium(g.Stadion)===baseStadium(base)).length;
+  const allStadien=new Set(),allGegner=new Set();
+  seasons.forEach(s=>s.eintraege.forEach(e=>{if(e.stadion)allStadien.add(baseStadium(e.stadion));if(e.gegner)allGegner.add(e.gegner)}));
+  const stadienDone=[...allStadien].filter(b=>stadionGames(b)>0).length;
+  const gegnerDone=[...allGegner].filter(n=>{const t=DB.teamByName.get(n);return t&&t.spiele>0}).length;
+  const head=card('FC-Leben gesamt',`
+    <div class="ring-wrap">${ring(pct(stadienDone,allStadien.size),stadienDone+'/'+allStadien.size,'Stadien')}
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+      ${progressBlock('Stadien mit Spiel',stadienDone,allStadien.size)}
+      ${progressBlock('Gegner gesehen',gegnerDone,allGegner.size)}
+    </div></div>
+    <p class="small">${fmt(seasons.length)} Saisons · Auswärts-Stadien und Gegner je Saison aus dem Reiter FC-Leben.</p>`,'w12');
+  const seasonCards=seasons.map(s=>{
+    const stadien=[...new Set(s.eintraege.map(e=>baseStadium(e.stadion)).filter(Boolean))];
+    const gegner=[...new Set(s.eintraege.map(e=>e.gegner).filter(Boolean))];
+    const sDone=stadien.filter(b=>stadionGames(b)>0).length;
+    const gDone=gegner.filter(n=>{const t=DB.teamByName.get(n);return t&&t.spiele>0}).length;
+    return `<section class="category-group w6"><button class="category-header" type="button" data-toggle-group>
+      <span class="category-title">Saison ${esc(s.saison)}</span>
+      <span class="category-meta">${sDone}/${stadien.length} Stadien · ${gDone}/${gegner.length} Gegner</span>
+      <span class="arrow">▼</span></button>
+      <div class="category-content">
+        ${progressBlock('Stadien',sDone,stadien.length)}
+        ${progressBlock('Gegner',gDone,gegner.length)}
+        ${s.eintraege.map(e=>`<div class="gh-listrow"><div class="gh-row-main">
+          <div class="gh-row-title"><a href="${linkTeam(e.gegner||'')}">${esc(e.gegner||'')}</a></div>
+          <div class="gh-row-sub">${esc(e.spieltag||'')} · ${esc(e.stadion||'')}</div></div>
+          <span class="badge ${stadionGames(e.stadion||'')>0?'up':'neutral'}"><span class="dot"></span>${stadionGames(e.stadion||'')>0?fmt(stadionGames(e.stadion||''))+' Spiele':'offen'}</span></div>`).join('')}
+      </div></section>`;
+  }).join('');
+  return{html:head+seasonCards};
+}
+function fcMatrixBody(){
+  const t=DB.teamByName.get('1. FC Köln');
+  if(!t)return{html:card('Matrix','<div class="empty-state">Keine FC-Spiele</div>','w12')};
+  const seasons=opts(t.games.map(g=>g._season)).map(x=>x[0]).slice(-14);
+  const opponents=t.opponents.slice(0,20).map(x=>x[0]);
+  const cell=(opp,season)=>t.games.filter(g=>g._teams.includes(opp)&&g._season===season).length;
+  const max=Math.max(1,...opponents.flatMap(o=>seasons.map(s=>cell(o,s))));
+  const grid=`<div class="heatmap" style="grid-template-columns:150px repeat(${seasons.length},44px)">
+    <div></div>${seasons.map(s=>`<div class="hm-head">${esc(s.slice(2,4)+'/'+s.slice(7))}</div>`).join('')}
+    ${opponents.map(o=>`<div class="hm-rowhead"><a href="${linkTeam(o)}">${esc(o)}</a></div>`
+      +seasons.map(s=>{const v=cell(o,s);
+        const bg=v?`background:rgba(230,126,34,${0.15+0.85*v/max});color:${v/max>0.55?'#fff':'var(--text-primary)'}`:'';
+        return `<div class="hm-cell" style="${bg}" title="${esc(o)} ${esc(s)}: ${v}">${v||''}</div>`}).join('')).join('')}
+  </div>`;
+  return{html:card('Gegner × Saison',`<p class="muted">FC-Spiele je Gegner und Saison, letzte ${seasons.length} Saisons, Top-20-Gegner.</p>
+    <div class="heatmap-wrap">${grid}</div>`,'w12')};
+}
+function fcGameDetail(id){
+  const r=DB.fcById.get(id);if(!r)return notFound('FC-Pflichtspiel');
+  const matching=DB.games.filter(g=>String(g.Datum)===String(r.Datum)&&baseStadium(g.Stadion)===baseStadium(r.Stadion));
+  return{html:card('FC-Pflichtspiel',`
+      <div class="hero-title">1. FC Köln gegen ${esc(r.Gegner)}</div>
+      <div class="hero-number">${esc(r.Ergebnis||'–')}</div>
+      <p class="muted">${fmtDateLong(r.Datum)} · ${esc(r.Spieltag)} · ${esc(r.Stadion)}</p>
+      <div class="tag-row">${r._dabei?'<span class="badge up"><span class="dot"></span>dabei</span>':'<span class="badge neutral"><span class="dot"></span>nicht dabei</span>'}
+      <a class="tag" href="${linkTeam(clean(r.Gegner))}">${esc(r.Gegner)}</a>
+      <a class="tag" href="${linkComp(clean(r.Wettbewerb))}">${esc(r.Wettbewerb)}</a></div>`,'w12')
+    +card('Alle Angaben',factRows([
+      ['Saison',r._season],['Spieltag',clean(r.Spieltag)],['Datum',fmtDate(r.Datum)],
+      ['Stadion',clean(r.Stadion)],['Gegner',clean(r.Gegner),linkTeam(clean(r.Gegner))],
+      ['Ergebnis',clean(r.Ergebnis)],['Wettbewerb',clean(r.Wettbewerb),linkComp(clean(r.Wettbewerb))],
+      ['Land',clean(r.Land),linkCountry(clean(r.Land))],['Dabei',r._dabei?'ja':'nein']
+    ]),'w4')
+    +card('Gesehenes Spiel',matching.length?matching.map(g=>gameRow(g)).join('')
+      :'<div class="empty-state">Kein gesehenes Spiel zu Datum und Stadion</div>','w8'),
+    title:'FC gegen '+clean(r.Gegner)};
+}
+
+/* ================= Listen ================= */
+const LISTEN=[
+  ['groesste-kulissen','Größte Zuschauerkulissen','Spiele nach Zuschauern'],
+  ['torreichste','Torreichste Spiele','Spiele nach Toren'],
+  ['derbys','Derbys','Alle Derbys und Zusammenfassung'],
+  ['laenderpunkte','Länderpunkte','Erstes Spiel je Land'],
+  ['neue-grounds','Neue Grounds','Erstes Spiel je Ground'],
+  ['komplettierungen','Komplettierungen','Wann Ligen und Pokale komplett wurden'],
+  ['staedte','Städte','Spiele je Ort'],
+  ['wettbewerbe','Wettbewerbe','Spiele je Wettbewerb'],
+  ['ueber-500','Groundhopping über 500 Zuschauer','Ohne 1. FC Köln und SC 08 Elsdorf'],
+  ['in-stadien','Groundhopping in Stadien','Arena, Modernes und Retro Stadion ohne FC und Elsdorf'],
+  ['ewige-tabelle','Ewige Tabelle Teams','Mindestens 5 Spiele, Punkte pro Spiel'],
+  ['null-null','0:0-Spiele','Torlose Spiele']
+];
+function listenPage(slug){
+  if(!slug){
+    return{html:card('Listen',`<div class="menu-grid">`+LISTEN.map(([s,title,sub])=>
+      `<a class="bucket-card menu-item" href="#/listen/${s}"><span class="category-icon">${esc(title.slice(0,1))}</span>
+       <span style="min-width:0"><b>${esc(title)}</b><span>${esc(sub)}</span></span></a>`).join('')+'</div>','w12'),
+      title:'Listen'};
+  }
+  const g=DB.games;
+  const ownClub=x=>x._teams.some(t=>t.includes('FC Köln')||t.includes('SC 08 Elsdorf'));
+  let title='',body='';
+  if(slug==='groesste-kulissen'){title='Größte Zuschauerkulissen';
+    body=[...g].sort((a,b)=>(b._spectators||0)-(a._spectators||0)).slice(0,100)
+      .map(x=>gameRow(x,fmt(x._spectators)+' Zuschauer')).join('')}
+  else if(slug==='torreichste'){title='Torreichste Spiele';
+    body=[...g].sort((a,b)=>b._goals-a._goals||String(b.Datum).localeCompare(String(a.Datum))).slice(0,100)
+      .map(x=>gameRow(x,x._goals+' Tore')).join('')}
+  else if(slug==='derbys'){title='Derbys';
+    body=`<div class="sub-label">Zusammengefasst</div>`
+      +barRows(countBy(g.filter(x=>x._derby),x=>x._derby),null,30)
+      +`<div class="sub-label" style="margin-top:10px">Alle Derbys</div>`
+      +g.filter(x=>x._derby).slice().reverse().map(x=>gameRow(x,x._derby)).join('')}
+  else if(slug==='laenderpunkte'){title='Länderpunkte';
+    body=g.filter(x=>x._countryPoint).map(x=>gameRow(x,x._land)).join('')}
+  else if(slug==='neue-grounds'){title='Neue Grounds';
+    body=g.filter(x=>x._newGround).slice().reverse().slice(0,100).map(x=>gameRow(x)).join('')
+      +`<p class="small">Erste 100 von ${fmt(g.filter(x=>x._newGround).length)}, neueste zuerst.</p>`}
+  else if(slug==='komplettierungen'){title='Komplettierungen';
+    body=completionTimeline().map(e=>
+      `<a class="gh-listrow" href="${linkGame(e.game)}"><div class="gh-row-main">
+        <div class="gh-row-title">${esc(e.name)} · ${esc(e.was)}</div>
+        <div class="gh-row-sub">${fmtDate(e.datum)} · ${esc(e.game.Begegnung)} · ${esc(e.game.Stadion)}</div></div>
+        <span class="badge up"><span class="dot"></span>${esc(e.art)}</span><span class="chevron">›</span></a>`).join('')
+      ||'<div class="empty-state">Noch keine Komplettierung</div>'}
+  else if(slug==='staedte'){title='Städte';
+    body=barRows(DB.cities.map(c=>[c.name,c.games.length]),n=>{
+      const c=DB.cities.find(x=>x.name===n);return c?'#/stadt/'+c._slug:''},50)}
+  else if(slug==='wettbewerbe'){title='Wettbewerbe';
+    body=barRows(DB.competitions.map(c=>[c.name,c.spiele]),n=>linkComp(n),60)}
+  else if(slug==='ueber-500'){title='Groundhopping über 500 Zuschauer';
+    const rows=g.filter(x=>(x._spectators||0)>500&&!ownClub(x));
+    body=`<p class="muted">${fmt(rows.length)} Spiele ohne 1. FC Köln und SC 08 Elsdorf</p>`
+      +rows.slice().reverse().map(x=>gameRow(x,fmt(x._spectators)+' Zuschauer')).join('')}
+  else if(slug==='in-stadien'){title='Groundhopping in Stadien';
+    const rows=g.filter(x=>['Arena','Modernes Stadion','Retro Stadion'].includes(clean(x['Art Stadion']))&&!ownClub(x));
+    body=`<p class="muted">${fmt(rows.length)} Spiele in Arena, Modernem oder Retro Stadion ohne 1. FC Köln und SC 08 Elsdorf</p>`
+      +rows.slice().reverse().map(x=>gameRow(x,clean(x['Art Stadion']))).join('')}
+  else if(slug==='ewige-tabelle'){title='Ewige Tabelle Teams';
+    const rows=DB.teams.filter(t=>t.spiele>=5).sort((a,b)=>b.pps-a.pps||b.diffPer-a.diffPer);
+    body=`<p class="muted">Mindestens 5 Spiele, sortiert nach Punkten pro Spiel</p>`+rows.map((t,i)=>
+      `<a class="gh-listrow" href="#/team/${t._slug}"><div class="gh-row-main">
+        <div class="gh-row-title">${i+1}. ${esc(t.name)}</div>
+        <div class="gh-row-sub">Tordifferenz / Spiel ${fmtDec(t.diffPer)} · ${fmt(t.spiele)} Spiele</div></div>
+        <div class="gh-row-value">${fmtDec(t.pps)}<span class="sub">Punkte / Spiel</span></div><span class="chevron">›</span></a>`).join('')}
+  else if(slug==='null-null'){title='0:0-Spiele';
+    body=g.filter(x=>x._hg===0&&x._ag===0).slice().reverse().map(x=>gameRow(x)).join('')}
+  else return notFound('Liste');
+  return{html:card(title,body,'w12'),title};
+}
+
+/* ================= Daten / Sonstiges / Export ================= */
+function qualityChecks(){
+  const g=DB.games;
+  const teamSheetNames=new Set((DB.data.teams||[]).map(t=>clean(t.Team)).filter(Boolean));
+  const missingTeams=[...new Set(g.flatMap(x=>x._teams))].filter(t=>!teamSheetNames.has(t));
+  const dupTeams=countBy((DB.data.teams||[]).map(t=>clean(t.Team)).filter(Boolean),x=>x).filter(([,c])=>c>1);
+  const today=new Date().toISOString().slice(0,10);
+  return[
+    ['Visits-Stadien ohne Stadien-Eintrag',DB.stadien.filter(s=>s._missing).length,
+      DB.stadien.filter(s=>s._missing).map(s=>s._name).join(', ')],
+    ['Teams in Begegnungen ohne Teams-Eintrag',missingTeams.length,missingTeams.join(', ')],
+    ['Doppelte Teams im Teams-Blatt',dupTeams.length,dupTeams.map(([n,c])=>n+' ('+c+'x)').join(', ')],
+    ['Spiele ohne Zuschauerangabe',g.filter(x=>x._spectators===null).length,''],
+    ['Spiele nicht geprüft',g.filter(x=>clean(x.geprüft)!=='ja').length,''],
+    ['Visits nicht geprüft',DB.visits.filter(x=>clean(x.geprüft)!=='ja').length,''],
+    ['Stadien ohne Spiel und ohne Visit',DB.stadien.filter(s=>!s._missing&&s._pp===0&&s._visits.length===0).length,''],
+    ['Stadien Europlan nein',DB.stadien.filter(s=>clean(s.Europlan)==='nein').length,''],
+    ['FC-Pflichtspiele vergangen ohne Ergebnis',
+      DB.fcGames.filter(r=>String(r.Datum)<today&&!clean(r.Ergebnis)).length,''],
+    ['FC-Pflichtspiele in der Zukunft',
+      DB.fcGames.filter(r=>String(r.Datum)>today).length,'Platzhalter-Daten prüfen'],
+    ['Spiele mit ungültigem Datum',g.filter(x=>!x._date).length,'']
+  ];
+}
+function datenPage(){
+  const counts=payload.counts||{};
+  const sonst=DB.data.sonstiges||{};
+  const stand=card('Datenstand',factRows([
+      ['API-Version',payload.version||''],
+      ['Stand',payload.generatedAt?new Date(payload.generatedAt).toLocaleString('de-DE'):''],
+      ['Quelle',payload.fromCache?'Browser-Cache ('+ageText(payload.cacheAgeMs)+')':'Frisch geladen'],
+      ['Spiele',fmt(DB.games.length)],['Visits',fmt(DB.visits.length)],
+      ['Stadien',fmt(DB.stadien.filter(s=>!s._missing).length)],
+      ['Teams im Blatt',fmt((DB.data.teams||[]).length)],
+      ['FC-Pflichtspiele',fmt(DB.fcGames.length)],
+      ['Ligen / Pokale Soll-Listen',DB.hasRef?fmt((DB.data.ligen||[]).length)+' / '+fmt((DB.data.pokale||[]).length):'Nicht in API, Code.gs aktualisieren']
+    ])+`<button class="submit-btn" id="datenRefresh" type="button">Daten aktualisieren</button>`,'w6');
+  const quality=card('Fehlerkontrolle',qualityChecks().map(([label,count,detail])=>
+    `<div class="dashboard-row"><span class="k">${esc(label)}${detail?`<br><span class="small">${esc(detail)}</span>`:''}</span>
+     <span class="v">${fmt(count)}</span></div>`).join(''),'w6');
+  const exportCard=card('Export',`
+    <p class="muted">CSV im Format des Reiters Export-App: Datum, Stadion, Heim, Auswärts, Tore Heim, Tore Auswärts, Wettbewerb, Zuschauer.</p>
+    <button class="submit-btn" id="exportBtn" type="button">Spiele als CSV exportieren</button>
+    <button class="delete-btn" id="logoutBtn" type="button">Token auf diesem Gerät löschen</button>`,'w6');
+  const vereine=DB.data.vereine||{vereine:[],sgs:[]};
+  const vereinCard=card('Vereine und SGs',
+    `<p class="muted">${fmt(vereine.vereine.length)} Vereine · ${fmt(vereine.sgs.length)} SGs aus dem Teams-Blatt</p>`
+    +vereine.vereine.slice(0,30).map(v=>
+      `<div class="dashboard-row"><span class="k">${esc(v.verein)}</span><span class="v">${esc(v.ueberSg||'')}</span></div>`).join('')
+    +(vereine.sgs.length?`<div class="sub-label" style="margin-top:8px">SGs</div>`
+      +vereine.sgs.map(s=>`<div class="dashboard-row"><span class="k">${esc(s.sg)}</span><span class="v">${s.anzahl!==null&&s.anzahl!==undefined?fmt(s.anzahl):''}</span></div>`).join(''):'')
+  ,'w6');
+  let sonstHtml='';
+  if((sonst.todos||[]).length){
+    sonstHtml+=card('To-Dos aus Sonstiges',sonst.todos.map(r=>
+      `<div class="dashboard-row"><span class="k">${esc(r[1]||'')}</span><span class="v">${esc(r[0]||'')}</span></div>`).join(''),'w6');
+  }
+  if((sonst.fehltEuroplan||[]).length){
+    sonstHtml+=card('Fehlt Europlan',sonst.fehltEuroplan.map(r=>
+      `<div class="dashboard-row"><span class="k">${esc(r[0]||'')}${r[1]?'<br><span class="small">'+esc(r[1])+'</span>':''}</span>
+       <span class="v">${esc(r[4]||'')}</span></div>`).join(''),'w6');
+  }
+  if((sonst.unsicherheiten||[]).length){
+    sonstHtml+=card('Unsicherheiten',sonst.unsicherheiten.map(r=>
+      `<div class="dashboard-row"><span class="k">${esc(r[1]||r[0]||'')}</span><span class="v">${esc(r[0]&&r[1]?r[0]:'')}</span></div>`).join(''),'w6');
+  }
+  if((sonst.regeln||[]).length){
+    sonstHtml+=sonst.regeln.filter(b=>b.zeilen&&b.zeilen.length).map(b=>
+      `<section class="category-group w6"><button class="category-header" type="button" data-toggle-group>
+        <span class="category-title">Regeln ${esc(b.bereich)}</span><span class="arrow">▼</span></button>
+        <div class="category-content">${b.zeilen.map(r=>
+          `<div class="dashboard-row"><span class="k">${esc(r[0]||'')}</span><span class="v" style="text-align:left;font-weight:600">${esc(r[1]||'')}</span></div>`).join('')}
+        </div></section>`).join('');
+  }
+  return{html:stand+quality+exportCard+vereinCard+sonstHtml,title:'Daten',bind(){
+    $('datenRefresh').onclick=()=>load(true);
+    $('logoutBtn').onclick=()=>{GroundhoppingAPI.clearToken();location.hash='#/';location.reload()};
+    $('exportBtn').onclick=()=>{
+      const fields=['Datum','Stadion','Heim','Auswärts','Tore Heim','Tore Auswärts','Wettbewerb','Zuschauer'];
+      const rows=DB.games.map(g=>[g.Datum,g.Stadion,g._home,g._away,g._hg,g._ag,g._comp,g._spectators]);
+      const csv=[fields.join(';')].concat(rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'))).join('\n');
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+      a.download='groundhopping-spiele.csv';a.click();URL.revokeObjectURL(a.href);
+      toast('CSV exportiert');
+    };
+  }};
+}
+
+/* ================= Suche / Mehr ================= */
+function suchePage(q){
+  const needle=norm(q.q||'');
+  const html=`<section class="card w12"><label class="sub-label" for="globalSearch">Globale Suche</label>
+    <input class="text-input" id="globalSearch" type="search" inputmode="search" autocomplete="off"
+      placeholder="Team, Ground, Wettbewerb, Land, Teilnehmer, Spiel" value="${esc(q.q||'')}">
+    <div id="searchResults" style="margin-top:10px"></div></section>`;
+  return{html,title:'Suche',bind(){
+    const input=$('globalSearch'),out=$('searchResults');
+    const draw=()=>{
+      const words=norm(input.value).split(/\s+/).filter(Boolean);
+      if(!words.length){out.innerHTML='<div class="empty-state">Tippen, um zu suchen.</div>';return}
+      const match=s=>{const h=norm(s);return words.every(w=>h.includes(w))};
+      const groups=[
+        ['Teams',DB.teams.filter(t=>match(t.name)).slice(0,5).map(t=>
+          `<a class="gh-listrow" href="#/team/${t._slug}"><div class="gh-row-main"><div class="gh-row-title">${esc(t.name)}</div>
+           <div class="gh-row-sub">${esc(t.land||'')}</div></div><div class="gh-row-value">${fmt(t.spiele)}</div><span class="chevron">›</span></a>`)],
+        ['Grounds',DB.stadien.filter(s=>match(s._name+' '+s._ort)).slice(0,5).map(s=>
+          `<a class="gh-listrow" href="#/ground/${s._slug}"><div class="gh-row-main"><div class="gh-row-title">${esc(s._name)}</div>
+           <div class="gh-row-sub">${esc([s._ort,s._land].filter(Boolean).join(' · '))}</div></div><div class="gh-row-value">${fmt(s._pp)}</div><span class="chevron">›</span></a>`)],
+        ['Wettbewerbe',DB.competitions.filter(c=>match(c.name)).slice(0,5).map(c=>
+          `<a class="gh-listrow" href="#/wettbewerb/${c._slug}"><div class="gh-row-main"><div class="gh-row-title">${esc(c.name)}</div></div>
+           <div class="gh-row-value">${fmt(c.spiele)}</div><span class="chevron">›</span></a>`)],
+        ['Länder',DB.countries.filter(c=>match(c.name)).slice(0,5).map(c=>
+          `<a class="gh-listrow" href="#/land/${c._slug}"><div class="gh-row-main"><div class="gh-row-title">${esc(c.name)}</div></div>
+           <div class="gh-row-value">${fmt(c.spiele)}</div><span class="chevron">›</span></a>`)],
+        ['Teilnehmer',DB.participants.filter(p=>match(p.kurz+' '+p.name)).slice(0,5).map(p=>
+          `<a class="gh-listrow" href="#/teilnehmer/${p._slug}"><div class="gh-row-main"><div class="gh-row-title">${esc(p.name)}</div></div>
+           <div class="gh-row-value">${fmt(p.spiele)}</div><span class="chevron">›</span></a>`)],
+        ['Spiele',DB.games.filter(g=>match([g.Begegnung,g.Stadion,g._comp,g.Datum].join(' '))).slice(-5).reverse().map(g=>gameRow(g))]
+      ].filter(([,rows])=>rows.length);
+      out.innerHTML=groups.length?groups.map(([title,rows])=>
+        `<div class="sub-label" style="margin:12px 0 2px">${esc(title)}</div>`+rows.join('')).join('')
+        :'<div class="empty-state">Nichts gefunden</div>';
+    };
+    let timer=null;
+    input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(draw,80)});
+    draw();
+    if(!needle)setTimeout(()=>input.focus(),50);
+  }};
+}
+function mehrPage(){
+  return{html:card('Alle Bereiche',menuGrid(),'w12'),title:'Mehr'};
+}
+
+/* ================= Navigation / Router ================= */
+const TABS=[
+  ['start','Start','#/','<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/>'],
+  ['spiele','Spiele','#/spiele','<circle cx="12" cy="12" r="8.5"/><path d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2z"/><path d="M12 3.5V7M20 9l-5 .2M17 19l-3.1-3.2M7 19l3.1-3.2M4 9l5 .2"/>'],
+  ['grounds','Grounds','#/grounds','<path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>'],
+  ['statistik','Statistik','#/statistik','<path d="M5 20V11M12 20V4M19 20v-6"/>'],
+  ['mehr','Mehr','#/mehr','<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>']
+];
+const TOPNAV=[
+  ['#/','Start'],['#/spiele','Spiele'],['#/visits','Visits'],['#/grounds','Grounds'],
+  ['#/teams','Teams'],['#/wettbewerbe','Wettbewerbe'],['#/komplettierung','Komplettierung'],
+  ['#/laender','Länder'],['#/teilnehmer','Teilnehmer'],['#/statistik','Statistik'],
+  ['#/badges','Badges'],['#/fc','FC'],['#/listen','Listen'],['#/daten','Daten']
+];
+function activeTab(route){
+  if(route==='/'||route==='')return'start';
+  if(route.startsWith('/spiele')||route.startsWith('/spiel/'))return'spiele';
+  if(route.startsWith('/grounds')||route.startsWith('/ground/')||route.startsWith('/visits')||route.startsWith('/visit/'))return'grounds';
+  if(route.startsWith('/statistik'))return'statistik';
+  return'mehr';
+}
+function renderNav(route){
+  const active=activeTab(route);
+  $('tabBar').innerHTML=TABS.map(([key,label,href,icon])=>
+    `<a class="gh-tab${key===active?' active':''}" href="${href}"${key===active?' aria-current="page"':''}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span></a>`).join('');
+  $('topNav').innerHTML=TOPNAV.map(([href,label])=>{
+    const base=href.slice(1);
+    const isActive=base==='/'?route==='/':route===base||route.startsWith(base+'/')||route.startsWith(base.replace(/s$/,'')+'/');
+    return `<a href="${href}"${isActive?' class="active" aria-current="page"':''}>${label}</a>`;
+  }).join('');
+  const isDetail=/^\/(spiel|visit|ground|team|wettbewerb|land|stadt|teilnehmer|fc-spiel|listen)\//.test(route);
+  $('headerLeft').innerHTML=isDetail
+    ?'<button class="header-action-btn" id="backBtn" type="button" aria-label="Zurück">←</button>'
+    :'<a class="header-action-btn" href="#/" aria-label="Start">Start</a>';
+  const back=$('backBtn');
+  if(back)back.onclick=()=>{if(history.length>1)history.back();else location.hash='#/'};
+}
+function parseHash(){
+  const raw=location.hash.replace(/^#/,'')||'/';
+  const [path,qs]=raw.split('?');
+  const query={};
+  if(qs)new URLSearchParams(qs).forEach((v,k)=>{query[k]=v});
+  return{path:path||'/',query};
+}
+function routePage(path,q){
+  if(path==='/')return startPage();
+  if(path==='/suche')return suchePage(q);
+  if(path==='/mehr')return mehrPage();
+  if(path==='/spiele')return spielePage(q);
+  if(path.startsWith('/spiel/'))return gameDetail(decodeURIComponent(path.slice(7)));
+  if(path==='/visits')return visitsPage(q);
+  if(path.startsWith('/visit/'))return visitDetail(decodeURIComponent(path.slice(7)));
+  if(path==='/grounds')return groundsPage(q);
+  if(path.startsWith('/ground/'))return groundDetail(decodeURIComponent(path.slice(8)));
+  if(path==='/teams')return teamsPage(q);
+  if(path.startsWith('/team/'))return teamDetail(decodeURIComponent(path.slice(6)));
+  if(path==='/wettbewerbe')return wettbewerbePage(q);
+  if(path.startsWith('/wettbewerb/'))return competitionDetail(decodeURIComponent(path.slice(12)));
+  if(path==='/komplettierung')return komplettierungPage();
+  if(path==='/laender')return laenderPage();
+  if(path.startsWith('/land/'))return countryDetail(decodeURIComponent(path.slice(6)));
+  if(path==='/staedte')return staedtePage(q);
+  if(path.startsWith('/stadt/'))return cityDetail(decodeURIComponent(path.slice(7)));
+  if(path==='/teilnehmer')return teilnehmerPage(q);
+  if(path.startsWith('/teilnehmer/'))return participantDetail(decodeURIComponent(path.slice(12)));
+  if(path==='/statistik')return statistikPage(q);
+  if(path==='/badges')return badgesPage();
+  if(path==='/fc')return fcPage(q);
+  if(path.startsWith('/fc-spiel/'))return fcGameDetail(decodeURIComponent(path.slice(10)));
+  if(path==='/listen')return listenPage('');
+  if(path.startsWith('/listen/'))return listenPage(decodeURIComponent(path.slice(8)));
+  if(path==='/daten')return datenPage();
+  return notFound('Seite');
+}
+const TITLES={'/':'Groundhopping','/spiele':'Spiele','/visits':'Visits','/grounds':'Grounds',
+  '/teams':'Teams','/wettbewerbe':'Wettbewerbe','/komplettierung':'Komplettierung',
+  '/laender':'Länder','/staedte':'Städte','/teilnehmer':'Teilnehmer','/statistik':'Statistik',
+  '/badges':'Badges','/fc':'1. FC Köln','/listen':'Listen','/daten':'Daten','/suche':'Suche','/mehr':'Mehr'};
+let currentHash='';
+function render(){
+  if(!DB)return;
+  const {path,query}=parseHash();
+  const newHash=location.hash;
+  if(currentHash&&currentHash!==newHash)scrollState.set(currentHash,window.scrollY);
+  currentHash=newHash;
+  renderNav(path);
+  let page;
+  try{page=routePage(path,query)}
+  catch(error){
+    page={html:card('Fehler','<div class="cloud-error-banner">Diese Seite konnte nicht geladen werden.</div>'
+      +'<a class="inline-action-btn more-btn" href="#/">Zur Startseite</a>','w12'),title:'Fehler'};
+    if(window.console)console.error(error);
+  }
+  $('headerTitle').textContent=page.title||TITLES[path]||'Groundhopping';
+  document.title=($('headerTitle').textContent)+' · Groundhopping';
+  app.innerHTML=page.html;
+  document.querySelectorAll('[data-toggle-group]').forEach(btn=>{
+    btn.addEventListener('click',()=>btn.closest('.category-group').classList.toggle('open'));
+  });
+  if(page.bind)page.bind();
+  if(path==='/statistik'&&(query.tab==='dashboard'))bindDashboard(query);
+  const saved=scrollState.get(newHash);
+  window.scrollTo({top:saved||0});
+}
+
+/* ================= Sheet ================= */
+function closeSheet(){$('sheetOverlay').classList.remove('open')}
+$('sheetClose').addEventListener('click',closeSheet);
+$('sheetOverlay').addEventListener('click',e=>{if(e.target.id==='sheetOverlay')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ================= Laden / Token ================= */
+function skeleton(){
+  app.innerHTML=`<section class="card w8"><div class="skeleton" style="width:40%"></div>
+    <div class="skeleton" style="height:56px;width:55%"></div><div class="skeleton"></div><div class="skeleton"></div></section>
+    <section class="card w4"><div class="skeleton" style="width:50%"></div><div class="skeleton"></div><div class="skeleton"></div></section>
+    <section class="card w12"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></section>`;
+}
+function tokenView(message=''){
+  dot.className='cloud-status-dot error';
+  $('tabBar').innerHTML='';$('topNav').innerHTML='';
+  $('headerLeft').innerHTML='';$('headerTitle').textContent='Groundhopping';
+  app.innerHTML=`<section class="card w12"><h2 class="card-title"><span>Token eingeben</span></h2>
+    <p class="muted">Das Token wird nur auf diesem Gerät gespeichert. Es steht nicht im GitHub-Code und nicht im Sheet.</p>
+    ${message?`<div class="cloud-error-banner">${esc(message)}</div>`:''}
+    <form id="tokenForm">
+      <label class="sub-label" for="tokenInput">API-Token</label>
+      <input class="text-input" id="tokenInput" type="password" autocomplete="off" placeholder="API-Token" style="margin:6px 0 10px">
+      <button class="submit-btn" type="submit">Speichern und laden</button>
+    </form></section>`;
+  $('tokenForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const token=$('tokenInput').value.trim();
+    if(token){GroundhoppingAPI.setToken(token);load(true)}
+  });
+}
+function errorView(){
+  dot.className='cloud-status-dot error';
+  app.innerHTML=`<section class="card w12"><h2 class="card-title"><span>Fehler</span></h2>
+    <div class="cloud-error-banner">Daten konnten nicht geladen werden. Internet, API-URL und Bereitstellung prüfen.</div>
+    <button class="submit-btn" id="retryBtn" type="button">Erneut versuchen</button></section>`;
+  $('retryBtn').onclick=()=>load(true);
+}
+function applyPayload(p){
+  payload=p;DB=buildDB(p.data);
+  dot.className='cloud-status-dot '+(p.fromCache?'loading':'synced');
+  render();
+}
+async function load(force=false){
+  if(!GroundhoppingAPI.getToken()){tokenView();return}
+  const cached=!force?GroundhoppingAPI.getCached():null;
+  if(cached){
+    applyPayload(cached);
+    /* Hintergrund-Refresh, ohne die Ansicht zu blockieren */
+    try{
+      const fresh=await GroundhoppingAPI.loadData({force:true});
+      const scroll=window.scrollY;
+      applyPayload(fresh);
+      window.scrollTo({top:scroll});
+    }catch(error){
+      if(error.message==='TOKEN_INVALID'){GroundhoppingAPI.clearToken();tokenView('Token ist falsch. Bitte erneut eingeben.');return}
+      dot.className='cloud-status-dot error';
+      const banner=document.createElement('div');
+      banner.className='gh-stale-banner w12';
+      banner.innerHTML='Stand aus dem Cache ('+esc(ageText(cached.cacheAgeMs))+'). Aktualisieren fehlgeschlagen. <button type="button" id="staleRetry">Erneut versuchen</button>';
+      app.prepend(banner);
+      const btn=$('staleRetry');if(btn)btn.onclick=()=>load(true);
+    }
+    return;
+  }
+  dot.className='cloud-status-dot loading';
+  if(!DB)skeleton();
+  try{
+    const fresh=await GroundhoppingAPI.loadData({force:true});
+    applyPayload(fresh);
+    if(force)toast('Daten aktualisiert');
+  }catch(error){
+    if(error.message==='TOKEN_MISSING'||error.message==='TOKEN_INVALID'){
+      GroundhoppingAPI.clearToken();
+      tokenView(error.message==='TOKEN_INVALID'?'Token ist falsch. Bitte erneut eingeben.':'');
+      return;
+    }
+    if(DB){dot.className='cloud-status-dot error';toast('Aktualisieren fehlgeschlagen')}
+    else errorView();
+  }
+}
+$('refreshBtn').addEventListener('click',()=>load(true));
+window.addEventListener('hashchange',render);
+load(false);
+</script>
+</body>
+</html>
